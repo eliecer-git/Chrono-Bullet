@@ -69,6 +69,8 @@ while ($true) {
                 ".mp4"  { "video/mp4" }
                 ".webm" { "video/webm" }
                 ".mov"  { "video/quicktime" }
+                ".wav"  { "audio/wav" }
+                ".mp3"  { "audio/mpeg" }
                 default { "application/octet-stream" }
             }
 
