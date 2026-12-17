@@ -3,7 +3,7 @@
 ## 1. Descripción del Juego
 **Chrono Bullet** es un shooter en primera persona (FPS) en 3D desarrollado sobre la web con estética limpia y estilizada (look sci-fi premium / acabado realista de motor 3D tipo Fortnite / Valorant como la pantalla de inicio) y mecánicas centrales basadas en el control y la dilatación del tiempo.
 
-> **Estado actual de armas (en evaluación):** La pistola (`pistol`) y las manos desarmadas (`fist`) funcionan con un sistema 2D reversible en primera persona (`armas-2d.js`) + malla rígida/sprite en el mundo, mientras en paralelo se evalúan nuevas armas 3D (con Claude) y una próxima reorganización de carpetas para decidir el formato definitivo.
+> **Decisión definitiva de armas (100 % 3D `.glb`):** Todas las 6 armas del juego (`pistol`, `smg`, `rifle`, `shotgun`, `sniper`, `plasma`) usan ahora sus modelos **3D `.glb`** por defecto en todo el juego (Tienda, Skins, Suelo, Enemigos y Primera Persona) con iluminación de estudio local, brazos/puños duales 3D, apuntado ADS calibrado por arma y compatibilidad completa con las Skins PBR. *(El modo 2D opcional sigue disponible como respaldo reversible en `F3` / `STATS` -> `Armas 2D/3D`).*
 
 ---
 
@@ -106,19 +106,53 @@
   - Añadido al botín de cofres (`CyberChest3D`), a soldados enemigos en Salas 1, 2, 3, 5 y 7, con ráfagas rápidas de 4 balas en `Enemy3D.shoot()` y soltado en `dropEnemyWeapon3D()`.
   - Sprites FPS 2D con ambos brazos del protagonista y reloj cronal integrado (`subfusil_idle_fps.png`, `subfusil_ads_fps.png`) con retroceso rápido en `armas-2d.js`.
   - Malla rígida 3D/2D de 6 caras en `game.js` (`subfusil_suelo.png`, `subfusil_suelo_der.png`, `subfusil_frente.png`, `subfusil_arriba.png`, `subfusil_abajo.png`) con gatillo único 3D centrado y empaquetada en Base64 (`armas_2d_world_bundle.js`, `0` errores CORS).
+- [x] **Comportamiento realista sin munición (`0 / 0`)**: Al agotarse las balas, el arma permanece visible en las manos (tanto en armas 2D como 3D), al intentar disparar suena el clic vacío y sale humo visible por la boca del cañón (`onDryFire` en `armas-2d.js` + `SmokeParticle3D` en `game.js`), y aparece el aviso táctico **`SIN MUNICIÓN`** en pantalla (`#hud-no-ammo-alert` + placa de munición en rojo). Solo pasas a puños si lanzas el arma (`G`/`E`) o la cambias por otra con balas.
+- [x] **Fusil de Asalto M4 (`rifle`) — Sistema 2D Completo (FPS + Mira Reflex Holográfica ADS + Mundo 6 Caras)**:
+  - Sprites FPS 2D con ambos brazos del protagonista y reloj cronal con manecillas cian (`fusil_idle_fps.png`, `fusil_ads_fps.png`) + retícula holográfica dinámica proyectada dentro de la ventana transparente de la mira reflex en `armas-2d.js`.
+  - Malla rígida 3D/2D de 6 caras en `game.js` (`fusil_suelo.png`, `fusil_suelo_der.png`, `fusil_frente.png`, `fusil_arriba.png`, `fusil_abajo.png`) con ventana reflex abierta, gatillo único 3D centrado y empaquetada en Base64 (`armas_2d_world_bundle.js`, `0` errores CORS).
+- [x] **Rifle Francotirador Pesado (`sniper`) — Sistema 2D Completo + Acabado Mate Estilo Motor 3D**:
+  - Sprites FPS 2D estilo Valorant/Fortnite con ambos brazos del protagonista y mira telescópica circular transparente (`franco_idle_fps.png`, `franco_ads_fps.png`) con retícula Mil-Dot dinámica en violeta/cian, viñeta óptica y zoom real en `armas-2d.js`.
+  - Malla rígida 3D/2D de 6 caras en `game.js` (`franco_suelo.png`, `franco_suelo_der.png`, `franco_frente.png`, `franco_arriba.png`, `franco_abajo.png`) con guardamonte limpio, gatillo único 3D centrado y empaquetada en Base64 (`armas_2d_world_bundle.js`, `0` errores CORS).
+  - **Calibración mate de motor 3D (`bakeEngineSprite`):** horneado al cargar para todas las armas 2D en primera persona (suaviza el exceso de brillo/contraste IA y armoniza con la luz diurna de la arena sin costo de FPS).
+
+- [x] **Decisión Definitiva: Sistema 100 % Armas 3D (`.glb`) en Todo el Juego (`v=20261216_7`)**:
+  - **Modo 3D activado por defecto** (`window.CHRONO_2D_WEAPONS.enabled = false` en `armas-2d.js`; botón `Armas 2D/3D: 3D` en `F3` / `STATS`) para coherencia total 360° entre Tienda, Skins, Suelo, Enemigos y Primera Persona (cero caras traseras planas y compatibilidad real con todas las Skins PBR).
+  - **Iluminación de estudio FPS local (`cameraPitchObject`):** luz principal cálida (`viewmodelKeyLight`) + luz de contorno reactiva a la skin activa (`viewmodelRimLight`) de rango corto (~1.5 m) para que las 6 armas 3D luzcan en tus manos igual de nítidas que en el pedestal de la Tienda.
+  - **Brazos y puños duales 3D esculpidos (`getSharedHandMaterials` / `addPlayerHandsToWeapon`):** guantes y puños duales redondeados con agarre táctico a dos manos en las 6 armas y golpes izquierdo/derecho alternados al ir desarmado.
+  - **Apuntado ADS 3D suave calibrado por arma (`FPSPlayer.WEAPON_3D_PROFILES`) + Animaciones de recarga/equipado:** transición suave `adsBlend` con inclinación táctica al recargar, centrado exacto de `fusil.glb` (`+22 mm`) y `subfusil.glb` (`-6 mm`), retícula holográfica cian/roja despejada sobre las miras del SCAR y Vector, y nueva mira óptica telescópica Mil-Dot limpia para el Francotirador 3D sin clipping del tubo.
+  - **Reloj Cronal 3D en el Fusil SCAR (`modelos/fusil.glb` + `modelos/armas_glb_bundle.js`):** modelado en Blender 5.2 (bisel de 14 dientes en bronce, esfera oscura, anillo cian emisivo, 12 marcadores dorados y manecillas 10:10) reemplazando el molde borroso original del flanco izquierdo.
+  - **Ajuste exacto en enemigos y suelo:** offsets por arma en la palma de `soldadoNegro` y `soldadoGris` + centrado simétrico de las 6 armas `.glb` sobre el aro luminoso de `GroundWeapon3D`.
+- [x] **Auditoría y corrección anti-atasco de las 8 salas (`v=20261217_2`)**: Corregidos los 2 enemigos de Sala 5 que nacían atrapados dentro de las cuñas de las rampas gemelas (reubicados a campo abierto), más solapamientos con bloques/barandas en Salas 5, 6 y 8 (`0` solapamientos en las 8 salas), y red de seguridad en tiempo real `ejectFromRampUnderWedge` para que ningún enemigo pueda quedar atrapado bajo una rampa tras empujones o combate.
+
+- [x] **Tienda 3D Pulida + Protección de Guardado Local de Invitado (`v=20261217_3`)**:
+  - **Bóveda firmada anti-trampa (`chrono_guest_vault_v1` + copia sombra `chrono_guest_shadow_v1`):** reemplaza las claves editables en texto plano (`chrono_coins`, `chrono_unlocked_weapons`, etc.) con migración transparente sin perder monedas previas, firma de integridad de 64 bits ligada al dispositivo y defensa activa ante edición en DevTools / `storage`.
+  - **Reloj cronal 3D siempre nítido bajo cualquier Skin (`applySkinTintToClonedMaterial`):** excluye `reloj_esfera`, `reloj_cristal` y `reloj_aguja` del teñido emisivo de `Gold Legend`, `Vortex Void`, `Matrix Hacker` e `Inferno Crimson` para que las manecillas jamás se quemen ni desaparezcan.
+  - **UI de Tienda más limpia:** eliminada la doble caja redundante de `ADQUIRIDO` en artículos ya comprados y verificadas las 3 pestañas (`ARSENAL`, `SKINS`, `SUMINISTROS`) con rotación 360° y `0` errores.
+- [x] **Sistema de Skins Independientes por Arma (`weaponSkins`) + Shader PBR por Zonas + Soporte para Modelos 3D Legendarios (`v=20261217_4`)**:
+  - **Skin individual por arma:** cada una de las 6 armas guarda su propia skin independiente dentro de la bóveda firmada (`ws` en `chrono_guest_vault_v1`) y Firestore, con selector de 6 armas arriba en la pestaña `SKINS` (`#shop-skin-weapon-bar`) + botón opcional `APLICAR A TODAS LAS ARMAS`.
+  - **Enemigos y suelo limpios:** los enemigos y armas en el suelo llevan siempre el acabado base (`skin_default`); al recoger un arma en partida adopta automáticamente la skin equipada para esa arma (con balas, luz de contorno y HUD sincronizados).
+  - **Shader PBR inteligente por zonas (`fortniteShaderPatch` `fnSkinMode 1..4`):** reemplaza el antiguo teñido plano por separación real entre cuerpo oscuro/obsidiana, filos metálicos y venas de energía emisiva manteniendo siempre nítido el reloj cronal 3D.
+  - **Cargador bajo demanda (`loadCustomSkinGLB`):** preparado para enchufar futuras skins 3D legendarias con su propio archivo `.glb` (`modelUrl` / `modelUrls` y `weaponOnly` en `SKINS_DATA`) sin sobrecargar el arranque.
+- [x] **Sistema Unificado de 6 Miras Ópticas ADS por Arma + Paquete Turbo de Optimización FPS (`v=20261217_m4`)**:
+  - **6 ópticas Chrono reales al apuntar (`#weapon-optic-overlay`):** mirando *a través* del lente real de cada arma (eliminando por completo el problema de mirar por encima de cajas sólidas 3D) sin tocar `WEAPON_GLB_CONFIG` ni las manos 3D de Claude: **Pistola** (*Mira Reflex Compacta*), **Subfusil** (*Mira Holográfica Rapid-Fire*), **Fusil** (*Mira Óptica 4X / Telemetría* con chevrón y escala BDC), **Escopeta** (*Mira de Dispersión Temporal* con arcos reactivos al retroceso), **Francotirador** (*Mira Telescópica 8X* con esfera de reloj en **números romanos `I–XII`** y estadiametría) y **Cañón de Plasma** (*Óptica de Carga Magnética* con 5 pares de barras sincronizadas en vivo con las balas). Incluye paralaje óptico por ratón, retroceso y cambio de color cian → carmesí al fijar enemigo.
+  - **Optimización profunda anti-tirones y 60 FPS:**
+    - Reducción de `8` luces `PointLight` dinámicas → **`1` luz constante en cámara** (eliminando `PointLight` de cofres y armas caídas para erradicar los freezes por recompilación WebGL al matar enemigos o soltar armas).
+    - **Sombras estáticas horneadas 1 vez por sala** (`renderer.shadowMap.autoUpdate = false`) + **sombras de contacto ligeras** bajo los pies de los soldados (cero skinning doble en el shadowMap cada frame).
+    - **Fusión estática (batching)** de bloques de la arena (`~75 → ~10` draw calls) y sub-mallas `.glb` por material (`~25 → ~6` draw calls; omitiendo micro-piezas del reloj en armas lejanas de enemigos), materiales `MeshLambertMaterial` cacheados para muros/puerta/soldados normales, omisión de 23 PNG 2D inactivos al arrancar, sondeo de IA enemiga escalonado (~9 Hz) sin costo en Bullet-Time, congelado de render WebGL en Pausa y resolución dinámica ágil (`0.65..1.0`).
+  - **Arranque ultra-rápido al pulsar `JUGAR` (`v=20261217_m8`, ~5 s → ~0.28 s):** carga prioritaria (`loadSingleWeaponGLB` solo pistola + arma equipada al iniciar y resto diferido en segundo plano), decodificación Base64 nativa asíncrona (`decodeBase64Fast`), `renderer.setSize` al tamaño real desde el arranque (cero reasignación de swapchain), `scene.fog` inicializada desde el arranque y **pre-calentamiento completo de shaders y texturas GPU en el menú** (`scheduleBackgroundGPUWarmup`).
 
 ### Pendientes en orden
-- [ ] **Sistema de armas 2D definitivo (una por una con ambos brazos + 6 caras + gatillo único 3D):**
-  - [x] Pistola Táctica (`pistol`)
-  - [x] Escopeta de Combate (`shotgun`)
-  - [x] Subfusil Automático (`smg`)
-  - [ ] Fusil de Asalto (`rifle`)
-  - [ ] Francotirador (`sniper`)
-  - [ ] Cañón de Plasma (`plasma`)
-- [ ] **Monedas / economía completa:**
+- [x] **Sistema de armas definitivo (6 / 6 armas en 3D `.glb` con reloj cronal, brazos 3D, iluminación FPS y apuntado ADS):**
+  - [x] Pistola Táctica (`pistol` — versión Pro de Claude: corredera negro brillante, armazón negro grafito, bronce avivado a dorado, circuitos cian vivos emisivos, líneas 3D cian + dorada a lo largo de la corredera y reloj en cápsula en ambos lados; la versión marfil anterior quedó en `_pruebas_claude/respaldo_antes_armas_nuevas/pistola.glb`)
+  - [x] Escopeta de Combate (`shotgun` — actualizada con `escopeta_mejorada.glb` de Claude: negro reluciente original, bronce avivado a dorado, líneas cian emisivas y reloj cronal 3D en ambos lados)
+  - [x] Subfusil Automático Vector (`smg` — actualizado con `subfusil_mejorado.glb` de Claude: grabados dorados, curvas cian emisivas y reloj cronal 3D en ambos lados)
+  - [x] Fusil de Asalto SCAR (`rifle` — versión negra Pro de Claude (`fusil_mejorado.glb`): cuerpo arena pasado a negro brillante, líneas cian emisivas y filos dorados en 3D a ambos lados, anillos dorados en el cañón y reloj en cápsula (el mismo de las demás armas: aro dorado, esfera marfil, cristal y carcasa de bronce) en ambos flancos; el flanco derecho del modelo está en y≈0, no simétrico)
+  - [x] Francotirador Pesado (`sniper` — actualizado con `francotirador_mejorado.glb` de Claude: negro y oro, bordes cobre pasados a dorado y reloj cronal 3D en ambos lados)
+  - [x] Cañón de Plasma (`plasma` — NUEVO modelo `diseño 3D armas/CañonDePlasma.glb` de Eliecer, optimizado por Claude: de 1 millón a ~20 mil triángulos, texturas 4K WebP → 2K JPEG (el resto de armas usa 1K), sin Draco, girado con el cañón hacia -X y escalado a 1 m como los demás; texturas 2K, bronce avivado a dorado, todo el cuerpo gris pasado a negro brillante, plasma cian vivo y emisivo (incluidas las garras de la boca) y reloj en cápsula (igual al de las demás armas, con carcasa de bronce para asentarse sobre el cuerpo cilíndrico) en ambos lados. Disparo del jugador, chispas de la detonación y anillo del suelo en cian `0x2fe0d0` (`SparkParticle3D` acepta un 3er parámetro de color); el orbe del jefe enemigo sigue magenta)
+- [x] **Monedas / economía completa:**
   - [x] Confirmar y balancear cómo se ganan monedas (enemigos, completar salas, cofres).
-  - [ ] Terminar la tienda para gastar monedas en skins y armas.
-  - [ ] Proteger el guardado del modo Invitado contra edición de `localStorage`.
+  - [x] Terminar la tienda para gastar monedas en skins y armas.
+  - [x] Proteger el guardado del modo Invitado contra edición de `localStorage`.
   - [x] Revisar que los contadores de monedas (menú, mapa, tienda) siempre estén sincronizados.
 - [ ] **Shop con skins para armas y personajes.**
 - [ ] **Zona segura (Safe Zone).**
@@ -126,5 +160,17 @@
 
 ### Buzón de Ideas Futuras *(no implementar hasta cerrar lo anterior)*
 - [ ] Editor de colores por bloques para personalización de armas.
+- [ ] Skins 3D legendarias con modelos `.glb` exclusivos por arma (hoja de variantes de Escopeta `VOID`, `INFERNO`, `GOLD LEGEND`, `HACKER·MATRIX`, etc. — soporte `loadCustomSkinGLB` / `modelUrls` ya dejado listo en `game.js`).
 - [ ] Armas legendarias con transformaciones mágicas / visuales.
 - [ ] Tercer soldado animado (`enemigos/soldado_normal/soldado_mixamo.fbx`).
+
+### Manos 3D con esqueleto (Guante Chrono) — 17 dic 2026, Claude
+- Modelo: `modelos/manos_chrono.glb` (también dentro de `modelos/armas_glb_bundle.js` como `window.CHRONO_GLB_BASE64.manos`). Hecho a partir de `diseño 3D armas/Guante3D.glb` de Eliecer: se tomó un guante de la hoja, se optimizó (~9.500 triángulos por mano, texturas 1K) y la mano derecha es el espejo de la izquierda.
+- Esqueleto de 40 huesos: `mano_R/L`, `antebrazo_R/L`, 3 falanges por dedo (`indice_1_R`… `menique_3_R`, `pulgar_1_R`…) y 3 huesos para las agujas del reloj de muñeca (`reloj_horas_R/L`, `reloj_minutos_R/L`, `reloj_segundos_R/L`; girar su eje local Y = girar la aguja).
+- El reloj original del guante se cambió por el reloj en cápsula de las armas (engranaje de bronce, aro dorado, esfera marfil, anillo cian, cristal).
+- Una postura por arma como clip `pose_pistol`, `pose_smg`, `pose_rifle`, `pose_shotgun`, `pose_sniper`, `pose_plasma`: índice derecho en el gatillo (calculado para que la yema quede a menos de 8 mm del gatillo), resto de dedos cerrados en la empuñadura y mano izquierda en su apoyo (pistola: agarre a dos manos; subfusil: cargador; fusil/francotirador/plasma: guardamanos; escopeta: bomba).
+- `game.js`: `preloadChronoHands()` + `addChronoHandsToWeapon(group, tipo)`. Si el modelo no carga o el arma usa el modelo procedural, se usan las manos de respaldo de siempre (`addPlayerHandsToWeapon`). El `AnimationMixer` queda en `hands.userData.mixer` para animaciones futuras.
+- Corrección 17 dic (tarde): el guante se soldó (venía en miles de piezas sueltas que se abrían como grietas al cerrar la mano), pesos suavizados (máx. 4 huesos por vértice), dedos menos cerrados, antebrazos apuntando hacia abajo y material satinado (sin el mapa metálico del modelo IA, que lo volvía espejo blanco).
+- Guante más liso (suavizado de la malla) y textura más negra y sobria (cian y dorado del modelo IA atenuados), a pedido de Eliecer.
+- Pistola: se aplanaron los bultos laterales de la corredera (las carcasas del reloj viejo) que al apuntar parecían "orejas"; el reloj en cápsula quedó al ras.
+- Las posturas están en coordenadas del grupo del arma (las mismas de `WEAPON_GLB_CONFIG`); si se cambia el tamaño u offset de un arma ahí, hay que recalcular su postura.

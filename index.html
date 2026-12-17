@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#06080d">
   <title>CHRONO BULLET | Tactical 3D FPS Time-Dilation Shooter</title>
-  <link rel="stylesheet" href="style.css?v=20261215_23">
+  <link rel="stylesheet" href="style.css?v=20261217_6">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
@@ -506,6 +506,16 @@
           </div>
         </div>
 
+        <!-- AVISO TÁCTICO DE ARMA SIN MUNICIÓN (EL ARMA PERMANECE EN MANOS CON HUMO AL DISPARAR) -->
+        <div id="hud-no-ammo-alert" class="no-ammo-alert hidden" role="status" aria-live="polite">
+          <div class="no-ammo-alert-top">
+            <span class="no-ammo-dot" aria-hidden="true"></span>
+            <span class="no-ammo-title">SIN MUNICIÓN</span>
+          </div>
+          <div class="no-ammo-sub desktop-only">Lanza el arma <strong>[G]</strong> o recoge otra</div>
+          <div class="no-ammo-sub mobile-only">Lanza el arma o recoge otra</div>
+        </div>
+
         <!-- PANEL DE DEPURACIÓN (STATS DE RENDIMIENTO - F3 o desde Ajustes) -->
         <div id="debug-perf-panel" class="debug-panel hidden">
           <div class="debug-title">⚡ MONITOR DE RENDIMIENTO</div>
@@ -516,7 +526,7 @@
           <div class="debug-row"><span class="debug-lbl">MODO MÓVIL:</span> <span id="debug-mobile-mode" class="debug-val">OFF</span></div>
           <div class="debug-actions">
             <button id="btn-toggle-mobile-mode" class="debug-toggle-btn">Cambiar Modo (PC/Móvil)</button>
-            <button id="btn-toggle-weapon-2d" class="debug-toggle-btn" style="margin-top:6px;">Pistola 2D/3D: 2D</button>
+            <button id="btn-toggle-weapon-2d" class="debug-toggle-btn" style="margin-top:6px;">Armas 2D/3D: 3D</button>
             <button id="btn-toggle-bloom" class="debug-toggle-btn" style="margin-top:6px;">Bloom Post-FX: OFF (Rápido)</button>
           </div>
         </div>
@@ -530,15 +540,446 @@
           <div class="crosshair-tick right"></div>
         </div>
 
-        <!-- OVERLAY DE MIRA TELESCÓPICA DE FRANCOTIRADOR HIGHTECH -->
-        <div id="sniper-scope-overlay" class="hidden">
-          <div class="scope-vignette"></div>
-          <div class="scope-crosshair-h"></div>
-          <div class="scope-crosshair-v"></div>
-          <div class="scope-ring-outer"></div>
-          <div class="scope-ring-inner"></div>
-          <div class="scope-hud-header">RAILGUN SCOPE 8x | CRONO LOCK</div>
-          <div class="scope-hud-footer">DISTANCIA: OPTIMIZADA | MIRA DE PRECISIÓN</div>
+        <!-- SISTEMA UNIFICADO DE MIRAS ÓPTICAS POR ARMA (6 ÓPTICAS CHRONO-BULLET ADS) -->
+        <div id="weapon-optic-overlay" class="hidden" data-optic="pistol" data-targeting="0" data-bt="0" aria-hidden="true">
+          <!-- Gradientes compartidos siempre montados (evita que display:none de otro SVG oculte gradientes en Plasma/Escopeta/SMG/Sniper) -->
+          <svg width="0" height="0" style="position:absolute;pointer-events:none;overflow:hidden" aria-hidden="true">
+            <defs>
+              <linearGradient id="opt-shared-bronze" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#dfba78"/>
+                <stop offset="55%" stop-color="#9e7438"/>
+                <stop offset="100%" stop-color="#4f3717"/>
+              </linearGradient>
+              <linearGradient id="opt-shared-rail" x1="300" y1="436" x2="300" y2="585" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#1e2530"/>
+                <stop offset="45%" stop-color="#11161e"/>
+                <stop offset="100%" stop-color="#070a10" stop-opacity="0"/>
+              </linearGradient>
+              <linearGradient id="opt-shared-tube" x1="120" y1="80" x2="480" y2="520" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#586474"/>
+                <stop offset="35%" stop-color="#262e39"/>
+                <stop offset="75%" stop-color="#131820"/>
+                <stop offset="100%" stop-color="#090c12"/>
+              </linearGradient>
+              <linearGradient id="opt-shared-gold" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#e8c682"/>
+                <stop offset="50%" stop-color="#a87a38"/>
+                <stop offset="100%" stop-color="#533915"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div class="optic-backdrop"></div>
+          <div class="optic-stage" id="optic-stage">
+
+            <!-- 1. PISTOLA TÁCTICA — MIRA REFLEX COMPACTA -->
+            <svg class="optic-unit optic-pistol" data-optic="pistol" viewBox="0 0 600 600" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="opt-pistol-metal" x1="170" y1="175" x2="430" y2="440" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#8b97a6"/>
+                  <stop offset="32%" stop-color="#4e5866"/>
+                  <stop offset="72%" stop-color="#272e38"/>
+                  <stop offset="100%" stop-color="#141922"/>
+                </linearGradient>
+                <linearGradient id="opt-pistol-rim" x1="300" y1="180" x2="300" y2="412" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#d2dbe6" stop-opacity="0.72"/>
+                  <stop offset="55%" stop-color="#5a6676" stop-opacity="0.45"/>
+                  <stop offset="100%" stop-color="#0b0f16" stop-opacity="0.9"/>
+                </linearGradient>
+                <linearGradient id="opt-pistol-bronze" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#dfba78"/>
+                  <stop offset="55%" stop-color="#9e7438"/>
+                  <stop offset="100%" stop-color="#4f3717"/>
+                </linearGradient>
+                <linearGradient id="opt-pistol-glass" x1="205" y1="205" x2="395" y2="395" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#45f0ff" stop-opacity="0.09"/>
+                  <stop offset="45%" stop-color="#19c8e8" stop-opacity="0.025"/>
+                  <stop offset="100%" stop-color="#38f2ff" stop-opacity="0.07"/>
+                </linearGradient>
+                <linearGradient id="opt-pistol-slide" x1="300" y1="420" x2="300" y2="580" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#222a36"/>
+                  <stop offset="45%" stop-color="#131820"/>
+                  <stop offset="100%" stop-color="#080b10" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <g class="optic-housing">
+                <!-- Hombro superior de corredera de pistola bajo la base RMR -->
+                <path d="M 164 440 L 184 418 L 416 418 L 436 440 L 452 575 L 148 575 Z" fill="url(#opt-pistol-slide)"/>
+                <rect x="206" y="424" width="188" height="7" rx="3" fill="#0d1118" stroke="#475569" stroke-width="1"/>
+                <rect x="240" y="426" width="120" height="3" rx="1.5" fill="#38f2ff" opacity="0.65"/>
+                <!-- Cristal anti-reflejo interior de la mira Reflex -->
+                <path d="M 204 396 L 204 274 Q 204 202 300 202 Q 396 202 396 274 L 396 396 Z" fill="url(#opt-pistol-glass)"/>
+                <path d="M 218 258 L 284 206 L 316 206 L 218 286 Z" fill="#b8f7ff" opacity="0.06"/>
+                <!-- Marco metálico compacto en arco RMR (abierto en la periferia) -->
+                <path fill-rule="evenodd" d="M 180 422 L 180 266 Q 180 176 300 176 Q 420 176 420 266 L 420 422 Z M 204 396 L 204 274 Q 204 202 300 202 Q 396 202 396 274 L 396 396 Z" fill="url(#opt-pistol-metal)" stroke="url(#opt-pistol-rim)" stroke-width="2.2"/>
+                <!-- Bisel interior oscuro del visor -->
+                <path d="M 204 396 L 204 274 Q 204 202 300 202 Q 396 202 396 274 L 396 396 Z" stroke="#090d14" stroke-width="3.2"/>
+                <!-- Tornillos laterales de calibración en bronce + leds laterales -->
+                <circle cx="192" cy="348" r="6" fill="url(#opt-pistol-bronze)" stroke="#1a1207" stroke-width="1.4"/>
+                <line x1="189" y1="348" x2="195" y2="348" stroke="#2a1d0b" stroke-width="1.4"/>
+                <circle cx="408" cy="348" r="6" fill="url(#opt-pistol-bronze)" stroke="#1a1207" stroke-width="1.4"/>
+                <line x1="405" y1="348" x2="411" y2="348" stroke="#2a1d0b" stroke-width="1.4"/>
+                <!-- Emisor inferior Reflex en cian -->
+                <rect x="292" y="399" width="16" height="5" rx="2.5" fill="#38f2ff" opacity="0.8"/>
+              </g>
+              <g class="optic-reticle">
+                <!-- Dial circular fino de precisión con muescas cardinales -->
+                <circle cx="300" cy="300" r="76" stroke="var(--optic-color)" stroke-width="1.15" opacity="0.58"/>
+                <circle cx="300" cy="300" r="82" stroke="var(--optic-color)" stroke-width="0.7" stroke-dasharray="2 10.9" opacity="0.35"/>
+                <!-- Muescas cardinales N/S/E/W -->
+                <line x1="300" y1="215" x2="300" y2="233" stroke="var(--optic-color)" stroke-width="1.6" opacity="0.82"/>
+                <line x1="300" y1="367" x2="300" y2="385" stroke="var(--optic-color)" stroke-width="1.6" opacity="0.82"/>
+                <line x1="215" y1="300" x2="233" y2="300" stroke="var(--optic-color)" stroke-width="1.6" opacity="0.82"/>
+                <line x1="367" y1="300" x2="385" y2="300" stroke="var(--optic-color)" stroke-width="1.6" opacity="0.82"/>
+                <!-- Marcas finas de caída balística bajo el centro -->
+                <line x1="300" y1="316" x2="300" y2="355" stroke="var(--optic-color)" stroke-width="1.1" opacity="0.65"/>
+                <line x1="294" y1="326" x2="306" y2="326" stroke="var(--optic-color)" stroke-width="1.2" opacity="0.72"/>
+                <line x1="296" y1="338" x2="304" y2="338" stroke="var(--optic-color)" stroke-width="1.1" opacity="0.62"/>
+                <line x1="297" y1="350" x2="303" y2="350" stroke="var(--optic-color)" stroke-width="1.0" opacity="0.55"/>
+                <!-- Paréntesis internos ( • ) y punto central luminoso -->
+                <path d="M 311.9 289.3 A 16 16 0 0 1 311.9 310.7" stroke="var(--optic-color)" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M 288.1 310.7 A 16 16 0 0 1 288.1 289.3" stroke="var(--optic-color)" stroke-width="2.4" stroke-linecap="round"/>
+                <circle cx="300" cy="300" r="3.4" fill="var(--optic-color)"/>
+                <circle cx="300" cy="300" r="1.4" fill="#ffffff"/>
+              </g>
+            </svg>
+
+            <!-- 2. SUBFUSIL / SMG — MIRA HOLOGRÁFICA RAPID-FIRE -->
+            <svg class="optic-unit optic-smg" data-optic="smg" viewBox="0 0 600 600" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="opt-smg-hood" x1="140" y1="168" x2="460" y2="442" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#909aa8"/>
+                  <stop offset="28%" stop-color="#535d6b"/>
+                  <stop offset="70%" stop-color="#252c36"/>
+                  <stop offset="100%" stop-color="#11161f"/>
+                </linearGradient>
+                <linearGradient id="opt-smg-inner" x1="300" y1="190" x2="300" y2="420" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#38f2ff" stop-opacity="0.08"/>
+                  <stop offset="50%" stop-color="#0ea5c9" stop-opacity="0.02"/>
+                  <stop offset="100%" stop-color="#38f2ff" stop-opacity="0.065"/>
+                </linearGradient>
+                <linearGradient id="opt-smg-rail" x1="300" y1="436" x2="300" y2="585" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#1e2530"/>
+                  <stop offset="45%" stop-color="#11161e"/>
+                  <stop offset="100%" stop-color="#070a10" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <g class="optic-housing">
+                <!-- Base y riel Picatinny superior del Vector -->
+                <path d="M 136 456 L 154 434 L 446 434 L 464 456 L 484 585 L 116 585 Z" fill="url(#opt-smg-rail)"/>
+                <rect x="194" y="446" width="212" height="10" rx="2" fill="#0b0f17" stroke="#394456" stroke-width="1.2"/>
+                <rect x="228" y="449" width="144" height="3.5" rx="1.5" fill="#38f2ff" opacity="0.65"/>
+                <!-- Ventana de cristal holográfico -->
+                <path d="M 176 410 L 184 218 Q 186 196 210 196 L 390 196 Q 414 196 416 218 L 424 410 Z" fill="url(#opt-smg-inner)"/>
+                <path d="M 192 246 L 266 198 L 302 198 L 192 278 Z" fill="#c0f9ff" opacity="0.055"/>
+                <!-- Capucha blindada holográfica tipo EOTech (periferia 100% abierta) -->
+                <path fill-rule="evenodd" d="M 140 438 L 152 204 Q 156 168 194 166 L 406 166 Q 444 168 448 204 L 460 438 Z M 176 410 L 184 218 Q 186 196 210 196 L 390 196 Q 414 196 416 218 L 424 410 Z" fill="url(#opt-smg-hood)" stroke="#bac5d4" stroke-opacity="0.48" stroke-width="2"/>
+                <!-- Marco interno biselado oscuro -->
+                <path d="M 176 410 L 184 218 Q 186 196 210 196 L 390 196 Q 414 196 416 218 L 424 410 Z" stroke="#080c12" stroke-width="3.5"/>
+                <!-- Remaches tácticos en bronce/oro en los flancos -->
+                <circle cx="160" cy="368" r="6.5" fill="url(#opt-shared-bronze)" stroke="#161006" stroke-width="1.4"/>
+                <circle cx="440" cy="368" r="6.5" fill="url(#opt-shared-bronze)" stroke="#161006" stroke-width="1.4"/>
+                <rect x="278" y="416" width="44" height="5" rx="2" fill="#38f2ff" opacity="0.78"/>
+              </g>
+              <g class="optic-reticle">
+                <!-- Aro fino exterior de alineación con triples marcas cardinales -->
+                <circle cx="300" cy="300" r="88" stroke="var(--optic-color)" stroke-width="1.2" opacity="0.52"/>
+                <!-- Marcas triples N/S/E/W -->
+                <g stroke="var(--optic-color)" stroke-width="1.35" opacity="0.72">
+                  <line x1="295" y1="224" x2="305" y2="224"/><line x1="296" y1="230" x2="304" y2="230"/><line x1="297" y1="236" x2="303" y2="236"/>
+                  <line x1="295" y1="376" x2="305" y2="376"/><line x1="296" y1="370" x2="304" y2="370"/><line x1="297" y1="364" x2="303" y2="364"/>
+                  <line x1="224" y1="295" x2="224" y2="305"/><line x1="230" y1="296" x2="230" y2="304"/><line x1="236" y1="297" x2="236" y2="303"/>
+                  <line x1="376" y1="295" x2="376" y2="305"/><line x1="370" y1="296" x2="370" y2="304"/><line x1="364" y1="297" x2="364" y2="303"/>
+                </g>
+                <!-- 4 arcos holográficos gruesos Rapid-Fire -->
+                <path d="M 342.5 311.4 A 44 44 0 0 1 311.4 342.5 M 288.6 342.5 A 44 44 0 0 1 257.5 311.4 M 257.5 288.6 A 44 44 0 0 1 288.6 257.5 M 311.4 257.5 A 44 44 0 0 1 342.5 288.6" stroke="var(--optic-color)" stroke-width="4.2" stroke-linecap="round"/>
+                <!-- Rayas cardinales exteriores del aro -->
+                <line x1="300" y1="242" x2="300" y2="255" stroke="var(--optic-color)" stroke-width="2.1" stroke-linecap="round"/>
+                <line x1="300" y1="345" x2="300" y2="358" stroke="var(--optic-color)" stroke-width="2.1" stroke-linecap="round"/>
+                <line x1="242" y1="300" x2="255" y2="300" stroke="var(--optic-color)" stroke-width="2.1" stroke-linecap="round"/>
+                <line x1="345" y1="300" x2="358" y2="300" stroke="var(--optic-color)" stroke-width="2.1" stroke-linecap="round"/>
+                <!-- Cruz central Rapid-Fire de alta visibilidad -->
+                <line x1="300" y1="286" x2="300" y2="295" stroke="var(--optic-color)" stroke-width="2.2" stroke-linecap="round"/>
+                <line x1="300" y1="305" x2="300" y2="314" stroke="var(--optic-color)" stroke-width="2.2" stroke-linecap="round"/>
+                <line x1="286" y1="300" x2="295" y2="300" stroke="var(--optic-color)" stroke-width="2.2" stroke-linecap="round"/>
+                <line x1="305" y1="300" x2="314" y2="300" stroke="var(--optic-color)" stroke-width="2.2" stroke-linecap="round"/>
+                <circle cx="300" cy="300" r="1.7" fill="#ffffff"/>
+              </g>
+            </svg>
+
+            <!-- 3. RIFLE DE ASALTO — MIRA ÓPTICA 4X / TELEMETRÍA -->
+            <svg class="optic-unit optic-rifle" data-optic="rifle" viewBox="0 0 600 600" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <radialGradient id="opt-rifle-lens" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#38f2ff" stop-opacity="0.015"/>
+                  <stop offset="76%" stop-color="#0b1d2a" stop-opacity="0.06"/>
+                  <stop offset="94%" stop-color="#04080f" stop-opacity="0.46"/>
+                  <stop offset="100%" stop-color="#02050a" stop-opacity="0.88"/>
+                </radialGradient>
+                <linearGradient id="opt-rifle-tube" x1="120" y1="80" x2="480" y2="520" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#586474"/>
+                  <stop offset="35%" stop-color="#262e39"/>
+                  <stop offset="75%" stop-color="#131820"/>
+                  <stop offset="100%" stop-color="#090c12"/>
+                </linearGradient>
+                <linearGradient id="opt-rifle-gold" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#e8c682"/>
+                  <stop offset="50%" stop-color="#a87a38"/>
+                  <stop offset="100%" stop-color="#533915"/>
+                </linearGradient>
+              </defs>
+              <g class="optic-housing">
+                <!-- Velo periférico táctico exacto fuera del tubo 4X (sin desfase en ninguna resolución) -->
+                <path fill-rule="evenodd" d="M -2400 -2400 H 3000 V 3000 H -2400 Z M 300 48 A 252 252 0 1 0 300 552 A 252 252 0 1 0 300 48 Z" fill="rgba(2, 5, 11, 0.72)"/>
+                <!-- Torretas tácticas de elevación (arriba) y deriva (derecha) en bronce -->
+                <rect x="274" y="24" width="52" height="34" rx="7" fill="url(#opt-rifle-gold)" stroke="#1a1207" stroke-width="2.2"/>
+                <rect x="282" y="30" width="36" height="8" rx="2" fill="#2a1d0b" opacity="0.55"/>
+                <rect x="542" y="274" width="34" height="52" rx="7" fill="url(#opt-rifle-gold)" stroke="#1a1207" stroke-width="2.2"/>
+                <rect x="556" y="282" width="8" height="36" rx="2" fill="#2a1d0b" opacity="0.55"/>
+                <!-- Vidrio óptico 4X con sombra interior de tubo -->
+                <circle cx="300" cy="300" r="206" fill="url(#opt-rifle-lens)"/>
+                <!-- Tubo metálico circular 4X -->
+                <path fill-rule="evenodd" d="M 300 44 A 256 256 0 1 0 300 556 A 256 256 0 1 0 300 44 Z M 300 94 A 206 206 0 1 1 300 506 A 206 206 0 1 1 300 94 Z" fill="url(#opt-rifle-tube)" stroke="#7c8b9f" stroke-opacity="0.4" stroke-width="2"/>
+                <!-- Aro dorado interior del bisel óptico -->
+                <circle cx="300" cy="300" r="206" stroke="url(#opt-rifle-gold)" stroke-width="4" opacity="0.88"/>
+                <circle cx="300" cy="300" r="201" stroke="#05080f" stroke-width="3"/>
+              </g>
+              <g class="optic-reticle">
+                <!-- 4 arcos luminosos exteriores de telemetría -->
+                <circle cx="300" cy="300" r="186" stroke="var(--optic-color)" stroke-width="0.9" opacity="0.38"/>
+                <path d="M 472.1 336.6 A 176 176 0 0 1 336.6 472.1 M 263.4 472.1 A 176 176 0 0 1 127.9 336.6 M 127.9 263.4 A 176 176 0 0 1 263.4 127.9 M 336.6 127.9 A 176 176 0 0 1 472.1 263.4" stroke="var(--optic-color)" stroke-width="2.4" stroke-linecap="round" opacity="0.86"/>
+                <!-- Líneas cardinales de tubo exterior -->
+                <line x1="300" y1="100" x2="300" y2="152" stroke="#0d141f" stroke-width="3.6"/>
+                <line x1="300" y1="100" x2="300" y2="152" stroke="var(--optic-color)" stroke-width="1.3" opacity="0.72"/>
+                <line x1="100" y1="300" x2="210" y2="300" stroke="#0d141f" stroke-width="3.2"/>
+                <line x1="390" y1="300" x2="500" y2="300" stroke="#0d141f" stroke-width="3.2"/>
+                <!-- Escala horizontal de deriva (windage) -->
+                <g stroke="var(--optic-color)" stroke-width="1.25" opacity="0.85">
+                  <line x1="176" y1="300" x2="274" y2="300"/>
+                  <line x1="326" y1="300" x2="424" y2="300"/>
+                  <line x1="258" y1="295" x2="258" y2="305"/><line x1="242" y1="296" x2="242" y2="304"/><line x1="226" y1="294" x2="226" y2="306"/><line x1="210" y1="296" x2="210" y2="304"/><line x1="194" y1="295" x2="194" y2="305"/>
+                  <line x1="342" y1="295" x2="342" y2="305"/><line x1="358" y1="296" x2="358" y2="304"/><line x1="374" y1="294" x2="374" y2="306"/><line x1="390" y1="296" x2="390" y2="304"/><line x1="406" y1="295" x2="406" y2="305"/>
+                </g>
+                <!-- Escalera vertical de telemetría BDC bajo el chevrón -->
+                <g stroke="var(--optic-color)" stroke-width="1.25" opacity="0.86">
+                  <line x1="300" y1="316" x2="300" y2="496" opacity="0.72"/>
+                  <line x1="286" y1="324" x2="314" y2="324"/>
+                  <line x1="280" y1="342" x2="320" y2="342"/>
+                  <line x1="286" y1="360" x2="314" y2="360"/>
+                  <line x1="282" y1="382" x2="318" y2="382"/>
+                  <line x1="288" y1="404" x2="312" y2="404"/>
+                  <line x1="291" y1="428" x2="309" y2="428"/>
+                  <line x1="293" y1="452" x2="307" y2="452"/>
+                </g>
+                <!-- Chevrón táctico central luminoso (punta exacta en 300,300) -->
+                <path d="M 290 310 L 300 300 L 310 310" stroke="var(--optic-color)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M 293 309 L 300 301.5 L 307 309" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+              </g>
+            </svg>
+
+            <!-- 4. ESCOPETA CRONAL — MIRA DE DISPERSIÓN TEMPORAL -->
+            <svg class="optic-unit optic-shotgun" data-optic="shotgun" viewBox="0 0 600 600" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="opt-shotgun-bronze" x1="145" y1="160" x2="455" y2="450" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#e5c484"/>
+                  <stop offset="30%" stop-color="#b08444"/>
+                  <stop offset="72%" stop-color="#6b4d22"/>
+                  <stop offset="100%" stop-color="#30210d"/>
+                </linearGradient>
+                <linearGradient id="opt-shotgun-glass" x1="185" y1="194" x2="415" y2="412" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#38f2ff" stop-opacity="0.08"/>
+                  <stop offset="50%" stop-color="#0ea5c9" stop-opacity="0.02"/>
+                  <stop offset="100%" stop-color="#38f2ff" stop-opacity="0.06"/>
+                </linearGradient>
+              </defs>
+              <g class="optic-housing">
+                <!-- Base robusta del cajón de mecanismos de la escopeta -->
+                <path d="M 140 460 L 158 438 L 442 438 L 460 460 L 480 585 L 120 585 Z" fill="url(#opt-shared-rail)"/>
+                <rect x="200" y="446" width="200" height="8" rx="2" fill="#12161f" stroke="#9e7438" stroke-width="1.3"/>
+                <!-- Ventana de cristal holográfico -->
+                <path d="M 184 412 L 188 214 Q 190 194 214 194 L 386 194 Q 410 194 412 214 L 416 412 Z" fill="url(#opt-shotgun-glass)"/>
+                <path d="M 196 244 L 274 196 L 310 196 L 196 274 Z" fill="#c7f9ff" opacity="0.06"/>
+                <!-- Marco pesado blindado en bronce/oro Chrono (periferia abierta) -->
+                <path fill-rule="evenodd" d="M 148 442 L 154 202 Q 158 164 196 164 L 404 164 Q 442 164 446 202 L 452 442 Z M 184 412 L 188 214 Q 190 194 214 194 L 386 194 Q 410 194 412 214 L 416 412 Z" fill="url(#opt-shotgun-bronze)" stroke="#f2dca8" stroke-opacity="0.52" stroke-width="2"/>
+                <!-- Refuerzo superior grafito oscuro + marco interior -->
+                <path d="M 224 164 L 376 164 L 368 182 L 232 182 Z" fill="#232a34" stroke="#0d1118" stroke-width="1.5"/>
+                <path d="M 184 412 L 188 214 Q 190 194 214 194 L 386 194 Q 410 194 412 214 L 416 412 Z" stroke="#11161f" stroke-width="4"/>
+                <!-- Pernos remachados industriales en las 4 esquinas -->
+                <circle cx="169" cy="212" r="5.5" fill="#2a323e" stroke="#e5c484" stroke-width="1.2"/>
+                <circle cx="431" cy="212" r="5.5" fill="#2a323e" stroke="#e5c484" stroke-width="1.2"/>
+                <circle cx="166" cy="396" r="6" fill="#2a323e" stroke="#e5c484" stroke-width="1.2"/>
+                <circle cx="434" cy="396" r="6" fill="#2a323e" stroke="#e5c484" stroke-width="1.2"/>
+                <rect x="278" y="420" width="44" height="5" rx="2" fill="#38f2ff" opacity="0.8"/>
+              </g>
+              <g class="optic-reticle">
+                <!-- Círculo exterior fino con marcas cardinales -->
+                <circle cx="300" cy="300" r="100" stroke="var(--optic-color)" stroke-width="1.1" opacity="0.45"/>
+                <line x1="300" y1="194" x2="300" y2="216" stroke="var(--optic-color)" stroke-width="1.7" opacity="0.78"/>
+                <line x1="300" y1="384" x2="300" y2="406" stroke="var(--optic-color)" stroke-width="1.7" opacity="0.78"/>
+                <line x1="194" y1="300" x2="216" y2="300" stroke="var(--optic-color)" stroke-width="1.7" opacity="0.78"/>
+                <line x1="384" y1="300" x2="406" y2="300" stroke="var(--optic-color)" stroke-width="1.7" opacity="0.78"/>
+                <!-- Grupo dinámico de dispersión temporal (pulsa ligeramente al disparar) -->
+                <g class="optic-shotgun-spread" id="optic-shotgun-spread">
+                  <path d="M 373.1 320.9 A 76 76 0 0 1 320.9 373.1 M 279.1 373.1 A 76 76 0 0 1 226.9 320.9 M 226.9 279.1 A 76 76 0 0 1 279.1 226.9 M 320.9 226.9 A 76 76 0 0 1 373.1 279.1" stroke="var(--optic-color)" stroke-width="5.2" stroke-linecap="round"/>
+                  <line x1="242" y1="300" x2="262" y2="300" stroke="var(--optic-color)" stroke-width="2.2" stroke-linecap="round"/>
+                  <line x1="338" y1="300" x2="358" y2="300" stroke="var(--optic-color)" stroke-width="2.2" stroke-linecap="round"/>
+                </g>
+                <!-- Núcleo central ( • ) de concentración -->
+                <path d="M 315.6 286.0 A 21 21 0 0 1 315.6 314.0" stroke="var(--optic-color)" stroke-width="2.6" stroke-linecap="round"/>
+                <path d="M 284.4 314.0 A 21 21 0 0 1 284.4 286.0" stroke="var(--optic-color)" stroke-width="2.6" stroke-linecap="round"/>
+                <circle cx="300" cy="300" r="3.4" fill="var(--optic-color)"/>
+                <circle cx="300" cy="300" r="1.4" fill="#ffffff"/>
+              </g>
+            </svg>
+
+            <!-- 5. RIFLE DE FRANCOTIRADOR — MIRA TELESCÓPICA DE PRECISIÓN (RELOJ ROMANO CHRONO) -->
+            <svg class="optic-unit optic-sniper" data-optic="sniper" viewBox="0 0 600 600" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <radialGradient id="opt-sniper-lens" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#38f2ff" stop-opacity="0.01"/>
+                  <stop offset="78%" stop-color="#050b14" stop-opacity="0.05"/>
+                  <stop offset="94%" stop-color="#03070e" stop-opacity="0.52"/>
+                  <stop offset="100%" stop-color="#010307" stop-opacity="0.96"/>
+                </radialGradient>
+              </defs>
+              <g class="optic-housing">
+                <!-- Máscara telescópica opaca exacta alrededor de la lente 8X (bloqueada al bisel en toda resolución) -->
+                <path fill-rule="evenodd" d="M -2400 -2400 H 3000 V 3000 H -2400 Z M 300 30 A 270 270 0 1 0 300 570 A 270 270 0 1 0 300 30 Z" fill="#02040a"/>
+                <!-- Lente telescópico de precisión -->
+                <circle cx="300" cy="300" r="268" fill="url(#opt-sniper-lens)"/>
+                <!-- Bisel metálico con acento bronce Chrono alrededor de la lente -->
+                <circle cx="300" cy="300" r="271" stroke="#161c28" stroke-width="10"/>
+                <circle cx="300" cy="300" r="265" stroke="url(#opt-shared-gold)" stroke-width="2.5" opacity="0.72"/>
+                <circle cx="300" cy="300" r="261" stroke="#38f2ff" stroke-width="0.9" opacity="0.24"/>
+              </g>
+              <g class="optic-reticle">
+                <!-- Pista de minutos / grados del reloj Chrono grabada en el perímetro interior -->
+                <circle cx="300" cy="300" r="252" stroke="rgba(195,230,248,0.34)" stroke-width="1"/>
+                <circle cx="300" cy="300" r="247" stroke="rgba(195,230,248,0.48)" stroke-width="4.5" stroke-dasharray="1.4 24.47"/>
+                <!-- 12 Números Romanos Chrono alrededor de la esfera telescópica -->
+                <g class="sniper-roman-dial" fill="rgba(210, 236, 250, 0.58)" font-family="'Cinzel', 'Georgia', serif" font-size="13.5" font-weight="700" text-anchor="middle" dominant-baseline="central">
+                  <text x="300" y="68">XII</text>
+                  <text x="417" y="99">I</text>
+                  <text x="502" y="185">II</text>
+                  <text x="531" y="300">III</text>
+                  <text x="502" y="415">IV</text>
+                  <text x="417" y="501">V</text>
+                  <text x="300" y="532">VI</text>
+                  <text x="183" y="501">VII</text>
+                  <text x="98" y="415">VIII</text>
+                  <text x="69" y="300">IX</text>
+                  <text x="98" y="185">X</text>
+                  <text x="183" y="99">XI</text>
+                </g>
+                <!-- Postes gruesos exteriores de la retícula telescópica -->
+                <g stroke="#080d16" stroke-width="3.2">
+                  <line x1="34" y1="300" x2="170" y2="300"/>
+                  <line x1="430" y1="300" x2="566" y2="300"/>
+                  <line x1="300" y1="34" x2="300" y2="170"/>
+                  <line x1="300" y1="430" x2="300" y2="566"/>
+                </g>
+                <!-- Finos hilos de mira cruzando todo el lente -->
+                <line x1="50" y1="300" x2="550" y2="300" stroke="rgba(15,24,38,0.88)" stroke-width="1.2"/>
+                <line x1="300" y1="50" x2="300" y2="550" stroke="rgba(15,24,38,0.88)" stroke-width="1.2"/>
+                <!-- Escala Mil-Dot iluminada en cian en la zona central -->
+                <g stroke="var(--optic-color)" stroke-width="1.25" opacity="0.9">
+                  <line x1="196" y1="300" x2="293" y2="300"/>
+                  <line x1="307" y1="300" x2="404" y2="300"/>
+                  <line x1="300" y1="196" x2="300" y2="293"/>
+                  <line x1="300" y1="307" x2="300" y2="412"/>
+                  <!-- Muescas Mil-Dot horizontales -->
+                  <line x1="216" y1="296" x2="216" y2="304"/><line x1="232" y1="295" x2="232" y2="305"/><line x1="248" y1="296" x2="248" y2="304"/><line x1="264" y1="295" x2="264" y2="305"/><line x1="280" y1="296" x2="280" y2="304"/>
+                  <line x1="320" y1="296" x2="320" y2="304"/><line x1="336" y1="295" x2="336" y2="305"/><line x1="352" y1="296" x2="352" y2="304"/><line x1="368" y1="295" x2="368" y2="305"/><line x1="384" y1="296" x2="384" y2="304"/>
+                  <!-- Muescas Mil-Dot verticales -->
+                  <line x1="296" y1="216" x2="304" y2="216"/><line x1="295" y1="232" x2="305" y2="232"/><line x1="296" y1="248" x2="304" y2="248"/><line x1="295" y1="264" x2="305" y2="264"/><line x1="296" y1="280" x2="304" y2="280"/>
+                  <line x1="296" y1="320" x2="304" y2="320"/><line x1="294" y1="336" x2="306" y2="336"/><line x1="296" y1="352" x2="304" y2="352"/><line x1="293" y1="368" x2="307" y2="368"/><line x1="296" y1="384" x2="304" y2="384"/><line x1="292" y1="400" x2="308" y2="400"/>
+                </g>
+                <!-- Estadiametría balística inferior (estilo lámina de referencia) -->
+                <g stroke="rgba(185, 224, 245, 0.56)" stroke-width="1.05">
+                  <line x1="158" y1="398" x2="442" y2="398"/>
+                  <path d="M 164 398 Q 220 392 260 368" fill="none"/>
+                  <line x1="184" y1="393" x2="184" y2="402"/>
+                  <line x1="212" y1="387" x2="212" y2="402"/>
+                  <line x1="240" y1="378" x2="240" y2="402"/>
+                  <line x1="268" y1="418" x2="332" y2="418" opacity="0.65"/>
+                  <line x1="282" y1="436" x2="318" y2="436" opacity="0.52"/>
+                </g>
+                <!-- Punto central ultra-fino de disparo exacto -->
+                <circle cx="300" cy="300" r="2.2" fill="var(--optic-color)"/>
+                <circle cx="300" cy="300" r="0.95" fill="#ffffff"/>
+              </g>
+            </svg>
+
+            <!-- 6. CAÑÓN DE PLASMA — ÓPTICA DE CARGA MAGNÉTICA -->
+            <svg class="optic-unit optic-plasma" data-optic="plasma" viewBox="0 0 600 600" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <radialGradient id="opt-plasma-lens" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#38f2ff" stop-opacity="0.025"/>
+                  <stop offset="75%" stop-color="#0b2333" stop-opacity="0.08"/>
+                  <stop offset="94%" stop-color="#040b14" stop-opacity="0.50"/>
+                  <stop offset="100%" stop-color="#02060c" stop-opacity="0.90"/>
+                </radialGradient>
+              </defs>
+              <g class="optic-housing">
+                <!-- Velo periférico exacto fuera de la óptica magnética -->
+                <path fill-rule="evenodd" d="M -2400 -2400 H 3000 V 3000 H -2400 Z M 300 48 A 252 252 0 1 0 300 552 A 252 252 0 1 0 300 48 Z" fill="rgba(2, 6, 13, 0.72)"/>
+                <!-- Bobinas magnéticas emisivas en los costados de la óptica -->
+                <g fill="#202834" stroke="url(#opt-shared-gold)" stroke-width="1.8">
+                  <rect x="26" y="232" width="34" height="136" rx="8"/>
+                  <rect x="540" y="232" width="34" height="136" rx="8"/>
+                </g>
+                <g fill="#38f2ff" opacity="0.82">
+                  <rect x="33" y="248" width="20" height="8" rx="3"/><rect x="33" y="274" width="20" height="8" rx="3"/><rect x="33" y="300" width="20" height="8" rx="3"/><rect x="33" y="326" width="20" height="8" rx="3"/><rect x="33" y="346" width="20" height="8" rx="3"/>
+                  <rect x="547" y="248" width="20" height="8" rx="3"/><rect x="547" y="274" width="20" height="8" rx="3"/><rect x="547" y="300" width="20" height="8" rx="3"/><rect x="547" y="326" width="20" height="8" rx="3"/><rect x="547" y="346" width="20" height="8" rx="3"/>
+                </g>
+                <!-- Cristal de contención de plasma -->
+                <circle cx="300" cy="300" r="202" fill="url(#opt-plasma-lens)"/>
+                <!-- Carcasa metálica pesada con aro de latón/oro -->
+                <path fill-rule="evenodd" d="M 300 44 A 256 256 0 1 0 300 556 A 256 256 0 1 0 300 44 Z M 300 98 A 202 202 0 1 1 300 502 A 202 202 0 1 1 300 98 Z" fill="url(#opt-shared-tube)" stroke="url(#opt-shared-gold)" stroke-width="3.2"/>
+                <circle cx="300" cy="300" r="202" stroke="url(#opt-shared-gold)" stroke-width="5"/>
+                <circle cx="300" cy="300" r="196" stroke="#38f2ff" stroke-width="1.3" opacity="0.45"/>
+                <!-- Mini reloj manómetro cronal en el borde inferior izquierdo (detalle de la lámina) -->
+                <g transform="translate(120, 444)">
+                  <circle cx="0" cy="0" r="24" fill="#18202c" stroke="url(#opt-shared-gold)" stroke-width="3.2"/>
+                  <circle cx="0" cy="0" r="17" fill="#e8e1cc" opacity="0.88"/>
+                  <line x1="0" y1="0" x2="0" y2="-11" stroke="#1b2430" stroke-width="2" stroke-linecap="round"/>
+                  <line x1="0" y1="0" x2="8" y2="5" stroke="#1b2430" stroke-width="1.6" stroke-linecap="round"/>
+                  <circle cx="0" cy="0" r="2.2" fill="#0d131c"/>
+                </g>
+              </g>
+              <g class="optic-reticle">
+                <!-- Doble arco magnético de contención izquierdo y derecho -->
+                <circle cx="300" cy="300" r="184" stroke="var(--optic-color)" stroke-width="1.0" opacity="0.34"/>
+                <path d="M 400.4 188.5 A 150 150 0 0 1 400.4 411.5 M 199.6 411.5 A 150 150 0 0 1 199.6 188.5" stroke="var(--optic-color)" stroke-width="3.2" stroke-linecap="round" opacity="0.88"/>
+                <path d="M 381.6 209.3 A 122 122 0 0 1 381.6 390.7 M 218.4 390.7 A 122 122 0 0 1 218.4 209.3" stroke="var(--optic-color)" stroke-width="1.8" stroke-linecap="round" opacity="0.65"/>
+                <!-- 5 pares de barras de carga magnética sincronizadas en vivo con la munición del Cañón de Plasma -->
+                <g id="optic-plasma-bars" stroke="var(--optic-color)" stroke-width="4.6" stroke-linecap="round">
+                  <!-- Nivel 1 (inferior) -->
+                  <line class="plasma-charge-seg" data-level="1" x1="176" y1="366" x2="206" y2="354"/>
+                  <line class="plasma-charge-seg" data-level="1" x1="424" y1="366" x2="394" y2="354"/>
+                  <!-- Nivel 2 -->
+                  <line class="plasma-charge-seg" data-level="2" x1="162" y1="334" x2="195" y2="328"/>
+                  <line class="plasma-charge-seg" data-level="2" x1="438" y1="334" x2="405" y2="328"/>
+                  <!-- Nivel 3 (central) -->
+                  <line class="plasma-charge-seg" data-level="3" x1="156" y1="300" x2="192" y2="300"/>
+                  <line class="plasma-charge-seg" data-level="3" x1="444" y1="300" x2="408" y2="300"/>
+                  <!-- Nivel 4 -->
+                  <line class="plasma-charge-seg" data-level="4" x1="162" y1="266" x2="195" y2="272"/>
+                  <line class="plasma-charge-seg" data-level="4" x1="438" y1="266" x2="405" y2="272"/>
+                  <!-- Nivel 5 (superior) -->
+                  <line class="plasma-charge-seg" data-level="5" x1="176" y1="234" x2="206" y2="246"/>
+                  <line class="plasma-charge-seg" data-level="5" x1="424" y1="234" x2="394" y2="246"/>
+                </g>
+                <!-- Aletas horizontales de centrado + núcleo de contención ( ○ ) -->
+                <line x1="232" y1="300" x2="262" y2="300" stroke="var(--optic-color)" stroke-width="2.1" stroke-linecap="round"/>
+                <line x1="338" y1="300" x2="368" y2="300" stroke="var(--optic-color)" stroke-width="2.1" stroke-linecap="round"/>
+                <path d="M 322.3 279.9 A 30 30 0 0 1 322.3 320.1" stroke="var(--optic-color)" stroke-width="2.6" stroke-linecap="round"/>
+                <path d="M 277.7 320.1 A 30 30 0 0 1 277.7 279.9" stroke="var(--optic-color)" stroke-width="2.6" stroke-linecap="round"/>
+                <circle cx="300" cy="300" r="12" stroke="var(--optic-color)" stroke-width="2.8"/>
+                <circle cx="300" cy="300" r="2.2" fill="#ffffff"/>
+              </g>
+            </svg>
+
+          </div>
         </div>
 
         <!-- AVISO SUTIL DE BLOQUEO DE CÁMARA EN PC (NO INVASIVO, SOLO ANTES DEL PRIMER CLIC) -->
@@ -714,7 +1155,7 @@
       </div>
     </section>
 
-    <!-- PANTALLA 5: TIENDA CIBERNÉTICA (SUMINISTROS, ARSENAL Y SKINS) -->
+    <!-- PANTALLA 5: TIENDA CIBERNÉTICA (VITRINA 3D: ARSENAL, SKINS Y SUMINISTROS) -->
     <section id="screen-shop" class="screen">
       <!-- FONDO DEL TALLER CIBERNÉTICO + DESTELLOS SUTILES -->
       <div class="shop-bg" aria-hidden="true">
@@ -725,22 +1166,32 @@
       </div>
 
       <div class="shop-container">
-        
-        <!-- BARRA SUPERIOR DE TIENDA: VOLVER, TÍTULO TECH, SALDO -->
-        <header class="shop-top-bar">
-          <button id="btn-back-from-shop" class="shop-back-btn" type="button" title="Volver">
-            <span class="shop-back-arrow">←</span>
-            <span>VOLVER</span>
-          </button>
 
-          <div class="shop-title-group">
-            <div class="shop-subtitle-tag">MERCADO CLANDESTINO</div>
-            <div class="shop-title-row">
-              <span class="shop-circuit shop-circuit-l" aria-hidden="true"></span>
-              <h1 class="shop-title">TIENDA CIBERNÉTICA</h1>
-              <span class="shop-circuit shop-circuit-r" aria-hidden="true"></span>
+        <!-- BARRA SUPERIOR: TÍTULO ESTILO CHRONO BULLET, PESTAÑAS Y MONEDAS -->
+        <header class="shop-top-bar">
+          <div class="shop-title-block">
+            <div class="shop-title-text">
+              <h1 class="shop-title" id="shop-main-heading">ARSENAL</h1>
+              <div class="shop-subtitle-tag" id="shop-sub-heading">SELECCIÓN CIBERNÉTICA</div>
             </div>
+            <span class="shop-title-accent" aria-hidden="true"></span>
           </div>
+
+          <!-- PESTAÑAS DE CATEGORÍA -->
+          <nav class="shop-tabs" aria-label="Categorías de tienda">
+            <button class="shop-tab-btn active" type="button" data-tab="arsenal">
+              <span class="tab-icon">🔫</span>
+              <span>ARSENAL</span>
+            </button>
+            <button class="shop-tab-btn" type="button" data-tab="skins">
+              <span class="tab-icon">🎨</span>
+              <span>SKINS</span>
+            </button>
+            <button class="shop-tab-btn" type="button" data-tab="tactical">
+              <span class="tab-icon">🎒</span>
+              <span>SUMINISTROS</span>
+            </button>
+          </nav>
 
           <div class="shop-coin-pill" title="Tus Monedas">
             <span class="coin-count-text" id="shop-coin-count">0</span>
@@ -748,26 +1199,95 @@
           </div>
         </header>
 
-        <!-- PESTAÑAS DE CATEGORÍA -->
-        <nav class="shop-tabs" aria-label="Categorías de tienda">
-          <button class="shop-tab-btn active" type="button" data-tab="tactical">
-            <span class="tab-icon">🎒</span>
-            <span>SUMINISTROS TÁCTICOS</span>
-          </button>
-          <button class="shop-tab-btn" type="button" data-tab="arsenal">
-            <span class="tab-icon">🔫</span>
-            <span>ARSENAL INICIAL</span>
-          </button>
-          <button class="shop-tab-btn" type="button" data-tab="skins">
-            <span class="tab-icon">🎨</span>
-            <span>SKINS Y ACABADOS</span>
-          </button>
-        </nav>
+        <!-- ESCENARIO PRINCIPAL: VITRINA 3D CON PEDESTAL + PANEL DE ESPECIFICACIONES -->
+        <div class="shop-showcase">
 
-        <!-- CONTENEDOR DINÁMICO DE PRODUCTOS DE LA TIENDA -->
-        <div id="shop-items-grid" class="shop-items-grid">
-          <!-- Renderizado dinámicamente desde game.js -->
+          <!-- COLUMNA IZQUIERDA/CENTRO: PEDESTAL 3D Y FLECHAS DE NAVEGACIÓN -->
+          <div class="shop-stage">
+            <div class="shop-spotlight" aria-hidden="true"></div>
+
+            <!-- SELECTOR DE ARMA A PERSONALIZAR (SOLO VISIBLE EN PESTAÑA SKINS) -->
+            <div class="shop-skin-weapon-bar hidden" id="shop-skin-weapon-bar" role="tablist" aria-label="Elegir arma a personalizar">
+              <button type="button" class="shop-w-pill active" data-wtype="pistol">Pistola</button>
+              <button type="button" class="shop-w-pill" data-wtype="shotgun">Escopeta</button>
+              <button type="button" class="shop-w-pill" data-wtype="smg">Vector</button>
+              <button type="button" class="shop-w-pill" data-wtype="rifle">Fusil</button>
+              <button type="button" class="shop-w-pill" data-wtype="sniper">Franco</button>
+              <button type="button" class="shop-w-pill" data-wtype="plasma">Plasma</button>
+            </div>
+
+            <button id="btn-shop-prev" class="shop-nav-arrow shop-nav-prev" type="button" aria-label="Anterior">
+              <svg viewBox="0 0 28 52" fill="none" aria-hidden="true">
+                <path d="M23 4L5 26L23 48" stroke="currentColor" stroke-width="3.2" stroke-linecap="square" stroke-linejoin="miter"/>
+                <path d="M24 14L14 26L24 38" stroke="currentColor" stroke-width="1.6" stroke-opacity="0.55" stroke-linecap="square"/>
+              </svg>
+            </button>
+
+            <div class="shop-stage-viewport" id="shop-stage-viewport" title="Arrastra para rotar 360°">
+              <canvas id="shop-stage-canvas"></canvas>
+              <div class="shop-stage-hint">⟳ ARRASTRA PARA ROTAR</div>
+            </div>
+
+            <button id="btn-shop-next" class="shop-nav-arrow shop-nav-next" type="button" aria-label="Siguiente">
+              <svg viewBox="0 0 28 52" fill="none" aria-hidden="true">
+                <path d="M5 4L23 26L5 48" stroke="currentColor" stroke-width="3.2" stroke-linecap="square" stroke-linejoin="miter"/>
+                <path d="M4 14L14 26L4 38" stroke="currentColor" stroke-width="1.6" stroke-opacity="0.55" stroke-linecap="square"/>
+              </svg>
+            </button>
+
+            <!-- PEDESTAL CIRCULAR ILUMINADO ESTILO CHRONO BULLET -->
+            <div class="shop-pedestal" aria-hidden="true">
+              <div class="shop-pedestal-ring-outer"></div>
+              <div class="shop-pedestal-dots"></div>
+              <div class="shop-pedestal-disc">
+                <div class="shop-pedestal-shadow"></div>
+              </div>
+              <div class="shop-pedestal-base"></div>
+            </div>
+
+            <!-- INDICADOR DE ELEMENTOS (PUNTOS DE ACCESO RÁPIDO) -->
+            <div class="shop-stage-pagination" id="shop-stage-pagination">
+              <!-- Renderizado dinámicamente desde game.js -->
+            </div>
+          </div>
+
+          <!-- COLUMNA DERECHA: ESPECIFICACIONES, ESTADO Y BOTONES DE ACCIÓN -->
+          <aside class="shop-spec-panel" id="shop-spec-panel">
+            <div class="shop-spec-header">
+              <span class="shop-spec-kicker">ESPECIFICACIONES</span>
+              <span class="shop-item-badge" id="shop-item-badge">INICIAL</span>
+            </div>
+
+            <h2 class="shop-item-name" id="shop-item-name">Pistola Táctica 9mm</h2>
+            <p class="shop-item-desc" id="shop-item-desc">Arma de mano estándar de alta precisión.</p>
+            <div class="shop-item-meta" id="shop-item-meta"></div>
+
+            <!-- BARRAS DE ESTADÍSTICAS -->
+            <div class="shop-stats-list" id="shop-stats-list">
+              <!-- Renderizado dinámicamente desde game.js -->
+            </div>
+
+            <!-- CAJA DE ESTADO (COMPRADO / EQUIPADO / BLOQUEADO) -->
+            <div class="shop-status-bar" id="shop-status-bar">EN PROPIEDAD</div>
+
+            <!-- BOTONES DE ACCIÓN (COMPRAR / SELECCIONAR / APLICAR A TODAS) -->
+            <div class="shop-actions-stack">
+              <button id="btn-shop-buy" class="shop-cta-btn shop-cta-buy" type="button">COMPRAR</button>
+              <button id="btn-shop-select" class="shop-cta-btn shop-cta-select" type="button">SELECCIONAR</button>
+              <button id="btn-shop-apply-all" class="shop-cta-btn shop-cta-apply-all hidden" type="button">APLICAR A TODAS</button>
+            </div>
+          </aside>
+
         </div>
+
+        <!-- BARRA INFERIOR: BOTÓN VOLVER EN ESQUINA INFERIOR IZQUIERDA -->
+        <footer class="shop-footer-bar">
+          <button id="btn-back-from-shop" class="shop-back-btn" type="button" title="Volver al Menú">
+            <span class="shop-back-arrow">◀</span>
+            <span>VOLVER</span>
+          </button>
+          <div class="shop-footer-hint">◄ ► NAVEGAR · ESC VOLVER</div>
+        </footer>
 
       </div>
     </section>
@@ -806,15 +1326,15 @@
   <script src="armas/francotirador.js?v=20261108_3"></script>
   <script src="armas/escopeta.js?v=20261108_3"></script>
   <script src="armas/canon_plasma.js?v=20261108_3"></script>
-  <script src="modelos/armas_glb_bundle.js?v=20261108_3"></script>
+  <script src="modelos/armas_glb_bundle.js?v=20261217_m3"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="firebase-auth.js?v=20261108_4"></script>
-  <script src="imagenes/armas_2d/armas_2d_world_bundle.js?v=20261215_27"></script>
+  <script src="imagenes/armas_2d/armas_2d_world_bundle.js?v=20261216_4"></script>
   <script src="enemigos/enemigos_glb_bundle.js?v=20261215_16"></script>
-  <script src="armas-2d.js?v=20261215_27"></script>
-  <script src="game.js?v=20261215_27"></script>
+  <script src="armas-2d.js?v=20261216_6"></script>
+  <script src="game.js?v=20261217_m8"></script>
   <script src="menu-inicio.js?v=20261204_1"></script>
 </body>
 </html>

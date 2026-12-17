@@ -2140,8 +2140,8 @@ body.is-touch .mobile-only {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, rgba(6, 10, 18, 0.86) 0%, rgba(6, 10, 18, 0.25) 22%, rgba(6, 10, 18, 0.12) 60%, rgba(5, 8, 15, 0.72) 100%),
-    linear-gradient(90deg, rgba(5, 8, 15, 0.65) 0%, rgba(5, 8, 15, 0.1) 42%, transparent 65%);
+    radial-gradient(ellipse 68% 72% at 38% 52%, rgba(0, 34, 52, 0.22) 0%, rgba(5, 8, 15, 0.72) 66%, rgba(4, 6, 12, 0.92) 100%),
+    linear-gradient(180deg, rgba(5, 8, 15, 0.84) 0%, rgba(5, 8, 15, 0.34) 24%, rgba(5, 8, 15, 0.28) 68%, rgba(4, 7, 13, 0.88) 100%);
 }
 
 .shop-container {
@@ -2152,101 +2152,73 @@ body.is-touch .mobile-only {
   height: 100%;
   display: flex;
   flex-direction: column;
-  padding: clamp(12px, 1.8vw, 22px) clamp(14px, 2.4vw, 32px);
+  padding: clamp(12px, 1.8vw, 22px) clamp(16px, 2.6vw, 34px);
   border-radius: 10px;
-  border: 1.5px solid rgba(130, 175, 205, 0.34);
-  box-shadow: inset 0 0 28px rgba(0, 18, 36, 0.65), 0 18px 50px rgba(0, 0, 0, 0.65);
+  border: 1.5px solid rgba(0, 240, 255, 0.28);
+  box-shadow: inset 0 0 34px rgba(0, 18, 36, 0.72), 0 18px 50px rgba(0, 0, 0, 0.72);
   overflow: hidden;
 }
 
+/* Barra superior: título izquierda, pestañas centro, monedas derecha */
 .shop-top-bar {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: 14px;
-  padding-bottom: 12px;
-  margin-bottom: 10px;
+  gap: 16px;
+  padding-bottom: 10px;
+  flex-shrink: 0;
 }
 
-.shop-back-btn {
-  justify-self: start;
+.shop-title-block {
   display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 18px;
-  background: linear-gradient(180deg, rgba(24, 34, 48, 0.88), rgba(12, 18, 28, 0.94));
-  border: 1px solid rgba(155, 190, 215, 0.35);
-  border-radius: 6px;
-  color: #dbeafe;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 0.78rem;
-  letter-spacing: 1.5px;
-  cursor: pointer;
-  transition: transform 0.18s ease, border-color 0.2s, box-shadow 0.2s, color 0.2s;
+  align-items: stretch;
+  gap: 12px;
 }
-.shop-back-btn:hover {
-  color: #fff;
-  border-color: #00f0ff;
-  box-shadow: 0 0 14px rgba(0, 240, 255, 0.35);
-  transform: translateX(-2px);
-}
-.shop-back-btn:active { transform: scale(0.96); }
 
-.shop-title-group {
-  text-align: center;
+.shop-title-text {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
+  line-height: 1;
 }
-
-.shop-subtitle-tag {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: clamp(0.62rem, 1vw, 0.76rem);
-  letter-spacing: 2.5px;
-  color: #f5b942;
-  text-shadow: 0 0 10px rgba(245, 185, 66, 0.55);
-  margin-bottom: 2px;
-}
-
-.shop-title-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.shop-circuit {
-  width: clamp(32px, 5vw, 84px);
-  height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(0, 240, 255, 0.75));
-  position: relative;
-}
-.shop-circuit-r {
-  background: linear-gradient(90deg, rgba(0, 240, 255, 0.75), transparent);
-}
-.shop-circuit::after {
-  content: "";
-  position: absolute;
-  top: -3px;
-  right: 0;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #67e8f9;
-  box-shadow: 0 0 8px #00f0ff;
-}
-.shop-circuit-r::after { right: auto; left: 0; }
 
 .shop-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.15rem, 2.5vw, 2.05rem);
+  font-size: clamp(1.45rem, 2.9vw, 2.35rem);
   font-weight: 900;
-  letter-spacing: 3px;
-  color: #d8fbff;
-  text-shadow: 0 0 14px rgba(0, 240, 255, 0.7), 0 0 30px rgba(0, 200, 255, 0.35);
+  letter-spacing: 3.5px;
+  color: var(--theme-primary);
+  text-shadow: 0 0 16px var(--theme-glow), 0 0 32px rgba(0, 200, 255, 0.3);
+}
+
+.shop-subtitle-tag {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(0.62rem, 1vw, 0.82rem);
+  letter-spacing: 3.2px;
+  color: #e2f5ff;
+  opacity: 0.88;
+  margin-top: 4px;
+}
+
+.shop-title-accent {
+  position: relative;
+  width: 3px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--theme-primary), #f59e0b);
+  box-shadow: 0 0 12px var(--theme-glow);
+}
+.shop-title-accent::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 42%;
+  transform: translateY(-50%);
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-left: 8px solid var(--theme-primary);
+  filter: drop-shadow(0 0 6px var(--theme-glow));
 }
 
 .shop-coin-pill {
@@ -2254,241 +2226,708 @@ body.is-touch .mobile-only {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  height: 40px;
+  height: 42px;
   padding: 0 18px;
-  background: linear-gradient(180deg, rgba(105, 78, 20, 0.85), rgba(45, 32, 8, 0.92));
+  background: linear-gradient(180deg, rgba(105, 78, 20, 0.82), rgba(38, 26, 8, 0.94));
   border: 1.5px solid #e0a938;
   border-radius: 7px;
-  box-shadow: 0 0 18px rgba(245, 175, 45, 0.25), inset 0 1px 0 rgba(255, 240, 180, 0.25);
+  box-shadow: 0 0 18px rgba(245, 175, 45, 0.28), inset 0 1px 0 rgba(255, 240, 180, 0.25);
 }
 .shop-coin-pill .coin-count-text {
+  font-family: var(--font-display);
+  font-weight: 900;
   font-size: 1.15rem;
   color: #fff3b0;
 }
 
-/* PestaÃ±as de la Tienda */
+/* Pestañas de la Tienda */
 .shop-tabs {
   display: flex;
-  gap: 12px;
-  margin-bottom: 18px;
+  gap: 10px;
   flex-wrap: wrap;
   justify-content: center;
 }
 
 .shop-tab-btn {
-  background: linear-gradient(180deg, rgba(18, 28, 40, 0.85), rgba(10, 16, 26, 0.92));
+  background: linear-gradient(180deg, rgba(16, 26, 40, 0.84), rgba(9, 15, 24, 0.92));
   border: 1px solid rgba(110, 175, 205, 0.32);
   color: #8eb3c9;
-  padding: 10px 20px;
-  border-radius: 8px;
+  padding: 9px 18px;
+  border-radius: 7px;
   font-family: var(--font-display);
-  font-size: clamp(0.72rem, 1.1vw, 0.86rem);
+  font-size: clamp(0.68rem, 0.95vw, 0.8rem);
   font-weight: 800;
-  letter-spacing: 1px;
+  letter-spacing: 1.2px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   transition: all 0.2s ease;
 }
 
 .shop-tab-btn:hover {
   color: #fff;
-  border-color: rgba(245, 158, 11, 0.65);
-  background: rgba(245, 158, 11, 0.14);
+  border-color: var(--theme-primary);
+  background: rgba(0, 240, 255, 0.12);
 }
 
 .shop-tab-btn.active {
   color: #fff5d6;
   border: 1.5px solid #f59e0b;
   background: linear-gradient(180deg, rgba(78, 46, 12, 0.88), rgba(36, 22, 8, 0.92));
-  box-shadow: 0 0 18px rgba(245, 158, 11, 0.4), inset 0 1px 0 rgba(255, 225, 140, 0.3);
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.38), inset 0 1px 0 rgba(255, 225, 140, 0.3);
 }
 
-/* Grid de ArtÃ­culos de Tienda */
-.shop-items-grid {
+/* ========================================================
+   ESCENARIO DE VITRINA 3D + PANEL DE ESPECIFICACIONES
+   ======================================================== */
+.shop-showcase {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
-  align-content: start;
-  gap: 18px;
-  padding: 4px 6px 20px;
-  touch-action: pan-y;
-}
-.shop-items-grid.is-tactical {
-  grid-template-columns: minmax(270px, 390px);
+  grid-template-columns: minmax(0, 1.38fr) minmax(300px, 390px);
+  gap: clamp(14px, 2.2vw, 32px);
+  align-items: center;
+  padding: 4px 0;
 }
 
-.shop-card {
-  background: linear-gradient(180deg, rgba(16, 20, 28, 0.9), rgba(10, 13, 20, 0.94));
-  border: 1.5px solid rgba(224, 162, 62, 0.42);
-  border-radius: 10px;
-  padding: 18px;
+/* Escenario izquierdo/central */
+.shop-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 280px;
   display: flex;
   flex-direction: column;
-  position: relative;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), inset 0 0 18px rgba(245, 158, 11, 0.05);
-  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s, box-shadow 0.2s;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
 }
 
-.shop-card:hover {
-  transform: translateY(-3px);
-  border-color: #f59e0b;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65), 0 0 18px rgba(245, 158, 11, 0.25);
-}
-
-.shop-card.equipped {
-  border-color: #00f0ff;
-  background: linear-gradient(180deg, rgba(10, 28, 42, 0.92), rgba(8, 16, 28, 0.96));
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6), 0 0 22px rgba(0, 240, 255, 0.28);
-}
-
-.shop-card.owned-card {
-  border-color: rgba(52, 211, 153, 0.55);
-}
-
-.shop-card-badge {
+/* Haz de luz cenital sobre el pedestal */
+.shop-spotlight {
   position: absolute;
-  top: 14px;
-  right: 14px;
+  top: -8%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, 82%);
+  height: 88%;
+  background: radial-gradient(ellipse 56% 64% at 50% 34%, rgba(0, 225, 255, 0.16) 0%, rgba(0, 160, 220, 0.06) 48%, transparent 76%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Lienzo 3D interactivo */
+.shop-stage-viewport {
+  position: relative;
   z-index: 2;
+  width: min(640px, 80%);
+  height: clamp(220px, 46vh, 410px);
+  margin-bottom: -58px;
+  cursor: grab;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.shop-stage-viewport:active {
+  cursor: grabbing;
+}
+
+#shop-stage-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.shop-stage-hint {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-display);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: rgba(165, 243, 252, 0.6);
+  background: rgba(6, 12, 22, 0.52);
+  border: 1px solid rgba(0, 240, 255, 0.22);
+  border-radius: 999px;
+  padding: 4px 12px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* Flechas laterales < > */
+.shop-nav-arrow {
+  position: absolute;
+  top: 44%;
+  transform: translateY(-50%);
+  z-index: 5;
+  width: clamp(44px, 4.4vw, 60px);
+  height: clamp(68px, 8vw, 96px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: rgba(216, 251, 255, 0.78);
+  cursor: pointer;
+  transition: transform 0.2s ease, color 0.2s ease, filter 0.2s ease, opacity 0.2s ease;
+}
+.shop-nav-arrow svg {
+  width: 30px;
+  height: 54px;
+  filter: drop-shadow(0 0 10px rgba(0, 240, 255, 0.45));
+}
+.shop-nav-prev { left: clamp(2px, 1.5vw, 22px); }
+.shop-nav-next { right: clamp(2px, 1.5vw, 22px); }
+
+.shop-nav-arrow:hover:not(:disabled) {
+  color: var(--theme-primary);
+  filter: drop-shadow(0 0 16px var(--theme-glow));
+  transform: translateY(-50%) scale(1.12);
+}
+.shop-nav-arrow:active:not(:disabled) {
+  transform: translateY(-50%) scale(0.95);
+}
+.shop-nav-arrow:disabled {
+  opacity: 0.16;
+  pointer-events: none;
+}
+
+/* Pedestal circular iluminado */
+.shop-pedestal {
+  position: relative;
+  z-index: 1;
+  width: min(500px, 76%);
+  height: clamp(86px, 14vh, 128px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.shop-pedestal-ring-outer {
+  position: absolute;
+  inset: 6% -6% -8% -6%;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(0, 240, 255, 0.34);
+  box-shadow: 0 0 28px rgba(0, 240, 255, 0.14), inset 0 0 24px rgba(0, 240, 255, 0.1);
+}
+
+.shop-pedestal-dots {
+  position: absolute;
+  inset: 0 -10% -14% -10%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle 4px at 50% 96%, #e0fbff 0%, var(--theme-primary) 50%, transparent 100%),
+    radial-gradient(circle 3.5px at 22% 84%, #e0fbff 0%, var(--theme-primary) 50%, transparent 100%),
+    radial-gradient(circle 3.5px at 78% 84%, #e0fbff 0%, var(--theme-primary) 50%, transparent 100%),
+    radial-gradient(circle 3px at 8% 58%, #e0fbff 0%, var(--theme-primary) 50%, transparent 100%),
+    radial-gradient(circle 3px at 92% 58%, #e0fbff 0%, var(--theme-primary) 50%, transparent 100%),
+    radial-gradient(circle 2.5px at 16% 28%, rgba(165, 243, 252, 0.85) 0%, transparent 100%),
+    radial-gradient(circle 2.5px at 84% 28%, rgba(165, 243, 252, 0.85) 0%, transparent 100%);
+  filter: drop-shadow(0 0 8px var(--theme-glow));
+}
+
+.shop-pedestal-disc {
+  position: relative;
+  z-index: 2;
+  width: 82%;
+  height: 76%;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 68% 60% at 50% 42%, rgba(120, 175, 200, 0.34) 0%, rgba(36, 54, 72, 0.86) 54%, rgba(12, 18, 28, 0.96) 100%);
+  border: 2px solid rgba(130, 215, 240, 0.48);
+  box-shadow:
+    0 14px 28px rgba(0, 0, 0, 0.82),
+    0 0 26px rgba(0, 240, 255, 0.22),
+    inset 0 2px 10px rgba(200, 245, 255, 0.32),
+    inset 0 -8px 18px rgba(0, 10, 20, 0.85);
+  overflow: hidden;
+}
+
+.shop-pedestal-shadow {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  transform: translate(-50%, -50%);
+  width: 62%;
+  height: 36%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(2, 6, 12, 0.78) 0%, rgba(2, 6, 12, 0.35) 55%, transparent 80%);
+  filter: blur(5px);
+  animation: shopShadowBreath 3.2s ease-in-out infinite;
+}
+@keyframes shopShadowBreath {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.76; }
+  50% { transform: translate(-50%, -50%) scale(0.88); opacity: 0.52; }
+}
+
+.shop-pedestal-base {
+  position: absolute;
+  z-index: 1;
+  width: 82%;
+  height: 76%;
+  top: 22%;
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(16, 26, 38, 0.95), rgba(5, 10, 16, 0.98));
+  border-bottom: 2px solid rgba(0, 240, 255, 0.45);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.88), 0 6px 24px rgba(0, 240, 255, 0.16);
+}
+
+/* Paginación rápida debajo del pedestal */
+.shop-stage-pagination {
+  position: relative;
+  z-index: 4;
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.shop-dot-btn {
+  width: 26px;
+  height: 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(110, 175, 205, 0.4);
+  background: rgba(16, 26, 40, 0.72);
+  cursor: pointer;
+  padding: 0;
+  transition: all 0.2s ease;
+}
+.shop-dot-btn:hover {
+  border-color: var(--theme-primary);
+  background: rgba(0, 240, 255, 0.35);
+}
+.shop-dot-btn.active {
+  width: 40px;
+  background: var(--theme-primary);
+  border-color: #e0fbff;
+  box-shadow: 0 0 12px var(--theme-glow);
+}
+.shop-dot-btn.is-equipped {
+  border-color: #34d399;
+}
+
+/* ========================================================
+   PANEL DERECHO: ESPECIFICACIONES, ESTADO Y ACCIONES
+   ======================================================== */
+.shop-spec-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: clamp(16px, 2vw, 24px);
+  background: linear-gradient(180deg, rgba(10, 16, 26, 0.84), rgba(6, 10, 18, 0.92));
+  border: 1.5px solid rgba(0, 240, 255, 0.26);
+  border-radius: 10px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65), inset 0 0 22px rgba(0, 240, 255, 0.05);
+  backdrop-filter: blur(8px);
+}
+
+.shop-spec-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px solid rgba(0, 240, 255, 0.18);
+  padding-bottom: 8px;
+}
+
+.shop-spec-kicker {
+  font-family: var(--font-display);
+  font-size: clamp(0.88rem, 1.3vw, 1.08rem);
+  font-weight: 900;
+  letter-spacing: 2.6px;
+  color: #e0f7ff;
+  text-shadow: 0 0 12px rgba(0, 240, 255, 0.35);
+}
+
+.shop-item-badge {
   font-family: var(--font-display);
   font-size: 0.65rem;
   font-weight: 900;
-  padding: 3px 9px;
+  padding: 3px 10px;
   border-radius: 4px;
-  letter-spacing: 0.6px;
+  letter-spacing: 0.9px;
   text-transform: uppercase;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .badge-tactical { background: rgba(185, 28, 44, 0.85); color: #ffe4e6; border: 1px solid rgba(251, 113, 133, 0.65); }
 .badge-weapon { background: rgba(0, 120, 170, 0.45); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.55); }
 .badge-skin { background: rgba(160, 35, 190, 0.4); color: #f5d0fe; border: 1px solid rgba(217, 70, 239, 0.55); }
 .badge-equipped { background: rgba(0, 200, 235, 0.35); color: #a5f3fc; border: 1px solid #00f0ff; }
 
-.shop-card-icon-box {
-  width: 62px;
-  height: 62px;
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 8px;
-  border: 1px solid rgba(224, 162, 62, 0.32);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 2rem;
-  margin-bottom: 12px;
-}
-
-/* Recuadro de imagen real para armas en Arsenal Inicial */
-.shop-weapon-preview {
-  width: 100%;
-  height: 124px;
-  margin-bottom: 12px;
-  border-radius: 8px;
-  border: 1px solid rgba(110, 175, 215, 0.24);
-  background:
-    radial-gradient(ellipse at 50% 58%, rgba(0, 190, 255, 0.16) 0%, rgba(15, 26, 44, 0.5) 55%, rgba(6, 10, 18, 0.88) 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  padding: 8px;
-}
-.shop-weapon-img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.75));
-  transition: transform 0.25s ease;
-}
-.shop-card:hover .shop-weapon-img {
-  transform: scale(1.06) rotate(-1.5deg);
-}
-
-.shop-card-title {
+.shop-item-name {
+  margin: 0;
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: clamp(1rem, 1.45vw, 1.26rem);
   font-weight: 800;
-  color: #fff;
-  margin-bottom: 8px;
+  letter-spacing: 1px;
+  color: #ffffff;
 }
 
-.shop-card-desc {
-  font-size: 0.88rem;
+.shop-item-desc {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  line-height: 1.4;
+  color: #b9cde2;
+}
+
+.shop-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.shop-meta-chip {
+  font-family: var(--font-display);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  padding: 4px 10px;
+  border-radius: 5px;
+  background: rgba(0, 240, 255, 0.1);
+  border: 1px solid rgba(0, 240, 255, 0.28);
+  color: #a5f3fc;
+}
+.shop-meta-chip.gold {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #fde68a;
+}
+.shop-meta-chip.emerald {
+  background: rgba(52, 211, 153, 0.14);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #6ee7b7;
+}
+
+/* Barras de especificaciones */
+.shop-stats-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 4px 0;
+}
+
+.shop-stat-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.shop-stat-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 1.4px;
   color: #cbd5e1;
-  margin-bottom: 14px;
-  line-height: 1.45;
-  flex: 1;
 }
 
-.shop-card-footer {
+.shop-stat-val {
+  color: var(--theme-primary);
+  font-size: 0.7rem;
+}
+
+.shop-stat-track {
+  position: relative;
+  height: 11px;
+  border-radius: 999px;
+  background: rgba(8, 13, 22, 0.92);
+  border: 1px solid rgba(120, 175, 205, 0.34);
+  overflow: hidden;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+.shop-stat-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f59e0b 0%, #ff7b00 42%, var(--theme-primary) 100%);
+  box-shadow: 0 0 12px var(--theme-glow);
+  transition: width 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Caja de estado (EN PROPIEDAD / EQUIPADO / BLOQUEADO) */
+.shop-status-bar {
+  margin-top: 4px;
+  padding: 9px 14px;
+  border-radius: 6px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  border: 1.5px solid rgba(52, 211, 153, 0.65);
+  background: rgba(16, 48, 36, 0.32);
+  color: #6ee7b7;
+  box-shadow: inset 0 0 14px rgba(52, 211, 153, 0.14);
+}
+.shop-status-bar.is-equipped {
+  border-color: var(--theme-primary);
+  background: rgba(0, 240, 255, 0.14);
+  color: #d8fbff;
+  box-shadow: 0 0 16px rgba(0, 240, 255, 0.22), inset 0 0 14px rgba(0, 240, 255, 0.18);
+}
+.shop-status-bar.is-locked {
+  border-color: rgba(245, 158, 11, 0.65);
+  background: rgba(90, 52, 10, 0.28);
+  color: #fde68a;
+  box-shadow: inset 0 0 14px rgba(245, 158, 11, 0.14);
+}
+
+/* Botones de acción apilados (COMPRAR / SELECCIONAR) */
+.shop-actions-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.shop-cta-btn {
+  width: 100%;
+  height: 46px;
+  border-radius: 6px;
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 900;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+}
+.shop-cta-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.shop-cta-btn:disabled {
+  opacity: 0.42;
+  cursor: default;
+  filter: saturate(0.45);
+}
+
+.shop-cta-buy {
+  background: linear-gradient(180deg, rgba(160, 102, 18, 0.92), rgba(74, 42, 8, 0.96));
+  border: 1.5px solid #fbbf24;
+  color: #fffbeb;
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.3), inset 0 1px 0 rgba(255, 245, 200, 0.35);
+}
+.shop-cta-buy:hover:not(:disabled) {
+  background: linear-gradient(180deg, #f59e0b, #b45309);
+  color: #090d16;
+  box-shadow: 0 0 24px rgba(245, 158, 11, 0.65);
+}
+
+.shop-cta-select {
+  background: linear-gradient(180deg, rgba(0, 145, 185, 0.82), rgba(6, 56, 84, 0.94));
+  border: 1.5px solid var(--theme-primary);
+  color: #e0fbff;
+  box-shadow: 0 0 18px rgba(0, 240, 255, 0.28), inset 0 1px 0 rgba(210, 252, 255, 0.35);
+}
+.shop-cta-select:hover:not(:disabled) {
+  background: var(--theme-primary);
+  color: #050a14;
+  box-shadow: 0 0 24px var(--theme-glow);
+}
+.shop-cta-select.is-equipped {
+  background: linear-gradient(180deg, rgba(16, 120, 88, 0.65), rgba(6, 54, 42, 0.9));
+  border-color: #34d399;
+  color: #a7f3d0;
+  opacity: 0.92;
+  box-shadow: 0 0 16px rgba(52, 211, 153, 0.28);
+}
+
+/* Barra selectora de arma independiente dentro de la pestaña SKINS */
+.shop-skin-weapon-bar {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  background: rgba(5, 11, 22, 0.82);
+  border: 1px solid rgba(56, 232, 255, 0.26);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
+  max-width: 96%;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.shop-skin-weapon-bar.hidden {
+  display: none !important;
+}
+.shop-stage:has(.shop-skin-weapon-bar:not(.hidden)) .shop-stage-hint {
+  top: 46px;
+}
+.shop-w-pill {
+  position: relative;
+  padding: 5px 11px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(15, 23, 42, 0.72);
+  color: #cbd5e1;
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.shop-w-pill:hover {
+  border-color: rgba(56, 232, 255, 0.65);
+  color: #ffffff;
+}
+.shop-w-pill.active {
+  background: linear-gradient(180deg, rgba(0, 185, 225, 0.34), rgba(8, 56, 86, 0.85));
+  border-color: #38e8ff;
+  color: #e0fbff;
+  box-shadow: 0 0 12px rgba(56, 232, 255, 0.35);
+}
+.shop-w-pill.has-skin::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--pill-skin-dot, #fbbf24);
+  box-shadow: 0 0 6px var(--pill-skin-dot, #fbbf24);
+  vertical-align: middle;
+}
+.shop-cta-apply-all {
+  height: 36px;
+  font-size: 0.72rem;
+  letter-spacing: 1.5px;
+  background: rgba(12, 24, 42, 0.8);
+  border: 1px solid rgba(148, 163, 184, 0.42);
+  color: #cbd5e1;
+}
+.shop-cta-apply-all:hover:not(:disabled) {
+  border-color: #38e8ff;
+  color: #ffffff;
+  background: rgba(0, 130, 175, 0.32);
+}
+.shop-cta-apply-all.hidden {
+  display: none !important;
+}
+
+/* Barra inferior: botón VOLVER abajo a la izquierda */
+.shop-footer-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  padding-top: 12px;
-  margin-top: auto;
+  gap: 12px;
+  padding-top: 8px;
+  flex-shrink: 0;
 }
 
-.shop-card-price {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: 1.05rem;
-  color: #fde047;
-  display: flex;
+.shop-back-btn {
+  display: inline-flex;
   align-items: center;
-  gap: 5px;
-}
-
-.shop-action-btn {
-  padding: 8px 16px;
-  font-size: 0.8rem;
+  gap: 10px;
+  height: 42px;
+  padding: 0 22px;
+  background: linear-gradient(180deg, rgba(22, 34, 50, 0.9), rgba(10, 16, 26, 0.96));
+  border: 1.5px solid rgba(0, 240, 255, 0.38);
   border-radius: 6px;
+  color: #e0f2fe;
   font-family: var(--font-display);
   font-weight: 800;
-  letter-spacing: 0.8px;
+  font-size: 0.82rem;
+  letter-spacing: 2px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform 0.18s ease, border-color 0.2s, box-shadow 0.2s, color 0.2s;
+}
+.shop-back-btn:hover {
+  color: #fff;
+  border-color: var(--theme-primary);
+  box-shadow: 0 0 18px var(--theme-glow);
+  transform: translateX(-3px);
+}
+.shop-back-btn:active { transform: scale(0.96); }
+
+.shop-footer-hint {
+  font-family: var(--font-display);
+  font-size: 0.66rem;
+  letter-spacing: 1.8px;
+  color: rgba(148, 185, 210, 0.68);
 }
 
-.shop-action-btn.btn-buy {
-  background: linear-gradient(180deg, rgba(64, 42, 16, 0.9), rgba(32, 20, 8, 0.95));
-  border: 1.5px solid #e0a23e;
-  color: #fef08a;
-  box-shadow: 0 0 12px rgba(245, 158, 11, 0.22);
+/* Swatches de colores para Skins */
+.shop-skin-swatches {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
-.shop-action-btn.btn-buy:hover {
-  background: #f59e0b;
-  color: #090d16;
-  box-shadow: 0 0 16px rgba(245, 158, 11, 0.65);
-}
-
-.shop-action-btn.btn-equip {
-  background: rgba(0, 240, 255, 0.18);
-  border: 1px solid #00f0ff;
-  color: #67e8f9;
-}
-.shop-action-btn.btn-equip:hover {
-  background: #00f0ff;
-  color: #000;
-  box-shadow: 0 0 14px rgba(0, 240, 255, 0.65);
+.shop-swatch-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.5);
 }
 
-.shop-action-btn.btn-equipped {
-  background: rgba(52, 211, 153, 0.18);
-  border: 1px solid #34d399;
-  color: #6ee7b7;
-  cursor: default;
+@media (max-width: 900px) {
+  .shop-top-bar {
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+  }
+  .shop-tabs {
+    grid-column: 1 / -1;
+    order: 3;
+    justify-content: flex-start;
+  }
+  .shop-showcase {
+    grid-template-columns: 1fr 290px;
+    gap: 12px;
+  }
+  .shop-spec-panel {
+    padding: 12px 14px;
+    gap: 8px;
+  }
+  .shop-stage-viewport {
+    height: clamp(160px, 38vh, 270px);
+    margin-bottom: -44px;
+  }
+  .shop-pedestal {
+    height: 76px;
+  }
+  .shop-cta-btn {
+    height: 38px;
+    font-size: 0.78rem;
+  }
+  .shop-footer-hint { display: none; }
 }
 
-@media (max-width: 680px) {
-  .shop-top-bar { grid-template-columns: auto 1fr auto; gap: 8px; }
-  .shop-circuit { display: none; }
-  .shop-back-btn { padding: 0 12px; font-size: 0.7rem; }
-  .shop-coin-pill { padding: 0 12px; }
-  .shop-items-grid.is-tactical { grid-template-columns: 1fr; }
+@media (max-width: 640px) {
+  .shop-showcase {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+    align-content: start;
+  }
+  .shop-stage {
+    min-height: 220px;
+  }
+  .shop-stage-viewport {
+    width: 90%;
+    height: 185px;
+    margin-bottom: -36px;
+  }
+  .shop-tab-btn {
+    padding: 7px 11px;
+    font-size: 0.66rem;
+  }
 }
 
 /* Recompensa de Monedas en Modal de Victoria */
@@ -2549,77 +2988,128 @@ body.is-touch::before { animation: none !important; }
 body.is-touch #game-hud .hud-chip, body.is-touch .mobile-action-btn { box-shadow: none !important; }
 body.is-touch .game-modal { background: rgba(4, 6, 10, 0.88); }
 
-/* Overlay de Mira Telescópica de Francotirador (Sniper Scope) */
-#sniper-scope-overlay {
+/* ========================================================
+   SISTEMA UNIFICADO DE MIRAS ÓPTICAS POR ARMA (6 ÓPTICAS CHRONO ADS)
+   ======================================================== */
+#weapon-optic-overlay {
+  --optic-color: #38f2ff;
+  --optic-glow: rgba(56, 242, 255, 0.72);
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
+  inset: 0;
   pointer-events: none;
-  z-index: 20;
+  z-index: 14;
   display: flex;
   justify-content: center;
   align-items: center;
-  background: radial-gradient(circle at center, transparent 30%, rgba(2, 4, 8, 0.95) 58%, rgba(2, 4, 8, 1) 100%);
+  overflow: hidden;
   opacity: 0;
-  transition: opacity 0.18s ease-in-out;
+  will-change: opacity;
 }
 
-#sniper-scope-overlay:not(.hidden) {
-  opacity: 1;
+#weapon-optic-overlay.hidden {
+  display: none;
 }
 
-.scope-crosshair-h {
+#weapon-optic-overlay[data-targeting="1"] {
+  --optic-color: #ff385c;
+  --optic-glow: rgba(255, 56, 92, 0.85);
+}
+
+/* Fondo óptico según tipo de mira (abierto en Reflex/Holo, sombra periférica en 4X/Plasma, cerrado 8X en Sniper) */
+.optic-backdrop {
   position: absolute;
-  width: 100%;
-  height: 1px;
-  background: rgba(0, 240, 255, 0.7);
-  box-shadow: 0 0 8px rgba(0, 240, 255, 0.9);
+  inset: 0;
+  pointer-events: none;
+  background: transparent;
 }
 
-.scope-crosshair-v {
-  position: absolute;
-  height: 100%;
-  width: 1px;
-  background: rgba(0, 240, 255, 0.7);
-  box-shadow: 0 0 8px rgba(0, 240, 255, 0.9);
+/* Pistola, Subfusil y Escopeta: miras abiertas -> periferia casi totalmente limpia con micro-viñeta cinemática */
+#weapon-optic-overlay[data-optic="pistol"] .optic-backdrop,
+#weapon-optic-overlay[data-optic="smg"] .optic-backdrop,
+#weapon-optic-overlay[data-optic="shotgun"] .optic-backdrop {
+  background: radial-gradient(
+    circle at center,
+    transparent 55%,
+    rgba(2, 6, 14, 0.24) 100%
+  );
 }
 
-.scope-ring-outer {
-  position: absolute;
-  width: 320px;
-  height: 320px;
-  border-radius: 50%;
-  border: 2px solid rgba(0, 240, 255, 0.4);
-  box-shadow: inset 0 0 20px rgba(0, 240, 255, 0.25), 0 0 15px rgba(0, 240, 255, 0.3);
+/* Rifle 4X, Plasma y Sniper llevan su máscara exacta dentro del propio SVG (cero desfase en cualquier pantalla) */
+#weapon-optic-overlay[data-optic="rifle"] .optic-backdrop,
+#weapon-optic-overlay[data-optic="plasma"] .optic-backdrop,
+#weapon-optic-overlay[data-optic="sniper"] .optic-backdrop {
+  background: transparent;
 }
 
-.scope-ring-inner {
-  position: absolute;
-  width: 180px;
-  height: 180px;
-  border-radius: 50%;
-  border: 1px dashed rgba(255, 255, 255, 0.5);
+/* Escenario con paralaje por ratón y retroceso al disparar */
+.optic-stage {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  will-change: transform;
+  transform: translate3d(0, 0, 0) scale(1);
 }
 
-.scope-hud-header {
-  position: absolute;
-  top: 14%;
-  font-family: 'Orbitron', sans-serif;
-  font-size: 0.85rem;
-  color: #00f0ff;
-  letter-spacing: 2px;
-  text-shadow: 0 0 10px rgba(0, 240, 255, 0.8);
+.optic-unit {
+  display: none;
+  overflow: visible;
+  user-select: none;
 }
 
-.scope-hud-footer {
-  position: absolute;
-  bottom: 14%;
-  font-family: 'Rajdhani', sans-serif;
-  font-size: 0.8rem;
-  color: #94a3b8;
-  letter-spacing: 1.5px;
+.optic-unit.active {
+  display: block;
+}
+
+/* Tamaños calibrados por óptica (en vmin para consistencia 100% en PC 16:9, ultrawide y celular) */
+.optic-pistol {
+  width: min(64vmin, 560px);
+  height: min(64vmin, 560px);
+}
+
+.optic-smg {
+  width: min(72vmin, 630px);
+  height: min(72vmin, 630px);
+}
+
+.optic-shotgun {
+  width: min(74vmin, 640px);
+  height: min(74vmin, 640px);
+}
+
+.optic-rifle {
+  width: min(80vmin, 700px);
+  height: min(80vmin, 700px);
+}
+
+.optic-plasma {
+  width: min(78vmin, 680px);
+  height: min(78vmin, 680px);
+}
+
+.optic-sniper {
+  width: min(86vmin, 790px);
+  height: min(86vmin, 790px);
+}
+
+/* Retícula vectorial ligera (sin filter:drop-shadow para 0 ms de rasterizado CPU al mover la cámara) */
+.optic-reticle {
+  transform-origin: 300px 300px;
+  will-change: transform;
+}
+
+.optic-shotgun-spread {
+  transform-origin: 300px 300px;
+  transition: transform 0.08s ease-out;
+}
+
+/* Barras de carga magnética del Cañón de Plasma sincronizadas con las balas */
+.plasma-charge-seg {
+  transition: opacity 0.14s ease-out;
+}
+
+.plasma-charge-seg.depleted {
+  opacity: 0.14;
 }
 
 /* ========================================================
@@ -4872,6 +5362,94 @@ html[data-theme="white"] #screen-main-menu .menu-btn-primary .menu-btn-ico { col
   opacity: 0;
   visibility: hidden;
   transform: translate(-50%, 6px);
+}
+
+/* Aviso táctico de SIN MUNICIÓN cuando el arma en manos está en 0 / 0 */
+.no-ammo-alert {
+  position: absolute;
+  left: 50%;
+  top: 61%;
+  transform: translateX(-50%);
+  z-index: 36;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 7px 16px;
+  border-radius: 6px;
+  background: rgba(24, 10, 16, 0.86);
+  border: 1px solid rgba(248, 113, 113, 0.78);
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.34), 0 8px 20px rgba(0, 0, 0, 0.42);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.no-ammo-alert.hidden {
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 6px);
+}
+
+.no-ammo-alert.dry-pulse {
+  animation: noAmmoDryPulse 0.32s ease-out;
+}
+
+.no-ammo-alert-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.no-ammo-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 10px #ef4444;
+}
+
+.no-ammo-title {
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #fecaca;
+  text-shadow: 0 0 10px rgba(239, 68, 68, 0.65);
+}
+
+.no-ammo-sub {
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  color: #fca5a5;
+  opacity: 0.92;
+}
+
+.no-ammo-sub strong {
+  color: #ffffff;
+}
+
+.fps-weapon-plate.no-ammo {
+  border-color: rgba(239, 68, 68, 0.78);
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.28), 0 8px 24px rgba(0, 0, 0, 0.36);
+}
+
+.fps-weapon-plate.no-ammo .fps-ammo-nums strong {
+  color: #f87171;
+  text-shadow: 0 0 8px rgba(239, 68, 68, 0.55);
+}
+
+.fps-reload-btn.no-ammo-btn {
+  opacity: 0.78;
+  border-color: rgba(239, 68, 68, 0.58);
+  background: rgba(127, 29, 29, 0.35);
+  color: #fca5a5;
+}
+
+@keyframes noAmmoDryPulse {
+  0%   { transform: translateX(-50%) scale(1.12); box-shadow: 0 0 28px rgba(239, 68, 68, 0.75); }
+  100% { transform: translateX(-50%) scale(1.00); box-shadow: 0 0 18px rgba(239, 68, 68, 0.34); }
 }
 
 .chest-prompt-row {

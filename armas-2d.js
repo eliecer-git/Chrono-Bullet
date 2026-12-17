@@ -13,11 +13,11 @@
 (function () {
   'use strict';
 
-  const ASSET_VER = '?v=20261215_27';
+  const ASSET_VER = '?v=20261216_4';
 
   window.CHRONO_2D_WEAPONS = {
-    enabled: true,
-    supported: { pistol: true, shotgun: true, smg: true, fist: true }
+    enabled: false,
+    supported: { pistol: true, shotgun: true, smg: true, rifle: true, sniper: true, fist: true }
   };
 
   // Registro por arma: anclajes medidos al píxel + perfil de retroceso/casquillos
@@ -225,6 +225,157 @@
         isShotgunShell: false,
         pumpCycle: false
       }
+    },
+
+    rifle: {
+      // Anclajes medidos al píxel sobre `imagenes/armas_2d/fusil_idle_fps.png` (760x364)
+      idle: {
+        src: 'imagenes/armas_2d/fusil_idle_fps.png' + ASSET_VER,
+        fallbackSrc: null,
+        w: 760,
+        h: 364,
+        pivotX: 505,
+        pivotY: 285,
+        muzzleX: 162,
+        muzzleY: 36,
+        barrelAngle: Math.atan2(22 - 105, 246 - 520),
+        chamberX: 410,
+        chamberY: 112,
+        stripX1: 230,
+        stripY1: 68,
+        stripX2: 262,
+        stripY2: 80,
+        portraitHFrac: 0.42,
+        portraitWFrac: 0.62,
+        landHFrac: 0.51,
+        landWFrac: 0.39,
+        padRight: 16,
+        padBottom: 14,
+        adsShiftXPort: 0.14,
+        adsShiftXLand: 0.13,
+        adsShiftY: 0.045
+      },
+      // Anclajes medidos al píxel sobre `imagenes/armas_2d/fusil_ads_fps.png` (640x482)
+      // Ventana reflex transparente abierta: x=[316..423], y=[24..108], centro exacto=(369.5, 66.0)
+      ads: {
+        src: 'imagenes/armas_2d/fusil_ads_fps.png' + ASSET_VER,
+        w: 640,
+        h: 482,
+        sightX: 369.5,
+        sightY: 66.0,
+        reflexSight: {
+          cx: 369.5,
+          cy: 66.0,
+          halfW: 48,
+          halfH: 38
+        },
+        rearLeftDot: null,
+        rearRightDot: null,
+        frontDotColor: 'cyan',
+        muzzleX: 369.5,
+        muzzleY: 14,
+        chamberX: 470,
+        chamberY: 175,
+        watchRimX: 236,
+        watchRimY: 340,
+        adsFillRatio: 0.565
+      },
+      recoil: {
+        kickBackAdd: 24,
+        kickBackMax: 44,
+        kickVel: -175,
+        kickAngleAdd: 0.095,
+        kickAngleMax: 0.17,
+        kickAngleVel: -1.0,
+        kickLift: -7,
+        adsKickYAdd: 13,
+        adsKickYMax: 24,
+        adsKickYVel: -92,
+        adsKickPunchAdd: 0.036,
+        adsKickPunchMax: 0.058,
+        adsRollBase: 0.010,
+        flashScale: 1.12,
+        flashDurIdle: 0.068,
+        flashDurAds: 0.056,
+        smokeCount: 2,
+        isShotgunShell: false,
+        pumpCycle: false
+      }
+    },
+
+    sniper: {
+      // Anclajes medidos al píxel sobre `imagenes/armas_2d/franco_idle_fps.png` (496x329)
+      idle: {
+        src: 'imagenes/armas_2d/franco_idle_fps.png' + ASSET_VER,
+        fallbackSrc: null,
+        w: 496,
+        h: 329,
+        pivotX: 335,
+        pivotY: 255,
+        muzzleX: 106,
+        muzzleY: 27,
+        barrelAngle: Math.atan2(27 - 155, 106 - 335),
+        chamberX: 258,
+        chamberY: 148,
+        stripX1: 196,
+        stripY1: 104,
+        stripX2: 207,
+        stripY2: 140,
+        portraitHFrac: 0.44,
+        portraitWFrac: 0.68,
+        landHFrac: 0.56,
+        landWFrac: 0.43,
+        padRight: 16,
+        padBottom: 14,
+        adsShiftXPort: 0.14,
+        adsShiftXLand: 0.14,
+        adsShiftY: 0.04
+      },
+      // Anclajes medidos al píxel sobre `imagenes/armas_2d/franco_ads_fps.png` (386x384)
+      // Lente telescópico circular 100% transparente: centro=(235.3, 103.3), radio=69.6
+      ads: {
+        src: 'imagenes/armas_2d/franco_ads_fps.png' + ASSET_VER,
+        w: 386,
+        h: 384,
+        sightX: 235.3,
+        sightY: 103.3,
+        sniperScope: {
+          cx: 235.3,
+          cy: 103.3,
+          r: 70.5
+        },
+        rearLeftDot: null,
+        rearRightDot: null,
+        frontDotColor: 'cyan',
+        muzzleX: 235.3,
+        muzzleY: 18,
+        chamberX: 320,
+        chamberY: 245,
+        watchRimX: 158,
+        watchRimY: 318,
+        adsFillRatio: 0.585
+      },
+      recoil: {
+        kickBackAdd: 54,
+        kickBackMax: 74,
+        kickVel: -225,
+        kickAngleAdd: 0.23,
+        kickAngleMax: 0.34,
+        kickAngleVel: -1.3,
+        kickLift: -18,
+        adsKickYAdd: 26,
+        adsKickYMax: 42,
+        adsKickYVel: -120,
+        adsKickPunchAdd: 0.072,
+        adsKickPunchMax: 0.10,
+        adsRollBase: 0.016,
+        flashScale: 1.42,
+        flashDurIdle: 0.095,
+        flashDurAds: 0.062,
+        smokeCount: 4,
+        isShotgunShell: false,
+        pumpCycle: true
+      }
     }
   };
 
@@ -251,6 +402,38 @@
   const canvas = document.getElementById('weapon-2d-canvas');
   const ctx = canvas ? canvas.getContext('2d') : null;
 
+  // Acabado estilizado mate de motor 3D (Valorant / Fortnite): se hornea 1 sola vez al cargar el sprite
+  // Reduce el brillo excesivo tipo IA y unifica iluminación/saturación con la arena 3D sin costo de FPS ni errores CORS
+  function bakeEngineSprite(img, isHand) {
+    if (!img || !img.naturalWidth || !img.naturalHeight) return img;
+    try {
+      const off = document.createElement('canvas');
+      off.width = img.naturalWidth;
+      off.height = img.naturalHeight;
+      const octx = off.getContext('2d');
+      if (!octx) return img;
+      // Suavizar micro-contraste y sobre-saturación fotográfica de IA hacia un acabado mate PBR de videojuego
+      octx.filter = isHand
+        ? 'contrast(0.93) saturate(0.86) brightness(0.98)'
+        : 'contrast(0.92) saturate(0.85) brightness(0.99)';
+      octx.drawImage(img, 0, 0);
+      octx.filter = 'none';
+
+      // Iluminación ambiental fría-diurna superior y sombra mate inferior (igual que los materiales Three.js del suelo)
+      octx.globalCompositeOperation = 'source-atop';
+      const envGrad = octx.createLinearGradient(0, 0, 0, off.height);
+      envGrad.addColorStop(0.0, 'rgba(205, 224, 245, 0.10)');
+      envGrad.addColorStop(0.55, 'rgba(180, 198, 220, 0.02)');
+      envGrad.addColorStop(1.0, 'rgba(12, 18, 30, 0.14)');
+      octx.fillStyle = envGrad;
+      octx.fillRect(0, 0, off.width, off.height);
+      octx.globalCompositeOperation = 'source-over';
+      return off;
+    } catch (e) {
+      return img;
+    }
+  }
+
   // Cargador de sprites por cada arma 2D registrada
   const weaponAssets = {};
   Object.keys(WEAPON_SPECS).forEach(function (key) {
@@ -258,14 +441,19 @@
     const asset = {
       spec: spec,
       idleImg: new Image(),
+      idleDraw: null,
       idleLoaded: false,
       idleFailed: false,
       usingFallbackIdle: false,
       adsImg: new Image(),
+      adsDraw: null,
       adsLoaded: false
     };
 
-    asset.idleImg.onload = function () { asset.idleLoaded = true; };
+    asset.idleImg.onload = function () {
+      asset.idleDraw = bakeEngineSprite(asset.idleImg, false);
+      asset.idleLoaded = true;
+    };
     asset.idleImg.onerror = function () {
       if (!asset.usingFallbackIdle && spec.idle.fallbackSrc) {
         asset.usingFallbackIdle = true;
@@ -276,7 +464,10 @@
     };
     asset.idleImg.src = spec.idle.src;
 
-    asset.adsImg.onload = function () { asset.adsLoaded = true; };
+    asset.adsImg.onload = function () {
+      asset.adsDraw = bakeEngineSprite(asset.adsImg, false);
+      asset.adsLoaded = true;
+    };
     asset.adsImg.onerror = function () { asset.adsLoaded = false; };
     asset.adsImg.src = spec.ads.src;
 
@@ -285,13 +476,15 @@
 
   // Carga de ambas manos desarmadas del protagonista
   const leftHandImg = new Image();
+  let leftHandDraw = null;
   let leftHandLoaded = false;
-  leftHandImg.onload = function () { leftHandLoaded = true; };
+  leftHandImg.onload = function () { leftHandDraw = bakeEngineSprite(leftHandImg, true); leftHandLoaded = true; };
   leftHandImg.src = HANDS_SPEC.left.src;
 
   const rightHandImg = new Image();
+  let rightHandDraw = null;
   let rightHandLoaded = false;
-  rightHandImg.onload = function () { rightHandLoaded = true; };
+  rightHandImg.onload = function () { rightHandDraw = bakeEngineSprite(rightHandImg, true); rightHandLoaded = true; };
   rightHandImg.src = HANDS_SPEC.right.src;
 
   // Estado dinámico de animación 2D
@@ -334,7 +527,8 @@
     return t * t * (3 - 2 * t);
   }
 
-  // Devuelve el tipo de arma 2D activo ('pistol', 'shotgun', 'fist') o null
+  // Devuelve el tipo de arma 2D activo ('pistol', 'shotgun', 'smg', 'fist') o null
+  // Nota: si el arma se queda sin balas (0/0), SIGUE en las manos del jugador hasta que la lance o cambie
   function getActiveMode(player) {
     if (!canvas || !ctx) return null;
     const cfg = window.CHRONO_2D_WEAPONS;
@@ -345,13 +539,6 @@
     }
 
     const wType = player.weapon.type;
-    const hasReserve = (player.weapon.reserveAmmo !== undefined) ? player.weapon.reserveAmmo > 0 : false;
-    const isEffectivelyEmpty = (player.weapon.ammo <= 0 && !player.isReloading && !hasReserve);
-
-    if (isEffectivelyEmpty) {
-      return (cfg.supported && cfg.supported.fist) ? 'fist' : null;
-    }
-
     const asset = weaponAssets[wType];
     if (asset && cfg.supported && cfg.supported[wType] && !asset.idleFailed) {
       return wType;
@@ -565,7 +752,7 @@
     const k = baseScale;
 
     let px = cw * 0.5 + cw * 0.10 * inv;
-    let py = ch * 0.502 + ch * 0.085 * inv;
+    let py = ch * 0.500 + ch * 0.085 * inv;
     let rot = 0.08 * inv;
 
     if (player) {
@@ -660,7 +847,7 @@
     ctx.rotate(lRot);
     ctx.scale(lScale, lScale);
     ctx.translate(-lSpec.pivotX, -lSpec.pivotY);
-    ctx.drawImage(leftHandImg, 0, 0, lSpec.w, lSpec.h);
+    ctx.drawImage(leftHandDraw || leftHandImg, 0, 0, lSpec.w, lSpec.h);
 
     const slowGlow = (typeof timeScale === 'number') ? Math.max(0, 1 - timeScale) : 0.9;
     if (slowGlow > 0.2) {
@@ -707,7 +894,7 @@
     ctx.rotate(rRot);
     ctx.scale(rScale, rScale);
     ctx.translate(-rSpec.pivotX, -rSpec.pivotY);
-    ctx.drawImage(rightHandImg, 0, 0, rSpec.w, rSpec.h);
+    ctx.drawImage(rightHandDraw || rightHandImg, 0, 0, rSpec.w, rSpec.h);
     ctx.restore();
 
     if (punching && pProg > 0.16 && pProg < 0.58) {
@@ -896,33 +1083,146 @@
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
 
-    const rearDots = [ads.rearLeftDot, ads.rearRightDot];
-    for (let i = 0; i < rearDots.length; i++) {
-      const d = rearDots[i];
-      const rg = ctx.createRadialGradient(d.x, d.y, 0.5, d.x, d.y, 7.5);
-      rg.addColorStop(0, 'rgba(180, 255, 255, ' + (0.46 + btBoost).toFixed(3) + ')');
-      rg.addColorStop(0.5, 'rgba(0, 235, 255, ' + (0.22 + btBoost * 0.45).toFixed(3) + ')');
-      rg.addColorStop(1, 'rgba(0, 200, 255, 0)');
-      ctx.fillStyle = rg;
+    if (ads.sniperScope) {
+      // Mira telescópica de precisión Mil-Dot proyectada dentro del lente circular transparente (Francotirador)
+      const sx = ads.sniperScope.cx;
+      const sy = ads.sniperScope.cy;
+      const sr = ads.sniperScope.r;
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-over';
       ctx.beginPath();
-      ctx.arc(d.x, d.y, 7.5, 0, Math.PI * 2);
+      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+      ctx.clip();
+
+      // Sutil viñeta óptica en el borde interno del lente (sensación de cristal real sin oscurecer el centro)
+      const lensVig = ctx.createRadialGradient(sx, sy, sr * 0.62, sx, sy, sr);
+      lensVig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      lensVig.addColorStop(0.84, 'rgba(8, 12, 24, 0.16)');
+      lensVig.addColorStop(1, 'rgba(4, 6, 14, 0.62)');
+      ctx.fillStyle = lensVig;
+      ctx.fillRect(sx - sr, sy - sr, sr * 2, sr * 2);
+
+      // Filamentos de cruz oscuros ultrafinos + segmentos exteriores gruesos
+      ctx.strokeStyle = 'rgba(10, 14, 22, 0.78)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(sx - sr, sy); ctx.lineTo(sx - 6, sy);
+      ctx.moveTo(sx + 6, sy);  ctx.lineTo(sx + sr, sy);
+      ctx.moveTo(sx, sy - sr); ctx.lineTo(sx, sy - 6);
+      ctx.moveTo(sx, sy + 6);  ctx.lineTo(sx, sy + sr);
+      ctx.stroke();
+
+      // Postes gruesos en los bordes del lente (estilo Operator / Mil-Dot)
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.92)';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(sx - sr, sy); ctx.lineTo(sx - sr * 0.64, sy);
+      ctx.moveTo(sx + sr * 0.64, sy); ctx.lineTo(sx + sr, sy);
+      ctx.moveTo(sx, sy + sr * 0.62); ctx.lineTo(sx, sy + sr);
+      ctx.stroke();
+
+      // Marcas Mil-Dot luminosas en violeta/cian
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = 'rgba(168, 85, 247, ' + (0.72 + btBoost * 0.4).toFixed(3) + ')';
+      ctx.lineWidth = 1.25;
+      for (let m = 1; m <= 3; m++) {
+        const off = m * 14;
+        const tick = (m === 2) ? 4.5 : 2.8;
+        ctx.beginPath();
+        ctx.moveTo(sx - off, sy - tick); ctx.lineTo(sx - off, sy + tick);
+        ctx.moveTo(sx + off, sy - tick); ctx.lineTo(sx + off, sy + tick);
+        ctx.moveTo(sx - tick, sy + off); ctx.lineTo(sx + tick, sy + off);
+        ctx.stroke();
+      }
+
+      // Micro-punto central luminoso cian-violeta (precisión quirúrgica)
+      const sDot = ctx.createRadialGradient(sx, sy, 0.3, sx, sy, 4.8);
+      sDot.addColorStop(0, 'rgba(240, 255, 255, 0.98)');
+      sDot.addColorStop(0.45, 'rgba(56, 232, 255, ' + (0.72 + btBoost * 0.25).toFixed(3) + ')');
+      sDot.addColorStop(1, 'rgba(168, 85, 247, 0)');
+      ctx.fillStyle = sDot;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 4.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    } else if (ads.reflexSight) {
+      // Retícula holográfica táctica proyectada dentro de la ventana transparente de la mira reflex (Fusil M4)
+      const rx = ads.reflexSight.cx;
+      const ry = ads.reflexSight.cy;
+      const hw = ads.reflexSight.halfW;
+      const hh = ads.reflexSight.halfH;
+
+      // Brillo sutil de lente antirreflejo
+      const lensGrad = ctx.createLinearGradient(rx - hw, ry - hh, rx + hw, ry + hh);
+      lensGrad.addColorStop(0, 'rgba(56, 232, 255, ' + (0.045 + btBoost * 0.06).toFixed(3) + ')');
+      lensGrad.addColorStop(0.5, 'rgba(16, 185, 129, 0.015)');
+      lensGrad.addColorStop(1, 'rgba(56, 232, 255, ' + (0.035 + btBoost * 0.05).toFixed(3) + ')');
+      ctx.fillStyle = lensGrad;
+      ctx.fillRect(rx - hw + 4, ry - hh + 4, (hw - 4) * 2, (hh - 4) * 2);
+
+      // Anillo holográfico segmentado + 4 micro-marcas cardinales + punto central nítido
+      const holoR = 16;
+      const holoAlpha = Math.min(0.95, 0.72 + btBoost * 0.55);
+      ctx.strokeStyle = 'rgba(47, 235, 215, ' + holoAlpha.toFixed(3) + ')';
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = 'round';
+      const gapA = 0.24;
+      for (let q = 0; q < 4; q++) {
+        const a0 = q * (Math.PI * 0.5) + gapA;
+        const a1 = (q + 1) * (Math.PI * 0.5) - gapA;
+        ctx.beginPath();
+        ctx.arc(rx, ry, holoR, a0, a1);
+        ctx.stroke();
+      }
+      // Micro-marcas exteriores
+      ctx.beginPath();
+      ctx.moveTo(rx, ry - holoR - 5); ctx.lineTo(rx, ry - holoR - 1);
+      ctx.moveTo(rx, ry + holoR + 1); ctx.lineTo(rx, ry + holoR + 5);
+      ctx.moveTo(rx - holoR - 5, ry); ctx.lineTo(rx - holoR - 1, ry);
+      ctx.moveTo(rx + holoR + 1, ry); ctx.lineTo(rx + holoR + 5, ry);
+      ctx.stroke();
+
+      // Punto holográfico central brillante
+      const dotGlow = ctx.createRadialGradient(rx, ry, 0.4, rx, ry, 6.5);
+      dotGlow.addColorStop(0, 'rgba(235, 255, 255, 0.98)');
+      dotGlow.addColorStop(0.4, 'rgba(47, 235, 215, ' + (0.68 + btBoost * 0.3).toFixed(3) + ')');
+      dotGlow.addColorStop(1, 'rgba(0, 210, 255, 0)');
+      ctx.fillStyle = dotGlow;
+      ctx.beginPath();
+      ctx.arc(rx, ry, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      const rearDots = [ads.rearLeftDot, ads.rearRightDot];
+      for (let i = 0; i < rearDots.length; i++) {
+        const d = rearDots[i];
+        if (!d) continue;
+        const rg = ctx.createRadialGradient(d.x, d.y, 0.5, d.x, d.y, 7.5);
+        rg.addColorStop(0, 'rgba(180, 255, 255, ' + (0.46 + btBoost).toFixed(3) + ')');
+        rg.addColorStop(0.5, 'rgba(0, 235, 255, ' + (0.22 + btBoost * 0.45).toFixed(3) + ')');
+        rg.addColorStop(1, 'rgba(0, 200, 255, 0)');
+        ctx.fillStyle = rg;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const fg = ctx.createRadialGradient(ads.sightX, ads.sightY, 0.5, ads.sightX, ads.sightY, 7.5);
+      if (ads.frontDotColor === 'cyan') {
+        fg.addColorStop(0, 'rgba(220, 255, 255, ' + (0.64 + btBoost * 0.38).toFixed(3) + ')');
+        fg.addColorStop(0.45, 'rgba(47, 235, 215, ' + (0.34 + btBoost * 0.30).toFixed(3) + ')');
+        fg.addColorStop(1, 'rgba(0, 215, 255, 0)');
+      } else {
+        fg.addColorStop(0, 'rgba(255, 255, 235, ' + (0.64 + btBoost * 0.38).toFixed(3) + ')');
+        fg.addColorStop(0.45, 'rgba(240, 210, 105, ' + (0.32 + btBoost * 0.30).toFixed(3) + ')');
+        fg.addColorStop(1, 'rgba(240, 190, 50, 0)');
+      }
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.arc(ads.sightX, ads.sightY, 7.5, 0, Math.PI * 2);
       ctx.fill();
     }
-
-    const fg = ctx.createRadialGradient(ads.sightX, ads.sightY, 0.5, ads.sightX, ads.sightY, 7.5);
-    if (ads.frontDotColor === 'cyan') {
-      fg.addColorStop(0, 'rgba(220, 255, 255, ' + (0.64 + btBoost * 0.38).toFixed(3) + ')');
-      fg.addColorStop(0.45, 'rgba(47, 235, 215, ' + (0.34 + btBoost * 0.30).toFixed(3) + ')');
-      fg.addColorStop(1, 'rgba(0, 215, 255, 0)');
-    } else {
-      fg.addColorStop(0, 'rgba(255, 255, 235, ' + (0.64 + btBoost * 0.38).toFixed(3) + ')');
-      fg.addColorStop(0.45, 'rgba(240, 210, 105, ' + (0.32 + btBoost * 0.30).toFixed(3) + ')');
-      fg.addColorStop(1, 'rgba(240, 190, 50, 0)');
-    }
-    ctx.fillStyle = fg;
-    ctx.beginPath();
-    ctx.arc(ads.sightX, ads.sightY, 7.5, 0, Math.PI * 2);
-    ctx.fill();
 
     // Pulso cronal sobrio en el bisel del reloj visible en el flanco izquierdo
     const watchAura = (isBT ? 0.34 : 0.08) + watchPulse * 0.34;
@@ -1004,12 +1304,21 @@
       }
       sm.x += sm.vx * dt;
       sm.y += sm.vy * dt;
-      sm.r += 24 * dt;
+      sm.vx *= Math.exp(-dt * (sm.isDrySmoke ? 1.8 : 1.0));
+      sm.r += (sm.growRate || 24) * dt;
       const u = sm.age / sm.life;
-      const alpha = (1 - u) * 0.19;
+      const fadeIn = sm.isDrySmoke ? Math.min(1, u * 5.0) : 1;
+      const peakAlpha = sm.maxAlpha || 0.19;
+      const alpha = (1 - u) * (1 - u * 0.35) * peakAlpha * fadeIn;
       const g = ctx.createRadialGradient(sm.x, sm.y, 1, sm.x, sm.y, sm.r);
-      g.addColorStop(0, 'rgba(220, 232, 245, ' + alpha.toFixed(3) + ')');
-      g.addColorStop(1, 'rgba(220, 232, 245, 0)');
+      if (sm.isDrySmoke) {
+        g.addColorStop(0, 'rgba(226, 234, 244, ' + alpha.toFixed(3) + ')');
+        g.addColorStop(0.52, 'rgba(148, 163, 184, ' + (alpha * 0.72).toFixed(3) + ')');
+        g.addColorStop(1, 'rgba(100, 116, 139, 0)');
+      } else {
+        g.addColorStop(0, 'rgba(220, 232, 245, ' + alpha.toFixed(3) + ')');
+        g.addColorStop(1, 'rgba(220, 232, 245, 0)');
+      }
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.arc(sm.x, sm.y, sm.r, 0, Math.PI * 2);
@@ -1161,6 +1470,66 @@
     }
   }
 
+  // Disparo en seco (arma sin balas): pequeño golpe mecánico del gatillo + bocanada visible de humo por el cañón
+  function onDryFire(player, refCanvas) {
+    if (!canvas || !ctx) return;
+    const cfg = window.CHRONO_2D_WEAPONS;
+    if (!cfg || !cfg.enabled || !player || !player.weapon || !cfg.supported || !cfg.supported[player.weapon.type]) return;
+
+    const wType = player.weapon.type;
+    const asset = weaponAssets[wType];
+    if (!asset || asset.idleFailed) return;
+
+    const spec = asset.spec;
+    const inAds = asset.adsLoaded && adsBlend > 0.5;
+
+    if (inAds) {
+      adsKickY = Math.min(10, adsKickY + 4.0);
+      adsKickYVel = -45;
+      adsKickRoll = ((Math.random() > 0.5) ? 1 : -1) * 0.005;
+    } else {
+      kickBack = Math.min(16, kickBack + 6.5);
+      kickVel = -78;
+      kickAngle = Math.min(0.06, kickAngle + 0.026);
+      kickAngleVel = -0.45;
+    }
+
+    const dims = syncCanvasSize(refCanvas);
+    let mzPos, k, dirX, dirY;
+    if (inAds) {
+      const adsPose = computeAdsPose(spec, dims.w, dims.h, player);
+      mzPos = localToScreen(spec.ads.muzzleX, spec.ads.muzzleY - 4, spec.ads.sightX, spec.ads.sightY, adsPose);
+      k = adsPose.k;
+      dirX = 0;
+      dirY = -1;
+    } else {
+      const idlePose = computeIdlePose(spec, dims.w, dims.h, player);
+      mzPos = localToScreen(spec.idle.muzzleX, spec.idle.muzzleY, spec.idle.pivotX, spec.idle.pivotY, idlePose);
+      k = idlePose.k;
+      const ang = spec.idle.barrelAngle + idlePose.rot;
+      dirX = Math.cos(ang);
+      dirY = Math.sin(ang);
+    }
+
+    // 5 volutas escalonadas de humo gris-blanco saliendo directamente de la boca del cañón
+    for (let s = 0; s < 5; s++) {
+      const spread = (Math.random() - 0.5) * 38;
+      const fwd = (26 + s * 14 + Math.random() * 18);
+      smoke2D.push({
+        x: mzPos.x + (Math.random() - 0.5) * 10 * k + dirX * s * 4 * k,
+        y: mzPos.y + (Math.random() - 0.5) * 8 * k + dirY * s * 4 * k,
+        vx: (dirX * fwd + spread) * k,
+        vy: (dirY * fwd - 48 - Math.random() * 34) * k,
+        r: (13 + s * 3.5 + Math.random() * 8) * k,
+        growRate: 34 + Math.random() * 14,
+        maxAlpha: 0.44 + Math.random() * 0.14,
+        isDrySmoke: true,
+        age: 0,
+        life: 0.68 + Math.random() * 0.34
+      });
+    }
+  }
+
   function updateAndRender(dt, timeScale, player, gameState, refCanvas) {
     if (!canvas || !ctx) return false;
 
@@ -1171,7 +1540,7 @@
     const use2D = !!(mode && isReady);
 
     if (player && player.viewWeaponGroup) {
-      player.viewWeaponGroup.visible = !use2D;
+      player.viewWeaponGroup.visible = !use2D && !player._lastSniperScoped;
     }
 
     if (!use2D) {
@@ -1207,9 +1576,9 @@
       return true;
     }
 
-    // MODO 2: ARMA 2D CON BRAZOS DEL PROTAGONISTA + MIRA ADS CENTRADA ('pistol' | 'shotgun')
+    // MODO 2: ARMA 2D CON BRAZOS DEL PROTAGONISTA + MIRA ADS CENTRADA ('pistol' | 'shotgun' | 'smg')
     const spec = asset.spec;
-    const targetAds = (player.isAiming && !player.isReloading && player.weapon && player.weapon.ammo > 0) ? 1 : 0;
+    const targetAds = (player.isAiming && !player.isReloading && player.weapon) ? 1 : 0;
     const adsSpeed = targetAds > adsBlend ? 15.5 : 13.5;
     adsBlend += (targetAds - adsBlend) * Math.min(1, safeDt * adsSpeed);
     if (Math.abs(targetAds - adsBlend) < 0.002) adsBlend = targetAds;
@@ -1253,7 +1622,7 @@
       ctx.translate(-spec.idle.pivotX, -spec.idle.pivotY);
 
       drawIdleMuzzleFlashLocal(spec);
-      ctx.drawImage(asset.idleImg, 0, 0, spec.idle.w, spec.idle.h);
+      ctx.drawImage(asset.idleDraw || asset.idleImg, 0, 0, spec.idle.w, spec.idle.h);
 
       if (!asset.usingFallbackIdle) {
         drawIdleAccentsLocal(spec, player);
@@ -1264,6 +1633,20 @@
 
     if (adsAlpha > 0.01) {
       const adsPose = computeAdsPose(spec, dims.w, dims.h, player);
+      // Viñeta periférica suave en mira telescópica 2D del francotirador (mantiene visible el tubo y guantes)
+      if (spec.ads.sniperScope) {
+        ctx.save();
+        ctx.globalAlpha = adsAlpha * 0.42;
+        const vig = ctx.createRadialGradient(
+          dims.w * 0.5, dims.h * 0.5, Math.min(dims.w, dims.h) * 0.20,
+          dims.w * 0.5, dims.h * 0.5, Math.max(dims.w, dims.h) * 0.68
+        );
+        vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        vig.addColorStop(1, 'rgba(4, 7, 15, 0.88)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, dims.w, dims.h);
+        ctx.restore();
+      }
       ctx.save();
       ctx.globalAlpha = adsAlpha;
       ctx.translate(adsPose.px, adsPose.py);
@@ -1272,7 +1655,7 @@
       ctx.translate(-spec.ads.sightX, -spec.ads.sightY);
 
       drawAdsMuzzleFlashLocal(spec);
-      ctx.drawImage(asset.adsImg, 0, 0, spec.ads.w, spec.ads.h);
+      ctx.drawImage(asset.adsDraw || asset.adsImg, 0, 0, spec.ads.w, spec.ads.h);
       drawAdsSightAccentsLocal(spec, player);
 
       ctx.restore();
@@ -1294,6 +1677,7 @@
 
   const toggleBtn = document.getElementById('btn-toggle-weapon-2d');
   if (toggleBtn) {
+    toggleBtn.textContent = 'Armas 2D/3D: ' + (window.CHRONO_2D_WEAPONS.enabled ? '2D' : '3D');
     toggleBtn.addEventListener('click', function () {
       setEnabled(!window.CHRONO_2D_WEAPONS.enabled);
     });
@@ -1314,6 +1698,8 @@
       adsLoaded: asset ? asset.adsLoaded : weaponAssets.pistol.adsLoaded,
       shotgunLoaded: weaponAssets.shotgun.idleLoaded && weaponAssets.shotgun.adsLoaded,
       smgLoaded: weaponAssets.smg.idleLoaded && weaponAssets.smg.adsLoaded,
+      rifleLoaded: weaponAssets.rifle.idleLoaded && weaponAssets.rifle.adsLoaded,
+      sniperLoaded: weaponAssets.sniper.idleLoaded && weaponAssets.sniper.adsLoaded,
       handsLoaded: leftHandLoaded && rightHandLoaded,
       kickBack: +kickBack.toFixed(2),
       adsKickY: +adsKickY.toFixed(2),
@@ -1329,6 +1715,7 @@
     shouldUse2D: shouldUse2D,
     getActiveMode: getActiveMode,
     onShoot: onShoot,
+    onDryFire: onDryFire,
     updateAndRender: updateAndRender,
     setEnabled: setEnabled,
     reset: resetState,
