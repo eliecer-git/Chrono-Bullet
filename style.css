@@ -4599,7 +4599,7 @@ html[data-theme="white"] #screen-main-menu .menu-btn-primary .menu-btn-ico { col
 }
 
 /* ========================================================
-   NUEVO HUD MINIMALISTA FPS FULLSCREEN + MENÚ DE PAUSA + KIT MÓVIL
+   HUD CRONAL DORADO/CIAN (ESTILO REFERENCIA CHRONO-BULLET) + ZONA SEGURA
    ======================================================== */
 #weapon-2d-canvas {
   border-radius: 0;
@@ -4613,10 +4613,22 @@ html[data-theme="white"] #screen-main-menu .menu-btn-primary .menu-btn-ico { col
   -webkit-user-select: none;
 }
 
-/* --- Arriba-Izquierda: Reloj + Skin + Bullet-Time discreto --- */
+/* Marco Chrono dorado-bronce biselado compartido */
+.chrono-gold-frame {
+  background: linear-gradient(165deg, rgba(16, 25, 39, 0.92) 0%, rgba(9, 15, 25, 0.94) 100%);
+  border: 2px solid #c9a45c;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 228, 160, 0.25),
+    inset 0 0 18px rgba(56, 189, 248, 0.08),
+    0 8px 24px rgba(0, 0, 0, 0.52);
+  border-radius: 7px;
+  position: relative;
+}
+
+/* --- Arriba-Izquierda: Sala/Enemigos + Reloj + Monedas + Skin + Bullet-Time --- */
 #hud-top-left {
-  top: 18px;
-  left: 20px;
+  top: 16px;
+  left: 18px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -4624,31 +4636,72 @@ html[data-theme="white"] #screen-main-menu .menu-btn-primary .menu-btn-ico { col
 }
 
 .fps-info-plate {
-  background: rgba(14, 21, 33, 0.82);
-  border: 1px solid rgba(165, 200, 230, 0.28);
-  border-radius: 6px;
-  padding: 8px 14px;
-  min-width: 142px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+  padding: 9px 14px 8px;
+  min-width: 220px;
 }
+
+.fps-room-line {
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  letter-spacing: 1px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 5px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(201, 164, 92, 0.28);
+}
+
+.fps-ico-gear {
+  width: 14px;
+  height: 14px;
+  display: inline-flex;
+  color: #e6c278;
+  flex-shrink: 0;
+}
+
+.fps-ico-gear svg { width: 100%; height: 100%; }
+
+.fps-room-badge {
+  color: #f8fafc;
+  font-weight: 800;
+}
+
+.fps-room-status {
+  margin-left: auto;
+  font-weight: 800;
+}
+
+.fps-room-status.locked { color: #ff5b6e; }
+.fps-room-status.open   { color: #34d399; }
+.fps-room-status.safe   { color: #38e8ff; }
 
 .fps-timer-line {
   font-family: var(--font-display);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 1px;
-  color: #38e8ff;
+  letter-spacing: 0.9px;
+  color: #7dd3fc;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+}
+
+.fps-ico-hourglass {
+  font-size: 0.76rem;
+  line-height: 1;
+}
+
+.fps-timer-val {
+  color: #f1f5f9;
 }
 
 .fps-hud-coins {
   margin-left: auto;
-  padding-left: 8px;
-  border-left: 1px solid rgba(148, 163, 184, 0.28);
+  padding-left: 10px;
+  border-left: 1px solid rgba(201, 164, 92, 0.30);
   color: #facc15;
-  font-size: 0.76rem;
+  font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.5px;
 }
@@ -4671,128 +4724,70 @@ html[data-theme="white"] #screen-main-menu .menu-btn-primary .menu-btn-ico { col
   opacity: 1;
 }
 
-/* Botón táctico de Recargar [F] integrado en el panel del arma */
-.fps-ammo-bottom {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+.fps-skin-sub {
+  margin-top: 3px;
+  font-family: var(--font-body);
+  font-size: 0.80rem;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  color: rgba(210, 224, 240, 0.86);
+  background: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  animation: none !important;
 }
 
-.fps-reload-btn {
+/* Pastilla Bullet-Time estilo Chrono */
+.fps-bt-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 9px;
-  border-radius: 4px;
-  border: 1px solid rgba(56, 189, 248, 0.55);
-  background: rgba(15, 30, 48, 0.92);
-  color: #7dd3fc;
+  gap: 8px;
+  padding: 5px 13px 5px 8px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(16, 46, 68, 0.90) 0%, rgba(10, 26, 42, 0.94) 100%);
+  border: 1.5px solid rgba(56, 232, 255, 0.65);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), inset 0 0 10px rgba(56, 232, 255, 0.16);
   font-family: var(--font-display);
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.8px;
-  cursor: pointer;
-  pointer-events: auto;
-  transition: transform 0.12s ease, border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.9px;
+  color: #e0faff;
+  transition: border-color 0.2s ease, opacity 0.2s ease;
 }
 
-.fps-reload-btn svg {
-  width: 12px;
-  height: 12px;
+.fps-bt-pill .bt-clock-ico {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(14, 165, 233, 0.24);
+  border: 1.5px solid #38e8ff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #38e8ff;
   flex-shrink: 0;
 }
 
-.fps-reload-btn:hover {
-  border-color: #38bdf8;
-  background: rgba(14, 116, 144, 0.45);
-  color: #ffffff;
-}
+.fps-bt-pill .bt-clock-ico svg { width: 13px; height: 13px; }
+.fps-bt-pill.bt-ready { border-color: rgba(56, 232, 255, 0.68); color: #cffafe; }
+.fps-bt-pill.bt-active { border-color: #38e8ff; box-shadow: 0 0 18px rgba(56, 232, 255, 0.45); color: #ffffff; }
+.fps-bt-pill.bt-aerial { border-color: #fbbf24; color: #fef08a; }
+.fps-bt-pill.bt-aerial .bt-clock-ico { border-color: #fbbf24; color: #fbbf24; }
+.fps-bt-pill.bt-cooldown { border-color: rgba(56, 189, 248, 0.55); opacity: 0.94; color: #bae6fd; }
+.fps-bt-pill.bt-aim-only { border-color: rgba(245, 158, 11, 0.65); color: #fde68a; }
 
-.fps-reload-btn:active {
-  transform: scale(0.93);
-}
-
-.fps-reload-btn.ready-full {
-  opacity: 0.65;
-  border-color: rgba(148, 163, 184, 0.35);
-  color: #94a3b8;
-}
-
-.fps-reload-btn.needs-reload {
-  opacity: 1;
-  border-color: rgba(251, 191, 36, 0.9);
-  background: rgba(180, 83, 9, 0.38);
-  color: #fde047;
-  box-shadow: 0 0 12px rgba(251, 191, 36, 0.32);
-}
-
-.fps-reload-btn.reloading {
-  opacity: 1;
-  border-color: #34d399;
-  background: rgba(16, 185, 129, 0.28);
-  color: #6ee7b7;
-}
-
-.fps-reload-btn.reloading svg {
-  animation: spinReloadIcon 0.75s linear infinite;
-}
-
-.fps-reload-btn.hidden {
-  display: none !important;
-}
-
-.fps-reload-key {
-  color: #f8fafc;
-  opacity: 0.85;
-}
-
-@keyframes spinReloadIcon {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-.fps-room-line {
-  font-family: var(--font-display);
-  font-size: 0.72rem;
-  letter-spacing: 1px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 4px;
-  padding-bottom: 4px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.22);
-}
-
-.fps-room-badge {
-  color: #f8fafc;
-  font-weight: 800;
-}
-
-.fps-room-status.locked {
-  color: #fb7185;
-  font-weight: 700;
-}
-
-.fps-room-status.open {
-  color: #34d399;
-  font-weight: 800;
-}
-
-/* Banner de cambio de sala / puerta desbloqueada */
+/* --- Banner Superior Ornamentado con Engranajes Dorados --- */
 .room-banner {
   position: absolute;
-  top: 22px;
+  top: 12px;
   left: 50%;
   transform: translate(-50%, -14px);
   z-index: 26;
   pointer-events: none;
-  text-align: center;
-  padding: 9px 22px;
-  border-radius: 6px;
-  background: rgba(11, 18, 30, 0.90);
-  border: 1px solid rgba(56, 189, 248, 0.55);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   opacity: 0;
   transition: opacity 0.28s ease, transform 0.28s ease;
 }
@@ -4802,40 +4797,150 @@ html[data-theme="white"] #screen-main-menu .menu-btn-primary .menu-btn-ico { col
   transform: translate(-50%, 0);
 }
 
-.room-banner.tone-open {
-  border-color: rgba(16, 185, 129, 0.85);
-  box-shadow: 0 0 26px rgba(16, 185, 129, 0.32);
+.room-banner-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 24px;
+  background: linear-gradient(180deg, rgba(16, 26, 42, 0.95) 0%, rgba(10, 17, 29, 0.96) 100%);
+  border: 2px solid #d4af5f;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 232, 168, 0.28),
+    0 10px 28px rgba(0, 0, 0, 0.5);
+  clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 16px 100%, 0 50%);
 }
 
-.room-banner.tone-victory {
-  border-color: rgba(250, 204, 21, 0.90);
-  box-shadow: 0 0 28px rgba(250, 204, 21, 0.36);
+.banner-gear {
+  width: 22px;
+  height: 22px;
+  color: #e6c278;
+  opacity: 0.9;
+  flex-shrink: 0;
 }
 
 .room-banner-title {
   font-family: var(--font-display);
-  font-size: 0.96rem;
-  font-weight: 800;
-  letter-spacing: 1.6px;
-  color: #f8fafc;
+  font-size: 0.98rem;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: #f6dc9b;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+  white-space: nowrap;
 }
 
+.room-banner.tone-open .room-banner-main { border-color: #34d399; }
 .room-banner.tone-open .room-banner-title { color: #6ee7b7; }
+.room-banner.tone-victory .room-banner-main { border-color: #facc15; }
 .room-banner.tone-victory .room-banner-title { color: #fde047; }
+.room-banner.tone-safe .room-banner-main { border-color: #38e8ff; }
+.room-banner.tone-safe .room-banner-title { color: #7ef6ff; }
 
 .room-banner-sub {
-  font-family: var(--font-main);
-  font-size: 0.78rem;
-  font-weight: 600;
+  margin-top: -1px;
+  padding: 4px 18px 5px;
+  max-width: min(520px, 48vw);
+  text-align: center;
+  line-height: 1.3;
+  background: rgba(11, 19, 32, 0.92);
+  border: 1.5px solid rgba(201, 164, 92, 0.62);
+  border-top: none;
+  border-radius: 0 0 8px 8px;
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #e2e8f0;
+  text-transform: uppercase;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+}
+
+.room-banner-sub:empty { display: none; }
+
+/* Aviso contextual de Terminal de Suministros en Zona Segura */
+.safe-zone-prompt {
+  position: absolute;
+  bottom: 116px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 34;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(13, 28, 44, 0.95) 0%, rgba(8, 18, 30, 0.96) 100%);
+  border: 2px solid #e6c278;
+  color: #fef3c7;
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55), 0 0 18px rgba(56, 232, 255, 0.25);
+  transition: transform 0.14s ease, border-color 0.2s ease;
+}
+
+.safe-zone-prompt:hover {
+  border-color: #38e8ff;
+  transform: translateX(-50%) scale(1.03);
+}
+
+.safe-zone-prompt.hidden {
+  display: none !important;
+}
+
+.sz-prompt-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  background: #e6c278;
+  color: #0b1220;
+  font-weight: 900;
+  font-size: 0.8rem;
+}
+
+/* Botón táctico de Recargar [F] */
+.fps-reload-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 4px;
+  border: 1px solid rgba(201, 164, 92, 0.55);
+  background: rgba(15, 26, 42, 0.92);
+  color: #e2e8f0;
+  font-family: var(--font-display);
+  font-size: 0.64rem;
+  font-weight: 700;
   letter-spacing: 0.8px;
-  color: #cbd5e1;
-  margin-top: 2px;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 0.12s ease, border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.fps-reload-btn svg { width: 12px; height: 12px; flex-shrink: 0; color: #38e8ff; }
+.fps-reload-btn:hover { border-color: #38e8ff; background: rgba(14, 116, 144, 0.45); color: #ffffff; }
+.fps-reload-btn:active { transform: scale(0.93); }
+.fps-reload-btn.ready-full { opacity: 0.72; border-color: rgba(148, 163, 184, 0.35); color: #cbd5e1; }
+.fps-reload-btn.needs-reload { opacity: 1; border-color: #fbbf24; background: rgba(180, 83, 9, 0.42); color: #fde047; }
+.fps-reload-btn.reloading { opacity: 1; border-color: #34d399; background: rgba(16, 185, 129, 0.30); color: #6ee7b7; }
+.fps-reload-btn.reloading svg { animation: spinReloadIcon 0.75s linear infinite; }
+.fps-reload-btn.hidden { display: none !important; }
+.fps-reload-key { color: #f6dc9b; font-weight: 800; }
+
+@keyframes spinReloadIcon {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 /* Aviso contextual al acercarse a la puerta Norte */
 .door-status-prompt {
   position: absolute;
-  bottom: 92px;
+  bottom: 116px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 25;
@@ -4846,20 +4951,18 @@ html[data-theme="white"] #screen-main-menu .menu-btn-primary .menu-btn-ico { col
   font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 1px;
-  background: rgba(11, 18, 30, 0.90);
-  border: 1px solid rgba(255, 32, 82, 0.75);
+  background: rgba(11, 18, 30, 0.92);
+  border: 1.5px solid rgba(255, 32, 82, 0.75);
   color: #fecdd3;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
 }
 
 .door-status-prompt.open {
-  border-color: rgba(16, 185, 129, 0.85);
+  border-color: rgba(52, 211, 153, 0.9);
   color: #a7f3d0;
 }
 
-.door-status-prompt.hidden {
-  display: none !important;
-}
+.door-status-prompt.hidden { display: none !important; }
 
 /* Velo rápido de transición entre salas */
 .room-transition-veil {
@@ -4872,9 +4975,7 @@ html[data-theme="white"] #screen-main-menu .menu-btn-primary .menu-btn-ico { col
   transition: opacity 0.16s ease;
 }
 
-.room-transition-veil.active {
-  opacity: 0.92;
-}
+.room-transition-veil.active { opacity: 0.92; }
 
 /* Selector de Dificultad en el Menú Principal (4 modos compactos sobre JUGAR) */
 .menu-diff-box {
@@ -5012,205 +5113,122 @@ html[data-theme="white"] #screen-main-menu .menu-btn-primary .menu-btn-ico { col
   transition: width 0.16s ease-out;
 }
 
-.fps-timer-val {
-  color: #e2f5ff;
-}
-
-.fps-skin-sub {
-  margin-top: 2px;
-  font-family: var(--font-body);
-  font-size: 0.82rem;
-  font-weight: 600;
-  letter-spacing: 0.5px;
-  color: rgba(210, 224, 240, 0.84);
-  background: none !important;
-  border: none !important;
-  box-shadow: none !important;
-  padding: 0 !important;
-  animation: none !important;
-}
-
-.fps-bt-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 4px 11px;
-  border-radius: 5px;
-  background: rgba(12, 20, 32, 0.78);
-  border: 1px solid rgba(56, 232, 255, 0.36);
-  font-family: var(--font-display);
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 1px;
-  color: #a5f3fc;
-  transition: opacity 0.2s ease, border-color 0.2s ease;
-}
-
-.fps-bt-pill .bt-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #10b981;
-  box-shadow: 0 0 8px #10b981;
-}
-
-.fps-bt-pill.bt-ready {
-  opacity: 0.72;
-  border-color: rgba(16, 185, 129, 0.42);
-  color: #6ee7b7;
-}
-
-.fps-bt-pill.bt-active {
-  opacity: 1;
-  border-color: #00f0ff;
-  background: rgba(6, 32, 48, 0.9);
-  color: #e0faff;
-  box-shadow: 0 0 16px rgba(0, 240, 255, 0.35);
-}
-
-.fps-bt-pill.bt-active .bt-dot {
-  background: #00f0ff;
-  box-shadow: 0 0 10px #00f0ff;
-}
-
-.fps-bt-pill.bt-aerial {
-  border-color: #fbbf24;
-  color: #fef08a;
-}
-
-.fps-bt-pill.bt-aerial .bt-dot {
-  background: #fbbf24;
-  box-shadow: 0 0 10px #fbbf24;
-}
-
-.fps-bt-pill.bt-cooldown {
-  opacity: 0.92;
-  border-color: rgba(239, 68, 68, 0.55);
-  color: #fca5a5;
-}
-
-.fps-bt-pill.bt-cooldown .bt-dot {
-  background: #ef4444;
-  box-shadow: 0 0 8px #ef4444;
-}
-
-.fps-bt-pill.bt-aim-only {
-  opacity: 0.85;
-  border-color: rgba(245, 158, 11, 0.5);
-  color: #fde68a;
-}
-
-.fps-bt-pill.bt-aim-only .bt-dot {
-  background: #f59e0b;
-  box-shadow: 0 0 8px #f59e0b;
-}
-
-/* --- Abajo-Izquierda: Vida en Porcentaje (100%) + Barra Táctica + Mochila --- */
+/* --- Abajo-Izquierda: Tarjeta Dorada Escudo + Vida + Tira de Mochila/Pausa --- */
 #hud-bottom-left {
-  bottom: 20px;
-  left: 22px;
+  bottom: 16px;
+  left: 18px;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
 }
 
 .fps-vitals-plate {
-  background: rgba(14, 21, 33, 0.88);
-  border: 1px solid rgba(165, 200, 230, 0.3);
-  border-radius: 6px;
-  padding: 10px 16px 12px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.34);
-  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+  padding: 10px 14px 11px;
+  min-width: 248px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .fps-vitals-plate.low-hp {
-  border-color: rgba(255, 45, 85, 0.9);
-  box-shadow: 0 0 22px rgba(255, 45, 85, 0.38);
+  border-color: #ff2a55;
+  box-shadow: 0 0 22px rgba(255, 42, 85, 0.42);
+}
+
+.fps-vital-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .fps-vitals-header {
   font-family: var(--font-display);
-  font-size: 0.76rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 1.2px;
+  letter-spacing: 1px;
   color: #cbd5e1;
-  margin-bottom: 7px;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
 }
+
+.fps-vitals-shield {
+  width: 14px;
+  height: 14px;
+  display: inline-flex;
+  color: #38bdf8;
+}
+.fps-vitals-shield svg { width: 100%; height: 100%; }
 
 .fps-vitals-heart {
   width: 14px;
   height: 14px;
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: #ff3b5c;
-  filter: drop-shadow(0 0 5px rgba(255, 59, 92, 0.6));
+  color: #34d399;
 }
-
-.fps-vitals-heart svg {
-  width: 100%;
-  height: 100%;
-}
+.fps-vitals-heart svg { width: 100%; height: 100%; }
 
 .fps-vitals-val {
   color: #ffffff;
-  font-size: 1.02rem;
+  font-size: 0.80rem;
   letter-spacing: 0.6px;
-  margin-left: 2px;
 }
+.fps-vitals-val.shield-val { color: #7dd3fc; }
+.fps-vitals-val.hp-high    { color: #6ee7b7; }
+.fps-vitals-val.hp-mid     { color: #fde047; }
+.fps-vitals-val.hp-low     { color: #ff4d6d; }
 
-.fps-vitals-val.hp-high {
-  color: #6ee7b7;
-}
-
-.fps-vitals-val.hp-mid {
-  color: #fde047;
-}
-
-.fps-vitals-val.hp-low {
-  color: #ff4d6d;
-}
-
-.fps-vitals-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
+.fps-sector-tag {
+  margin-left: auto;
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: #d4af5f;
+  letter-spacing: 0.8px;
+  opacity: 0.85;
 }
 
 .fps-hp-bar-track {
   position: relative;
-  width: 158px;
-  height: 11px;
+  width: 100%;
+  height: 10px;
   border-radius: 3px;
-  background: rgba(15, 23, 42, 0.95);
-  border: 1px solid rgba(148, 163, 184, 0.32);
+  background: rgba(11, 18, 30, 0.96);
+  border: 1px solid rgba(148, 163, 184, 0.35);
   overflow: hidden;
-  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.65);
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.7);
+}
+
+.fps-shield-track {
+  border-color: rgba(56, 189, 248, 0.45);
 }
 
 .fps-hp-bar-trail {
   position: absolute;
   inset: 0 auto 0 0;
-  background: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.72);
   transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.14s;
+}
+
+.fps-shield-bar-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, #0284c7, #38bdf8, #7dd3fc);
+  transition: width 0.16s ease-out;
 }
 
 .fps-hp-bar-fill {
   position: absolute;
   inset: 0 auto 0 0;
-  background: linear-gradient(90deg, #059669, #34d399);
-  box-shadow: 0 0 10px rgba(52, 211, 153, 0.48);
+  background: linear-gradient(90deg, #059669, #22c55e, #4ade80);
   transition: width 0.16s ease-out, background 0.25s ease;
 }
 
 .fps-hp-bar-fill.hp-mid {
   background: linear-gradient(90deg, #d97706, #fbbf24);
-  box-shadow: 0 0 10px rgba(251, 191, 36, 0.45);
 }
 
 .fps-hp-bar-fill.hp-low {
   background: linear-gradient(90deg, #be123c, #ff2a55);
-  box-shadow: 0 0 12px rgba(255, 42, 85, 0.65);
 }
 
 .fps-hp-bar-ticks {
@@ -5219,123 +5237,390 @@ html[data-theme="white"] #screen-main-menu .menu-btn-primary .menu-btn-ico { col
   pointer-events: none;
   background: repeating-linear-gradient(
     90deg,
-    transparent 0 calc(25% - 1px),
-    rgba(6, 10, 18, 0.55) calc(25% - 1px) 25%
+    transparent 0 calc(20% - 1px),
+    rgba(6, 10, 18, 0.50) calc(20% - 1px) 20%
   );
+}
+
+/* Tira inferior compacta junto a la tarjeta de Escudo/Vida */
+.fps-bottom-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 13px;
+  border-radius: 6px;
+  background: rgba(11, 18, 30, 0.88);
+  border: 1px solid rgba(201, 164, 92, 0.42);
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: #cbd5e1;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
 }
 
 .fps-medkit-inline {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding-left: 12px;
-  border-left: 1px solid rgba(148, 163, 184, 0.25);
+  background: transparent;
+  border: none;
+  padding: 0;
   font-family: var(--font-display);
-  font-size: 0.74rem;
+  font-size: 0.70rem;
+  font-weight: 700;
   letter-spacing: 0.8px;
-  color: #94a3b8;
+  color: #cbd5e1;
+  cursor: pointer;
+  pointer-events: auto;
 }
 
-.fps-medkit-val {
-  color: #34d399;
-  font-size: 0.84rem;
+.fps-medkit-val { color: #34d399; font-size: 0.78rem; }
+.fps-medkit-inline.empty .fps-medkit-val { color: #64748b; }
+.fps-key-tag { font-size: 0.66rem; color: #f6dc9b; }
+.strip-sep { color: rgba(201, 164, 92, 0.48); }
+.strip-hint { color: #94a3b8; }
+.strip-hint kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 3px;
+  border: 1px solid rgba(201, 164, 92, 0.45);
+  background: rgba(22, 34, 52, 0.9);
+  color: #f6dc9b;
+  font-family: var(--font-display);
+  font-size: 0.62rem;
+  margin-right: 3px;
 }
 
-.fps-medkit-inline.empty .fps-medkit-val {
-  color: #64748b;
-}
-
-.fps-key-tag {
-  font-size: 0.68rem;
-  color: rgba(203, 213, 225, 0.65);
-}
-
-/* --- Abajo-Derecha: Arma + Barra de Munición + Reserva --- */
+/* --- Abajo-Derecha: Tarjeta Dorada del Arma + Munición + Silueta --- */
 #hud-bottom-right {
-  bottom: 20px;
-  right: 22px;
+  bottom: 16px;
+  right: 18px;
 }
 
 .fps-weapon-plate {
   display: flex;
-  align-items: center;
-  gap: 14px;
-  background: rgba(14, 21, 33, 0.86);
-  border: 1px solid rgba(165, 200, 230, 0.3);
-  border-radius: 6px;
-  padding: 10px 16px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
-  clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%, 0 14px);
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 14px 10px;
+  min-width: 286px;
 }
 
-.fps-weapon-main {
+.fps-weapon-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(201, 164, 92, 0.28);
+}
+
+.fps-weapon-name {
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 1.3px;
+  color: #f6dc9b;
+  text-transform: uppercase;
+}
+
+.fps-weapon-name.unequipped { color: #94a3b8; }
+
+.fps-weapon-crest {
+  width: 18px;
+  height: 18px;
+  color: #d4af5f;
+  opacity: 0.85;
+  flex-shrink: 0;
+}
+.fps-weapon-crest svg { width: 100%; height: 100%; }
+
+.fps-weapon-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.fps-ammo-left {
+  display: flex;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+.fps-ammo-nums {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: #cbd5e1;
+}
+
+.fps-ammo-nums strong {
+  font-size: 1.55rem;
+  line-height: 1;
+  color: #f6dc9b;
+  margin-right: 2px;
+}
+
+.fps-ammo-slash {
+  color: #94a3b8;
+  font-size: 0.92rem;
+}
+
+.fps-ammo-res {
+  font-size: 0.74rem;
+  color: #7dd3fc;
+  margin-left: 4px;
+}
+
+.fps-ammo-mid {
   display: flex;
   flex-direction: column;
   gap: 5px;
 }
 
-.fps-weapon-name {
-  font-family: var(--font-display);
-  font-size: 0.8rem;
-  font-weight: 800;
-  letter-spacing: 1.2px;
-  color: #ffffff;
-  text-transform: uppercase;
-}
-
-.fps-weapon-name.unequipped {
-  color: #94a3b8;
-}
-
 .fps-ammo-pips {
   display: flex;
   align-items: center;
-  gap: 3px;
-  min-height: 12px;
+  gap: 2.5px;
+  min-height: 11px;
 }
 
 .fps-ammo-pips .hud-pip {
-  width: 6px;
-  height: 12px;
-  border-radius: 1.5px;
-  background: rgba(148, 163, 184, 0.22);
+  width: 5px;
+  height: 11px;
+  border-radius: 2px 2px 1px 1px;
+  background: rgba(148, 163, 184, 0.20);
   display: inline-block;
 }
 
-.fps-ammo-pips .hud-pip.active {
-  background: #22d3ee;
-  box-shadow: 0 0 6px rgba(34, 211, 238, 0.65);
-}
-
-.fps-ammo-pips .hud-pip.pip-shotgun.active { background: #f59e0b; box-shadow: 0 0 6px rgba(245, 158, 11, 0.65); }
-.fps-ammo-pips .hud-pip.pip-rifle.active   { background: #10b981; box-shadow: 0 0 6px rgba(16, 185, 129, 0.65); }
-.fps-ammo-pips .hud-pip.pip-sniper.active  { background: #a855f7; box-shadow: 0 0 6px rgba(168, 85, 247, 0.65); }
-.fps-ammo-pips .hud-pip.pip-plasma.active  { background: #ff0a85; box-shadow: 0 0 6px rgba(255, 10, 133, 0.65); }
-
-.fps-ammo-nums {
-  font-family: var(--font-display);
-  font-size: 0.84rem;
-  font-weight: 700;
-  letter-spacing: 1px;
-  color: #ffffff;
-}
-
-.fps-ammo-res {
-  font-size: 0.76rem;
-  color: rgba(148, 163, 184, 0.85);
-  margin-left: 4px;
-}
+.fps-ammo-pips .hud-pip.active { background: #e6c278; }
+.fps-ammo-pips .hud-pip.pip-shotgun.active { background: #f59e0b; }
+.fps-ammo-pips .hud-pip.pip-rifle.active   { background: #34d399; }
+.fps-ammo-pips .hud-pip.pip-sniper.active  { background: #f6dc9b; }
+.fps-ammo-pips .hud-pip.pip-plasma.active  { background: #38e8ff; }
 
 .fps-weapon-silhouette {
-  width: 38px;
-  height: 26px;
-  color: rgba(203, 213, 225, 0.72);
+  margin-left: auto;
+  width: 68px;
+  height: 28px;
+  color: #5eead4;
+  opacity: 0.92;
   flex-shrink: 0;
 }
 
-.fps-weapon-silhouette svg {
-  width: 100%;
-  height: 100%;
+.fps-weapon-silhouette svg { width: 100%; height: 100%; }
+
+/* ========================================================
+   MODAL DE TERMINAL DE SUMINISTROS EN ZONA SEGURA
+   ======================================================== */
+.sz-modal-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+  background: rgba(4, 8, 15, 0.76);
+  pointer-events: auto;
+}
+
+.sz-modal-overlay.hidden { display: none !important; }
+
+.sz-modal-card {
+  width: min(640px, 95vw);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 20px 22px 18px;
+}
+
+.sz-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(201, 164, 92, 0.35);
+}
+
+.sz-modal-kicker {
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+  color: #38e8ff;
+}
+
+.sz-modal-title {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 900;
+  letter-spacing: 1.6px;
+  color: #f6dc9b;
+}
+
+.sz-modal-coins {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: #facc15;
+  padding: 6px 14px;
+  border-radius: 6px;
+  background: rgba(250, 204, 21, 0.12);
+  border: 1.5px solid rgba(250, 204, 21, 0.55);
+}
+
+.sz-modal-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin: 12px 0 14px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: rgba(7, 13, 24, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  font-family: var(--font-display);
+  font-size: 0.70rem;
+  color: #cbd5e1;
+}
+
+.sz-modal-status-row strong { color: #f8fafc; }
+
+.sz-items-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.sz-item-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 7px;
+  background: rgba(14, 24, 38, 0.90);
+  border: 1px solid rgba(201, 164, 92, 0.35);
+}
+
+.sz-item-ico {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+
+.sz-ico-ammo   { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.45); }
+.sz-ico-medkit { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.45); }
+.sz-ico-shield { background: rgba(56, 189, 248, 0.18); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.45); }
+.sz-ico-full   { background: rgba(168, 85, 247, 0.18); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.45); }
+
+.sz-item-info { flex: 1; min-width: 0; }
+
+.sz-item-name {
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  color: #f6dc9b;
+}
+
+.sz-item-desc {
+  font-size: 0.74rem;
+  color: #94a3b8;
+  line-height: 1.25;
+  margin-top: 2px;
+}
+
+.sz-buy-btn {
+  padding: 7px 11px;
+  border-radius: 5px;
+  border: 1.5px solid #e6c278;
+  background: linear-gradient(180deg, rgba(201, 164, 92, 0.25) 0%, rgba(120, 84, 24, 0.35) 100%);
+  color: #fef08a;
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease;
+}
+
+.sz-buy-btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #e6c278, #b6863c);
+  color: #090f1a;
+}
+
+.sz-buy-btn:active:not(:disabled) { transform: scale(0.94); }
+
+.sz-buy-btn:disabled {
+  opacity: 0.46;
+  cursor: not-allowed;
+  border-color: rgba(148, 163, 184, 0.35);
+  background: rgba(30, 41, 59, 0.6);
+  color: #94a3b8;
+}
+
+.sz-feedback-msg {
+  min-height: 20px;
+  margin: 10px 0 4px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  color: #34d399;
+}
+
+.sz-feedback-msg.err { color: #fb7185; }
+
+.sz-modal-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(201, 164, 92, 0.28);
+}
+
+.sz-foot-btn {
+  flex: 1;
+  padding: 10px 14px;
+  border-radius: 6px;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.18s ease;
+}
+
+.sz-foot-btn:active { transform: scale(0.97); }
+
+.sz-foot-secondary {
+  background: rgba(15, 25, 40, 0.9);
+  border: 1.5px solid rgba(148, 163, 184, 0.45);
+  color: #e2e8f0;
+}
+
+.sz-foot-primary {
+  background: linear-gradient(135deg, #0ea5e9, #10b981);
+  border: 1.5px solid #6ee7b7;
+  color: #04131c;
+}
+
+@media (max-width: 720px) {
+  .sz-items-grid { grid-template-columns: 1fr; }
+  #hud-bottom-left { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .fps-vitals-plate { min-width: 196px; padding: 8px 10px; }
+  .fps-weapon-plate { min-width: 215px; padding: 8px 10px; }
+  .fps-weapon-silhouette { width: 46px; height: 22px; }
 }
 
 /* --- Aviso Contextual de Cofre (solo al mirar un cofre cerca) --- */
@@ -5498,7 +5783,7 @@ html[data-theme="white"] #screen-main-menu .menu-btn-primary .menu-btn-ico { col
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding-bottom: 26px;
+  padding-bottom: 66px;
   background: transparent !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;

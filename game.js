@@ -95,10 +95,10 @@
   // 2. DIFICULTADES Y 8 SALAS CONECTADAS + JEFE FINAL + SECTORES INFINITOS
   // ========================================================
   const DIFFICULTY_PRESETS = {
-    easy:    { id: 'easy',    name: 'FÁCIL',   hp: 100, medkits: 3, enemySpeedMod: 0.85, enemyHpMod: 0.80, enemyDmgMod: 0.72, coinMult: 0.85, finalBonus: 60  },
-    normal:  { id: 'normal',  name: 'NORMAL',  hp: 100, medkits: 2, enemySpeedMod: 1.00, enemyHpMod: 1.00, enemyDmgMod: 1.00, coinMult: 1.00, finalBonus: 100 },
-    hard:    { id: 'hard',    name: 'DIFÍCIL', hp: 100, medkits: 2, enemySpeedMod: 1.18, enemyHpMod: 1.20, enemyDmgMod: 1.28, coinMult: 1.35, finalBonus: 150 },
-    extreme: { id: 'extreme', name: 'EXTREMO', hp: 100, medkits: 1, enemySpeedMod: 1.32, enemyHpMod: 1.40, enemyDmgMod: 1.55, coinMult: 1.80, finalBonus: 220 }
+    easy:    { id: 'easy',    name: 'FÁCIL',   hp: 100, shield: 100, medkits: 3, enemySpeedMod: 0.85, enemyHpMod: 0.80, enemyDmgMod: 0.72, coinMult: 0.75, finalBonus: 25  },
+    normal:  { id: 'normal',  name: 'NORMAL',  hp: 100, shield: 100, medkits: 2, enemySpeedMod: 1.00, enemyHpMod: 1.00, enemyDmgMod: 1.00, coinMult: 1.00, finalBonus: 45  },
+    hard:    { id: 'hard',    name: 'DIFÍCIL', hp: 100, shield: 75,  medkits: 2, enemySpeedMod: 1.18, enemyHpMod: 1.20, enemyDmgMod: 1.28, coinMult: 1.25, finalBonus: 70  },
+    extreme: { id: 'extreme', name: 'EXTREMO', hp: 100, shield: 50,  medkits: 1, enemySpeedMod: 1.32, enemyHpMod: 1.40, enemyDmgMod: 1.55, coinMult: 1.55, finalBonus: 105 }
   };
 
   const CAMPAIGN_ROOMS = [
@@ -111,7 +111,7 @@
       skyHex: 0xc5dcf2,
       fogHex: 0xd2e3f4,
       difficultyMod: 1.0,
-      clearReward: 20,
+      clearReward: 8,
       playerSpawn: { x: 0, y: 0, z: 11.5, rotY: 0 },
       roomSize: { w: 34, d: 34, h: 8.6 },
       chests: [
@@ -134,7 +134,7 @@
       skyHex: 0xc7e2f7,
       fogHex: 0xd4e7f7,
       difficultyMod: 1.06,
-      clearReward: 30,
+      clearReward: 12,
       playerSpawn: { x: 0, y: 0, z: 12.2, rotY: 0 },
       roomSize: { w: 34, d: 34, h: 8.6 },
       chests: [
@@ -158,7 +158,7 @@
       skyHex: 0xd8e6f2,
       fogHex: 0xe3ebf2,
       difficultyMod: 1.12,
-      clearReward: 40,
+      clearReward: 15,
       playerSpawn: { x: 0, y: 0, z: 13.4, rotY: 0 },
       roomSize: { w: 34, d: 34, h: 8.6 },
       chests: [
@@ -183,7 +183,7 @@
       skyHex: 0xa8c7e8,
       fogHex: 0xbed4ec,
       difficultyMod: 1.18,
-      clearReward: 50,
+      clearReward: 20,
       playerSpawn: { x: 0, y: 0, z: 12.5, rotY: 0 },
       roomSize: { w: 34, d: 34, h: 8.6 },
       chests: [
@@ -209,7 +209,7 @@
       skyHex: 0xbce7d8,
       fogHex: 0xcdece1,
       difficultyMod: 1.22,
-      clearReward: 60,
+      clearReward: 24,
       playerSpawn: { x: 0, y: 0, z: 12.6, rotY: 0 },
       roomSize: { w: 34, d: 34, h: 8.6 },
       chests: [
@@ -234,7 +234,7 @@
       skyHex: 0xd0c8f4,
       fogHex: 0xddd7f7,
       difficultyMod: 1.26,
-      clearReward: 70,
+      clearReward: 28,
       playerSpawn: { x: 0, y: 0, z: 13.0, rotY: 0 },
       roomSize: { w: 34, d: 34, h: 8.6 },
       chests: [
@@ -260,7 +260,7 @@
       skyHex: 0xe2cfb8,
       fogHex: 0xebdcc9,
       difficultyMod: 1.32,
-      clearReward: 85,
+      clearReward: 34,
       playerSpawn: { x: 0, y: 0, z: 13.2, rotY: 0 },
       roomSize: { w: 34, d: 34, h: 8.6 },
       chests: [
@@ -287,7 +287,7 @@
       skyHex: 0x8aa8d6,
       fogHex: 0xa4bde0,
       difficultyMod: 1.36,
-      clearReward: 120,
+      clearReward: 50,
       isBossRoom: true,
       playerSpawn: { x: 0, y: 0, z: 13.0, rotY: 0 },
       roomSize: { w: 34, d: 34, h: 8.6 },
@@ -1170,52 +1170,60 @@
       name: 'Gold Legend (Oro Puro)',
       type: 'skin',
       desc: 'Aleación de oro macizo pulido con destellos dorados relucientes.',
-      price: 150,
+      price: 1800,
       icon: '👑',
       badge: 'LEGENDARIA',
       badgeClass: 'badge-skin',
       neonHex: 0xffd700,
       steelColor: 0xd4af37,
-      chromeColor: 0xfff3a0
+      chromeColor: 0xfff3a0,
+      // Skin 3D exclusiva de la escopeta (carga bajo demanda, fuera del bundle)
+      modelUrls: { shotgun: 'modelos/skins/escopeta_gold.glb?v=20261217_s2' }
     },
     skin_vortex: {
       id: 'skin_vortex',
       name: 'Vortex Void (Obsidiana)',
       type: 'skin',
       desc: 'Materia cósmica de agujero negro con conductos de energía violeta estelar.',
-      price: 120,
+      price: 850,
       icon: '🌌',
       badge: 'ÉPICA',
       badgeClass: 'badge-skin',
       neonHex: 0xc084fc,
       steelColor: 0x07050d,
-      chromeColor: 0x2e1065
+      chromeColor: 0x2e1065,
+      // Skin 3D exclusiva de la escopeta (carga bajo demanda, fuera del bundle)
+      modelUrls: { shotgun: 'modelos/skins/escopeta_vortex.glb?v=20261217_s2' }
     },
     skin_matrix: {
       id: 'skin_matrix',
       name: 'Matrix Hacker (Verde Neón)',
       type: 'skin',
       desc: 'Armazón táctico militar con circuitos verdes de terminal cyberpunk.',
-      price: 100,
+      price: 600,
       icon: '💻',
       badge: 'TÁCTICA',
       badgeClass: 'badge-skin',
       neonHex: 0x22c55e,
       steelColor: 0x0f172a,
-      chromeColor: 0x334155
+      chromeColor: 0x334155,
+      // Skin 3D exclusiva de la escopeta (carga bajo demanda, fuera del bundle)
+      modelUrls: { shotgun: 'modelos/skins/escopeta_matrix.glb?v=20261217_s2' }
     },
     skin_inferno: {
       id: 'skin_inferno',
       name: 'Inferno Crimson (Magma)',
       type: 'skin',
       desc: 'Acabado de roca volcánica ardiente con destellos de fuego puro.',
-      price: 130,
+      price: 950,
       icon: '🔥',
       badge: 'ÉPICA',
       badgeClass: 'badge-skin',
       neonHex: 0xff2b2b,
       steelColor: 0x220c0c,
-      chromeColor: 0x7f1d1d
+      chromeColor: 0x7f1d1d,
+      // Skin 3D exclusiva de la escopeta (carga bajo demanda, fuera del bundle)
+      modelUrls: { shotgun: 'modelos/skins/escopeta_inferno.glb?v=20261217_s2' }
     }
   };
 
@@ -1238,7 +1246,7 @@
       type: 'arsenal',
       weaponType: 'shotgun',
       desc: 'Despliega con escopeta de perdigones de dispersión masiva cargada con 6 balas.',
-      price: 75,
+      price: 450,
       icon: '💥',
       badge: 'PESADA',
       badgeClass: 'badge-weapon',
@@ -1250,7 +1258,7 @@
       type: 'arsenal',
       weaponType: 'smg',
       desc: 'Subametralladora compacta de alta cadencia de fuego, ráfagas continuas y gran supresión.',
-      price: 90,
+      price: 650,
       icon: '⚡',
       badge: 'RÁPIDA',
       badgeClass: 'badge-weapon',
@@ -1262,7 +1270,7 @@
       type: 'arsenal',
       weaponType: 'rifle',
       desc: 'Despliega con rifle automático de 30 cartuchos y disparo continuo.',
-      price: 110,
+      price: 950,
       icon: '⚡',
       badge: 'AUTOMÁTICA',
       badgeClass: 'badge-weapon',
@@ -1274,7 +1282,7 @@
       type: 'arsenal',
       weaponType: 'sniper',
       desc: 'Despliega con rifle cinético de largo alcance que atraviesa múltiples objetivos.',
-      price: 160,
+      price: 1500,
       icon: '🎯',
       badge: 'PRECISIÓN',
       badgeClass: 'badge-weapon',
@@ -1286,7 +1294,7 @@
       type: 'arsenal',
       weaponType: 'plasma',
       desc: 'Despliega con el cañón pesado de esferas de energía y daño explosivo.',
-      price: 220,
+      price: 2600,
       icon: '🔮',
       badge: 'SUPER ARMA',
       badgeClass: 'badge-weapon',
@@ -1555,6 +1563,8 @@
     if (!weaponType || !WEAPONS_BASE[weaponType] || !SKINS_DATA[skinId]) return;
     weaponSkins[weaponType] = skinId;
     activeSkin = skinId;
+    const customUrl = getCustomSkinModelUrl(weaponType, skinId);
+    if (customUrl) loadCustomSkinGLB(weaponType, skinId, customUrl);
   }
 
   function setAllWeaponSkins(skinId) {
@@ -1562,6 +1572,8 @@
     if (!sObj || sObj.weaponOnly) return;
     Object.keys(WEAPONS_BASE).forEach(wt => {
       weaponSkins[wt] = skinId;
+      const customUrl = getCustomSkinModelUrl(wt, skinId);
+      if (customUrl) loadCustomSkinGLB(wt, skinId, customUrl);
     });
     activeSkin = skinId;
   }
@@ -1588,6 +1600,10 @@
     activeSkin = clean.activeSkin;
     weaponSkins = Object.assign({}, clean.weaponSkins);
     hardMedkitsReserve = clean.hardMedkitsReserve;
+    Object.keys(WEAPONS_BASE).forEach(wt => {
+      const customUrl = getCustomSkinModelUrl(wt, weaponSkins[wt]);
+      if (customUrl) loadCustomSkinGLB(wt, weaponSkins[wt], customUrl);
+    });
     updateCoinDisplays();
     if (player && player.viewWeaponGroup) {
       player.updateViewWeaponModel();
@@ -1616,12 +1632,15 @@
   let coinPopTimer = null;
 
   function updateCoinDisplays() {
+    const formatted = Math.max(0, Math.floor(playerCoins)).toLocaleString('en-US');
     const menuCoins = document.getElementById('menu-coin-count');
     const shopCoins = document.getElementById('shop-coin-count');
     const hudCoins = document.getElementById('hud-coin-count');
-    if (menuCoins) menuCoins.textContent = playerCoins;
-    if (shopCoins) shopCoins.textContent = playerCoins;
-    if (hudCoins) hudCoins.textContent = playerCoins;
+    const szCoins = document.getElementById('sz-coin-count');
+    if (menuCoins) menuCoins.textContent = formatted;
+    if (shopCoins) shopCoins.textContent = formatted;
+    if (hudCoins) hudCoins.textContent = formatted;
+    if (szCoins) szCoins.textContent = formatted;
   }
 
   function addCoins(amount) {
@@ -1632,7 +1651,7 @@
   function awardMatchCoins(amount, label = '') {
     if (!amount || amount <= 0) return;
     const diffMult = (currentDifficultyConfig && currentDifficultyConfig.coinMult) ? currentDifficultyConfig.coinMult : 1.0;
-    const sectorMult = 1 + Math.max(0, currentSector - 1) * 0.50;
+    const sectorMult = 1 + Math.max(0, currentSector - 1) * 0.25;
     const scaled = Math.max(1, Math.round(amount * diffMult * sectorMult));
     matchCoinsEarned += scaled;
     addCoins(scaled);
@@ -1925,88 +1944,273 @@
 
   const weaponGLBCache = new Map();
   const customSkinGLBCache = new Map();
-  const customSkinGLBLoading = new Set();
+  const customSkinGLBLoading = new Map();
   const weaponGLBSkinMatCache = new Map();
   let weaponModelsReady = false;
   let weaponModelsPreloadPromise = null;
 
-  // Cargador bajo demanda (lazy-load) para futuras skins 3D legendarias con su propio archivo .glb
+  function getCustomSkinModelUrl(weaponType, skinId) {
+    if (!weaponType || !skinId || skinId === 'skin_default') return null;
+    const sMeta = SKINS_DATA[skinId];
+    if (!sMeta) return null;
+    if (sMeta.modelUrls && sMeta.modelUrls[weaponType]) return sMeta.modelUrls[weaponType];
+    if (sMeta.modelUrl && (!sMeta.weaponOnly || sMeta.weaponOnly === weaponType)) return sMeta.modelUrl;
+    return null;
+  }
+
+  // Inyecta bajo demanda el script .b64.js equivalente solo cuando se abre como file:// (evita CORS sin engordar el bundle)
+  function loadCustomSkinBase64Script(url, cacheKey) {
+    return new Promise((resolve) => {
+      if (window.CHRONO_SKIN_GLB_BASE64 && window.CHRONO_SKIN_GLB_BASE64[cacheKey]) {
+        resolve(window.CHRONO_SKIN_GLB_BASE64[cacheKey]);
+        return;
+      }
+      const b64Url = url.replace(/\.glb(\?.*)?$/i, '.b64.js$1');
+      if (b64Url === url) {
+        resolve(null);
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = b64Url;
+      script.async = true;
+      script.onload = () => {
+        resolve((window.CHRONO_SKIN_GLB_BASE64 && window.CHRONO_SKIN_GLB_BASE64[cacheKey]) || null);
+      };
+      script.onerror = () => resolve(null);
+      document.head.appendChild(script);
+    });
+  }
+
+  // Cargador bajo demanda (lazy-load) para skins 3D exclusivas con su propio archivo .glb
   function loadCustomSkinGLB(weaponType, skinId, url) {
     const cacheKey = `${weaponType}__${skinId}`;
-    if (customSkinGLBCache.has(cacheKey) || customSkinGLBLoading.has(cacheKey)) return;
-    if (typeof THREE.GLTFLoader === 'undefined') return;
+    if (customSkinGLBCache.has(cacheKey)) return Promise.resolve(true);
+    if (customSkinGLBLoading.has(cacheKey)) return customSkinGLBLoading.get(cacheKey);
+    if (typeof THREE.GLTFLoader === 'undefined') return Promise.resolve(false);
     const cfg = WEAPON_GLB_CONFIG[weaponType];
-    if (!cfg) return;
-    customSkinGLBLoading.add(cacheKey);
+    if (!cfg) return Promise.resolve(false);
 
-    const loader = new THREE.GLTFLoader();
-    if (typeof THREE.DRACOLoader !== 'undefined') {
-      const draco = new THREE.DRACOLoader();
-      draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/');
-      loader.setDRACOLoader(draco);
-    }
+    const loader = getSharedGLBLoader();
+    const p = new Promise((resolve) => {
+      const onSuccess = (gltf) => {
+        customSkinGLBLoading.delete(cacheKey);
+        try {
+          const sceneRoot = gltf.scene || (gltf.scenes && gltf.scenes[0]);
+          if (!sceneRoot) {
+            resolve(false);
+            return;
+          }
+          sceneRoot.updateMatrixWorld(true);
+          const invRoot = new THREE.Matrix4().copy(sceneRoot.matrixWorld).invert();
+          const rawBox = new THREE.Box3().setFromObject(sceneRoot);
+          const rawSize = new THREE.Vector3();
+          rawBox.getSize(rawSize);
+          const rawLength = Math.max(rawSize.x, rawSize.z, 0.001);
+          const uniformScale = cfg.targetLength / rawLength;
 
-    const onSuccess = (gltf) => {
-      customSkinGLBLoading.delete(cacheKey);
-      try {
-        const sceneRoot = gltf.scene || (gltf.scenes && gltf.scenes[0]);
-        if (!sceneRoot) return;
-        sceneRoot.updateMatrixWorld(true);
-        const invRoot = new THREE.Matrix4().copy(sceneRoot.matrixWorld).invert();
-        const rawBox = new THREE.Box3().setFromObject(sceneRoot);
-        const rawSize = new THREE.Vector3();
-        rawBox.getSize(rawSize);
-        const rawLength = Math.max(rawSize.x, rawSize.z, 0.001);
-        const uniformScale = cfg.targetLength / rawLength;
-
-        const parts = [];
-        sceneRoot.traverse((child) => {
-          if (!child.isMesh || !child.geometry) return;
-          child.updateMatrixWorld(true);
-          const localMatrix = new THREE.Matrix4().multiplyMatrices(invRoot, child.matrixWorld);
-          child.geometry.userData = child.geometry.userData || {};
-          child.geometry.userData.isSharedGLBAsset = true;
-          const baseMat = Array.isArray(child.material) ? child.material[0] : child.material;
-          if (baseMat) {
-            baseMat.userData = baseMat.userData || {};
-            baseMat.userData.isSharedGLBAsset = true;
-            if (baseMat.map) {
-              baseMat.map.encoding = THREE.LinearEncoding;
-              baseMat.map.needsUpdate = true;
+          // Leer KHR_materials_emissive_strength del JSON glTF (Three.js r128 no aplica esta extensión de 2022)
+          const emissiveStrengthByName = new Map();
+          const gltfMats = gltf.parser && gltf.parser.json && Array.isArray(gltf.parser.json.materials)
+            ? gltf.parser.json.materials
+            : null;
+          if (gltfMats) {
+            for (let mi = 0; mi < gltfMats.length; mi++) {
+              const md = gltfMats[mi];
+              const str = md && md.extensions && md.extensions.KHR_materials_emissive_strength && md.extensions.KHR_materials_emissive_strength.emissiveStrength;
+              if (md && md.name && typeof str === 'number' && str > 1) {
+                emissiveStrengthByName.set(md.name, Math.min(3.0, str));
+              }
             }
-            applyFortniteShader(baseMat, { edge: 0.40, grad: 0.15, rim: 0.24, skinMode: 0 });
-            baseMat.needsUpdate = true;
           }
-          const mobileMat = new THREE.MeshLambertMaterial({
-            color: (baseMat && baseMat.color) ? baseMat.color.clone() : new THREE.Color(0xffffff),
-            map: (baseMat && baseMat.map) ? baseMat.map : null
-          });
-          mobileMat.userData = { isSharedGLBAsset: true };
-          parts.push({ name: child.name || cacheKey, geometry: child.geometry, baseMat, mobileMat, localMatrix });
-        });
-        if (parts.length > 0) {
-          customSkinGLBCache.set(cacheKey, { cfg, uniformScale, parts });
-          if (player && player.viewWeaponGroup) player.updateViewWeaponModel();
-          if (typeof gameState !== 'undefined' && gameState === 'shop' && typeof renderShop === 'function') {
-            renderShop(currentShopTab);
-          }
-        }
-      } catch (e) {
-        console.warn(`Error cargando skin 3D ${url}:`, e);
-      }
-    };
-    const onErr = (err) => {
-      customSkinGLBLoading.delete(cacheKey);
-      console.warn(`No se pudo cargar skin 3D ${url}:`, err);
-    };
 
-    if (window.CHRONO_SKIN_GLB_BASE64 && window.CHRONO_SKIN_GLB_BASE64[cacheKey]) {
-      try {
-        loader.parse(decodeBase64ToArrayBuffer(window.CHRONO_SKIN_GLB_BASE64[cacheKey]), '', onSuccess, onErr);
+          const parts = [];
+          const preparedMats = new Set();
+          sceneRoot.traverse((child) => {
+            if (!child.isMesh || !child.geometry) return;
+            child.updateMatrixWorld(true);
+            const localMatrix = new THREE.Matrix4().multiplyMatrices(invRoot, child.matrixWorld);
+            child.geometry.userData = child.geometry.userData || {};
+            child.geometry.userData.isSharedGLBAsset = true;
+            const baseMat = Array.isArray(child.material) ? child.material[0] : child.material;
+            if (baseMat && !preparedMats.has(baseMat)) {
+              preparedMats.add(baseMat);
+              baseMat.userData = baseMat.userData || {};
+              baseMat.userData.isSharedGLBAsset = true;
+              const maxAniso = (renderer && renderer.capabilities) ? Math.min(2, renderer.capabilities.getMaxAnisotropy()) : 1;
+              if (baseMat.map) {
+                baseMat.map.encoding = THREE.LinearEncoding;
+                baseMat.map.anisotropy = maxAniso;
+                baseMat.map.needsUpdate = true;
+              }
+              if (baseMat.emissiveMap) {
+                baseMat.emissiveMap.encoding = THREE.LinearEncoding;
+                baseMat.emissiveMap.anisotropy = maxAniso;
+                baseMat.emissiveMap.needsUpdate = true;
+              }
+              if (baseMat.name && emissiveStrengthByName.has(baseMat.name)) {
+                baseMat.emissiveIntensity = emissiveStrengthByName.get(baseMat.name);
+              }
+              if (baseMat.envMapIntensity !== undefined) baseMat.envMapIntensity = 1.38;
+              applyFortniteShader(baseMat, { edge: 0.36, grad: 0.14, rim: 0.22, skinMode: 0 });
+              baseMat.needsUpdate = true;
+            }
+            const mobileMat = new THREE.MeshLambertMaterial({
+              color: (baseMat && baseMat.color) ? baseMat.color.clone() : new THREE.Color(0xffffff),
+              map: (baseMat && baseMat.map) ? baseMat.map : null,
+              emissive: (baseMat && baseMat.emissive) ? baseMat.emissive.clone() : new THREE.Color(0x000000),
+              emissiveMap: (baseMat && baseMat.emissiveMap) ? baseMat.emissiveMap : null
+            });
+            mobileMat.userData = { isSharedGLBAsset: true };
+
+            const partNameLower = ((child.name || '') + ' ' + (baseMat && baseMat.name ? baseMat.name : '')).toLowerCase();
+            const isMicroDetail = (
+              partNameLower.includes('reloj_aguja') ||
+              partNameLower.includes('reloj_cristal') ||
+              partNameLower.includes('reloj_esfera') ||
+              partNameLower.includes('reloj_centro') ||
+              partNameLower.includes('reloj_engranaje') ||
+              partNameLower.includes('reloj_bisel') ||
+              partNameLower.includes('reloj_anillo') ||
+              partNameLower.includes('reloj_luz')
+            );
+
+            parts.push({
+              name: child.name || cacheKey,
+              geometry: child.geometry,
+              baseMat,
+              mobileMat,
+              localMatrix,
+              isMicroDetail
+            });
+          });
+
+          // Fusión estática por material (reduce ~15 draw calls -> ~5 draw calls por escopeta skin sin alterar el modelo)
+          const mergedParts = [];
+          const matBuckets = new Map();
+          for (let pi = 0; pi < parts.length; pi++) {
+            const part = parts[pi];
+            const g = part.geometry;
+            const hasNorm = !!(g && g.attributes && g.attributes.normal);
+            const hasUv = !!(g && g.attributes && g.attributes.uv);
+            let bucketList = matBuckets.get(part.baseMat);
+            if (!bucketList) {
+              bucketList = [];
+              matBuckets.set(part.baseMat, bucketList);
+            }
+            let bucket = bucketList.find(b => b.hasNorm === hasNorm && b.hasUv === hasUv && b.isMicroDetail === part.isMicroDetail);
+            if (!bucket) {
+              bucket = { baseMat: part.baseMat, mobileMat: part.mobileMat, hasNorm, hasUv, isMicroDetail: part.isMicroDetail, items: [] };
+              bucketList.push(bucket);
+            }
+            bucket.items.push(part);
+          }
+          const identityMat4 = new THREE.Matrix4();
+          matBuckets.forEach((bucketList) => {
+            for (const bucket of bucketList) {
+              if (bucket.items.length === 1) {
+                mergedParts.push(bucket.items[0]);
+              } else {
+                const geoms = [];
+                for (const it of bucket.items) {
+                  const gc = it.geometry.clone();
+                  gc.applyMatrix4(it.localMatrix);
+                  if (!gc.attributes.normal && bucket.hasNorm) gc.computeVertexNormals();
+                  geoms.push(gc);
+                }
+                const combined = mergeBufferGeometriesCustom(geoms);
+                for (const gc of geoms) {
+                  if (gc !== combined && gc.dispose) gc.dispose();
+                }
+                if (combined) {
+                  combined.userData = { isSharedGLBAsset: true };
+                  mergedParts.push({
+                    name: bucket.items[0].name,
+                    geometry: combined,
+                    baseMat: bucket.baseMat,
+                    mobileMat: bucket.mobileMat,
+                    localMatrix: identityMat4,
+                    isMicroDetail: bucket.isMicroDetail
+                  });
+                } else {
+                  for (const it of bucket.items) mergedParts.push(it);
+                }
+              }
+            }
+          });
+
+          if (mergedParts.length > 0) {
+            customSkinGLBCache.set(cacheKey, { cfg, uniformScale, parts: mergedParts });
+            if (typeof weaponShopPreviewCache !== 'undefined') weaponShopPreviewCache.clear();
+            if (typeof player !== 'undefined' && player && player.viewWeaponGroup && player.weapon && player.weapon.type === weaponType && getWeaponSkin(weaponType) === skinId) {
+              player.updateViewWeaponModel();
+            }
+            if (typeof gameState !== 'undefined' && gameState === 'shop' && typeof currentShopTab !== 'undefined' && typeof renderShop === 'function') {
+              renderShop(currentShopTab);
+            }
+            resolve(true);
+            return;
+          }
+          resolve(false);
+        } catch (e) {
+          console.warn(`Error cargando skin 3D ${url}:`, e);
+          resolve(false);
+        }
+      };
+
+      const failFinal = (err) => {
+        customSkinGLBLoading.delete(cacheKey);
+        console.warn(`No se pudo cargar skin 3D ${url}:`, err);
+        resolve(false);
+      };
+
+      const parseFromBase64 = (b64) => {
+        if (!b64) {
+          failFinal('Sin respaldo Base64 disponible');
+          return;
+        }
+        decodeBase64Fast(b64)
+          .then((buf) => {
+            try {
+              loader.parse(buf, '', onSuccess, failFinal);
+            } catch (err) {
+              failFinal(err);
+            }
+          })
+          .catch(failFinal);
+      };
+
+      // En file:// el GLTFLoader sufre bloqueo CORS sobre .glb sueltos -> cargar .b64.js bajo demanda
+      const isFileProto = (typeof location !== 'undefined' && location.protocol === 'file:');
+      if (isFileProto) {
+        loadCustomSkinBase64Script(url, cacheKey).then((b64) => {
+          if (b64) {
+            parseFromBase64(b64);
+          } else {
+            loader.load(url, onSuccess, undefined, failFinal);
+          }
+        });
         return;
-      } catch (e) {}
-    }
-    loader.load(url, onSuccess, undefined, onErr);
+      }
+
+      if (window.CHRONO_SKIN_GLB_BASE64 && window.CHRONO_SKIN_GLB_BASE64[cacheKey]) {
+        parseFromBase64(window.CHRONO_SKIN_GLB_BASE64[cacheKey]);
+        return;
+      }
+
+      // En http:// / https:// cargamos el .glb binario directamente (con respaldo automático .b64.js si fallara)
+      loader.load(url, onSuccess, undefined, (err) => {
+        loadCustomSkinBase64Script(url, cacheKey).then((b64) => {
+          if (b64) {
+            parseFromBase64(b64);
+          } else {
+            failFinal(err);
+          }
+        });
+      });
+    });
+
+    customSkinGLBLoading.set(cacheKey, p);
+    return p;
   }
 
   function decodeBase64ToArrayBuffer(b64) {
@@ -2384,7 +2588,15 @@
       btnStartGame.innerHTML = '<span class="btn-icon">⏳</span> PREPARANDO...';
     }
 
-    weaponModelsPreloadPromise = Promise.allSettled(essential.map(loadSingleWeaponGLB)).then(() => {
+    const preloadTasks = essential.map(loadSingleWeaponGLB);
+    // Si el arma inicial (o devWeapon) tiene equipada una skin 3D exclusiva (.glb), precargarla junto al arranque
+    essential.forEach((wt) => {
+      const eqSkin = getWeaponSkin(wt);
+      const skinUrl = getCustomSkinModelUrl(wt, eqSkin);
+      if (skinUrl) preloadTasks.push(loadCustomSkinGLB(wt, eqSkin, skinUrl));
+    });
+
+    weaponModelsPreloadPromise = Promise.allSettled(preloadTasks).then(() => {
       weaponModelsReady = true;
       if (btnStartGame) {
         btnStartGame.disabled = false;
@@ -2396,6 +2608,14 @@
       scheduleBackgroundGPUWarmup();
       // Guardar las demás armas para cargarlas silenciosamente después de entrar a jugar (cero colisión con el clic en JUGAR)
       deferredWeaponBgQueue = bgOrder.slice();
+      // Si alguna otra arma tiene equipada una skin 3D exclusiva (ej. escopeta recogida de cofre/enemigo), precargarla en segundo plano
+      bgOrder.forEach((wt, idx) => {
+        const eqSkin = getWeaponSkin(wt);
+        const skinUrl = getCustomSkinModelUrl(wt, eqSkin);
+        if (skinUrl) {
+          setTimeout(() => loadCustomSkinGLB(wt, eqSkin, skinUrl), 1400 + idx * 500);
+        }
+      });
     });
 
     return weaponModelsPreloadPromise;
@@ -2409,6 +2629,8 @@
       mName.includes('reloj_esfera') ||
       mName.includes('reloj_cristal') ||
       mName.includes('reloj_aguja') ||
+      mName.includes('reloj_bisel') ||
+      mName.includes('reloj_anillo') ||
       mName.includes('chronowatch_dial') ||
       mName.includes('watch_dial') ||
       mName.includes('watch_glass')
@@ -3919,10 +4141,7 @@
     // 1. Verificar si la skin tiene su propio modelo 3D exclusivo (.glb legendario)
     let entry = null;
     let usingDedicatedModel = false;
-    const sMeta = (skinId && SKINS_DATA[skinId]) ? SKINS_DATA[skinId] : null;
-    const customUrl = sMeta
-      ? ((sMeta.modelUrls && sMeta.modelUrls[weaponType]) || (sMeta.modelUrl && (!sMeta.weaponOnly || sMeta.weaponOnly === weaponType) ? sMeta.modelUrl : null))
-      : null;
+    const customUrl = getCustomSkinModelUrl(weaponType, skinId);
     if (customUrl) {
       const cKey = `${weaponType}__${skinId}`;
       if (customSkinGLBCache.has(cKey)) {
@@ -4812,16 +5031,18 @@
   // 5. CLASE FPS PLAYER (CONTROLADOR DE PRIMERA PERSONA)
   // ========================================================
   class FPSPlayer {
-    constructor(spawnX, spawnZ, startRotY, weaponData, initialHp = 100, initialMedkits = 2) {
+    constructor(spawnX, spawnZ, startRotY, weaponData, initialHp = 100, initialMedkits = 2, initialShield = 100) {
       this.position = new THREE.Vector3(spawnX, PLAYER_HEIGHT, spawnZ);
       this.yaw = startRotY || 0;
       this.pitch = 0;
       this.speed = 10.5; // m/s en tiempo real
       this.radius = PLAYER_RADIUS;
       this.hp = initialHp;
-      this.maxHp = initialHp;
+      this.maxHp = 100;
+      this.shield = Math.max(0, Math.min(100, initialShield !== undefined ? initialShield : 100));
+      this.maxShield = 100;
       this.medkits = initialMedkits; // Según dificultad seleccionada
-      this.maxMedkits = initialMedkits;
+      this.maxMedkits = 5;
       this.invulnTimer = 0;
       this.weapon = weaponData ? { ...weaponData } : null;
 
@@ -4959,12 +5180,30 @@
     }
 
     takeDamage(amount = 18) {
-      if (this.invulnTimer > 0 || gameState !== 'playing') return;
-      this.hp = Math.max(0, Math.round(this.hp - amount));
+      if (this.invulnTimer > 0 || gameState !== 'playing' || isInSafeZone) return;
+      let remaining = Math.max(0, Math.round(amount));
+      let hitShield = false;
+      let hitHp = false;
+
+      // El Escudo absorbe primero el daño antes de tocar la Vida
+      if (this.shield > 0 && remaining > 0) {
+        const absorbed = Math.min(this.shield, remaining);
+        this.shield = Math.max(0, Math.round(this.shield - absorbed));
+        remaining -= absorbed;
+        hitShield = true;
+      }
+      if (remaining > 0) {
+        this.hp = Math.max(0, Math.round(this.hp - remaining));
+        hitHp = true;
+      }
       this.invulnTimer = 0.38;
 
       window.chronoAudio.playPlayerHurt();
-      triggerScreenRedFlash();
+      if (hitHp) {
+        triggerScreenRedFlash();
+      } else if (hitShield) {
+        triggerScreenShieldFlash();
+      }
       updateHUD();
 
       if (this.hp <= 0) {
@@ -6255,7 +6494,7 @@
       window.chronoAudio.playCrystalShatter();
 
       // Recompensa inmediata en monedas por cada soldado abatido (+5 Negro / +8 Heavy / +120 Jefe Final!)
-      const killReward = this.isBoss ? 120 : ((this.modelType === 'soldadoGris') ? 8 : 5);
+      const killReward = this.isBoss ? 45 : ((this.modelType === 'soldadoGris') ? 4 : 2);
       awardMatchCoins(killReward, this.isBoss ? 'JEFE' : (this.modelType === 'soldadoGris' ? 'HEAVY' : 'BAJA'));
       if (this.isBoss) updateBossHUD(true);
 
@@ -7691,7 +7930,7 @@
       if (this.isOpened) return;
       this.isOpened = true;
       window.chronoAudio.playChestUnlock();
-      awardMatchCoins(12, 'COFRE');
+      awardMatchCoins(5, 'COFRE');
       this.ringMat.opacity = 0;
       this.outerRingMat.opacity = 0;
       if (this.light) {
@@ -8366,6 +8605,13 @@
     setTimeout(() => { wrapper.style.boxShadow = ''; }, 160);
   }
 
+  function triggerScreenShieldFlash(intensity = 0.55) {
+    const wrapper = document.getElementById('canvas-wrapper');
+    if (!wrapper) return;
+    wrapper.style.boxShadow = `inset 0 0 64px rgba(56, 189, 248, ${intensity})`;
+    setTimeout(() => { wrapper.style.boxShadow = ''; }, 150);
+  }
+
   function triggerScreenGreenFlash(intensity = 0.65) {
     const wrapper = document.getElementById('canvas-wrapper');
     if (!wrapper) return;
@@ -8964,9 +9210,9 @@
     }
 
     const rCfg = CAMPAIGN_ROOMS[currentRoomIndex] || CAMPAIGN_ROOMS[0];
-    const clearBonus = rCfg.clearReward || 25;
+    const clearBonus = rCfg.clearReward || 12;
     const diffMult = (currentDifficultyConfig && currentDifficultyConfig.coinMult) ? currentDifficultyConfig.coinMult : 1.0;
-    const sectorMult = 1 + Math.max(0, currentSector - 1) * 0.50;
+    const sectorMult = 1 + Math.max(0, currentSector - 1) * 0.25;
     const shownBonus = Math.max(1, Math.round(clearBonus * diffMult * sectorMult));
     awardMatchCoins(clearBonus, `SALA ${currentRoomIndex + 1}`);
 
@@ -8975,8 +9221,7 @@
       showRoomBanner(`¡SECTOR ${currentSector} DESPEJADO! (+${shownBonus} 🪙)`, 'CRUZA LA PUERTA DORADA AL NORTE PARA COMPLETAR EL SECTOR', 'victory', 4200);
     } else {
       const nextNum = currentRoomIndex + 2;
-      const nextName = CAMPAIGN_ROOMS[currentRoomIndex + 1].name;
-      showRoomBanner(`PUERTA DESBLOQUEADA (+${shownBonus} 🪙)`, `CRUZA AL NORTE PARA SALA ${nextNum}/${total} · ${nextName}`, 'open', 3800);
+      showRoomBanner(`SALA ${currentRoomIndex + 1} DESPEJADA (+${shownBonus} 🪙)`, `PUERTA ABIERTA · CRUZA A LA ZONA SEGURA ANTES DE SALA ${nextNum}/${total}`, 'open', 4000);
     }
     updateHUD(true);
   }
@@ -9013,20 +9258,23 @@
         promptEl.textContent = `🔒 PUERTA BLOQUEADA · ELIMINA A TODOS LOS ENEMIGOS (${rem} ${rem === 1 ? 'RESTANTE' : 'RESTANTES'})`;
         promptEl.className = 'door-status-prompt locked';
       } else if (isNearDoor && roomExitDoor.isOpen) {
-        promptEl.textContent = roomExitDoor.isFinalRoom
-          ? '✦ EXTRACCIÓN ABIERTA · AVANZA PARA GANAR'
-          : `✦ PUERTA ABIERTA · CRUZA PARA SALA ${currentRoomIndex + 2}/${CAMPAIGN_ROOMS.length}`;
+        promptEl.textContent = isInSafeZone
+          ? `✦ DESPLIEGUE LISTO · CRUZA PARA SALA ${safeZoneNextRoomIndex + 1}/${CAMPAIGN_ROOMS.length}`
+          : (roomExitDoor.isFinalRoom
+              ? '✦ EXTRACCIÓN ABIERTA · AVANZA PARA GANAR'
+              : '✦ PUERTA ABIERTA · CRUZA A LA ZONA SEGURA');
         promptEl.className = 'door-status-prompt open';
       } else {
         promptEl.classList.add('hidden');
       }
     }
 
-    // Cruzar la puerta abierta -> siguiente sala o Victoria Final
+    // Cruzar la puerta abierta -> Zona Segura, siguiente sala o Victoria Final
     if (
       roomExitDoor.isOpen &&
       roomExitDoor.openProgress > 0.35 &&
       !isTransitioningRoom &&
+      !isSafeZoneModalOpen &&
       nearDoorX < 1.65 &&
       distFromDoorZ <= 1.55 &&
       player.feetY < 1.6
@@ -9035,13 +9283,482 @@
     }
   }
 
+  // ========================================================
+  // ZONA SEGURA 3D (REFUGIO CRONAL ENTRE SALAS + TERMINAL DE SUMINISTROS)
+  // ========================================================
+  let isInSafeZone = false;
+  let safeZoneNextRoomIndex = 1;
+  let safeZoneTerminalGroup = null;
+  let safeZoneTerminalParts = null;
+  let isNearSafeZoneTerminal = false;
+  let isSafeZoneModalOpen = false;
+  const SAFE_ZONE_PRICES = {
+    ammoStandard: 65,
+    ammoHeavy: 110,
+    medkit: 120,
+    shield50: 95,
+    fullRestore: 180
+  };
+
+  function disposeSafeZoneTerminal() {
+    if (safeZoneTerminalGroup) {
+      scene.remove(safeZoneTerminalGroup);
+      safeZoneTerminalGroup.traverse((o) => {
+        if (o.isMesh) {
+          if (o.geometry && o.geometry.dispose) o.geometry.dispose();
+          if (o.material && o.material.dispose) o.material.dispose();
+        }
+      });
+      safeZoneTerminalGroup = null;
+      safeZoneTerminalParts = null;
+    }
+    isNearSafeZoneTerminal = false;
+    const szPrompt = document.getElementById('safe-zone-terminal-prompt');
+    if (szPrompt) szPrompt.classList.add('hidden');
+  }
+
+  function buildSafeZoneEnvironment() {
+    for (const mesh of envMeshes) {
+      scene.remove(mesh);
+      if (mesh.geometry && (!mesh.geometry.userData || !mesh.geometry.userData.isSharedGLBAsset)) {
+        mesh.geometry.dispose();
+      }
+      if (mesh.material) {
+        if (Array.isArray(mesh.material)) mesh.material.forEach(m => m && m.dispose && m.dispose());
+        else if (mesh.material.dispose) mesh.material.dispose();
+      }
+    }
+    envMeshes = [];
+    mapColliders = [];
+    walkableRamps = [];
+    disposeSafeZoneTerminal();
+
+    const w = 18;
+    const d = 22;
+    const hw = w * 0.5;
+    const hd = d * 0.5;
+
+    currentRoomBounds = {
+      minX: -hw + PLAYER_RADIUS + 0.35,
+      maxX: hw - PLAYER_RADIUS - 0.35,
+      minZ: -hd + PLAYER_RADIUS + 0.35,
+      maxZ: hd - PLAYER_RADIUS - 0.35
+    };
+
+    if (scene.background && scene.background.isColor) scene.background.setHex(0xbad7f0);
+    else scene.background = new THREE.Color(0xbad7f0);
+    if (scene.fog && scene.fog.isFogExp2) {
+      scene.fog.color.setHex(0xcbe2f5);
+      scene.fog.density = 0.0075;
+    }
+
+    const texSet = getArenaArchitecturalTextures('cobalt');
+    const floorTex = texSet.grey.clone();
+    floorTex.repeat.set(6, 7);
+    floorTex.needsUpdate = true;
+    const floorMat = new THREE.MeshLambertMaterial({ map: floorTex });
+    const wallMat = new THREE.MeshLambertMaterial({ color: 0x162235 });
+    const upperWallMat = new THREE.MeshLambertMaterial({ color: 0xd9e2ec });
+    const goldTrimMat = new THREE.MeshLambertMaterial({ color: 0xc9a45c });
+    const cyanGlowMat = new THREE.MeshBasicMaterial({ color: 0x38e8ff });
+
+    const addSafeBox = (cx, cy, cz, bw, bh, bd, mat, collide = true, shadow = false) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), mat);
+      m.position.set(cx, cy, cz);
+      m.castShadow = shadow && !forceMobileMode;
+      m.receiveShadow = !forceMobileMode;
+      scene.add(m);
+      envMeshes.push(m);
+      if (collide) {
+        mapColliders.push(new THREE.Box3(
+          new THREE.Vector3(cx - bw * 0.5, cy - bh * 0.5, cz - bd * 0.5),
+          new THREE.Vector3(cx + bw * 0.5, cy + bh * 0.5, cz + bd * 0.5)
+        ));
+      }
+      return m;
+    };
+
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = !forceMobileMode;
+    scene.add(floor);
+    envMeshes.push(floor);
+
+    const wallList = [
+      { cx: 0, cz: -hd - 0.35, bw: w + 1.4, bd: 0.7 },
+      { cx: 0, cz:  hd + 0.35, bw: w + 1.4, bd: 0.7 },
+      { cx: -hw - 0.35, cz: 0, bw: 0.7, bd: d + 1.4 },
+      { cx:  hw + 0.35, cz: 0, bw: 0.7, bd: d + 1.4 }
+    ];
+    for (const ws of wallList) {
+      addSafeBox(ws.cx, 1.3, ws.cz, ws.bw, 2.6, ws.bd, wallMat, true, false);
+      addSafeBox(ws.cx, 4.4, ws.cz, ws.bw, 3.6, ws.bd, upperWallMat, false, false);
+      addSafeBox(ws.cx, 6.7, ws.cz, ws.bw, 1.4, ws.bd, wallMat, false, false);
+      addSafeBox(ws.cx, 2.62, ws.cz, ws.bw + 0.04, 0.14, ws.bd + 0.04, goldTrimMat, false, false);
+    }
+
+    for (const [px, pz] of [[-6.4, -5.2], [6.4, -5.2], [-6.4, 4.8], [6.4, 4.8]]) {
+      addSafeBox(px, 3.5, pz, 1.15, 7.0, 1.15, wallMat, true, true);
+      addSafeBox(px, 0.20, pz, 1.42, 0.40, 1.42, goldTrimMat, false, false);
+      addSafeBox(px, 3.5, pz, 1.22, 0.12, 1.22, cyanGlowMat, false, false);
+    }
+
+    addSafeBox(0, 0.015, 3.2, 2.1, 0.03, 14.5, goldTrimMat, false, false);
+    addSafeBox(-1.12, 0.02, 3.2, 0.09, 0.03, 14.5, cyanGlowMat, false, false);
+    addSafeBox( 1.12, 0.02, 3.2, 0.09, 0.03, 14.5, cyanGlowMat, false, false);
+
+    // Terminal de Suministros 3D interactiva en el centro (0, 0, -1.6)
+    const term = new THREE.Group();
+    term.position.set(0, 0, -1.6);
+
+    const basePed = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.28, 1.6), new THREE.MeshLambertMaterial({ color: 0x101a2a }));
+    basePed.position.y = 0.14;
+    const desk = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.05, 0.95), new THREE.MeshLambertMaterial({ color: 0x1b2940 }));
+    desk.position.y = 0.78;
+    const goldBand = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.10, 1.02), new THREE.MeshLambertMaterial({ color: 0xd4af5f }));
+    goldBand.position.y = 1.26;
+    const holoScreen = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.62, 0.08), new THREE.MeshBasicMaterial({ color: 0x38e8ff, transparent: true, opacity: 0.72 }));
+    holoScreen.position.set(0, 1.72, 0);
+    const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), new THREE.MeshBasicMaterial({ color: 0xf6dc9b }));
+    crystal.position.set(0, 2.48, 0);
+    const gearRing = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.035, 8, 24), new THREE.MeshBasicMaterial({ color: 0x38e8ff }));
+    gearRing.position.set(0, 2.48, 0);
+    const floorHalo = new THREE.Mesh(new THREE.RingGeometry(1.55, 1.74, 32), new THREE.MeshBasicMaterial({ color: 0xf6dc9b, transparent: true, opacity: 0.75, side: THREE.DoubleSide }));
+    floorHalo.rotation.x = -Math.PI / 2;
+    floorHalo.position.y = 0.03;
+
+    term.add(basePed, desk, goldBand, holoScreen, crystal, gearRing, floorHalo);
+    scene.add(term);
+    safeZoneTerminalGroup = term;
+    safeZoneTerminalParts = { crystal, gearRing, floorHalo, holoScreen };
+
+    mapColliders.push(new THREE.Box3(
+      new THREE.Vector3(-1.05, 0, -2.4),
+      new THREE.Vector3( 1.05, 1.6, -0.8)
+    ));
+
+    // Puerta Norte ya ABIERTA para cruzar a la siguiente sala cuando estés listo
+    buildRoomExitDoor(-hd, false);
+    if (roomExitDoor) {
+      roomExitDoor.isOpen = true;
+      roomExitDoor.openProgress = 1;
+      roomExitDoor.leftLeaf.position.x = -0.76 - 1.48;
+      roomExitDoor.rightLeaf.position.x = 0.76 + 1.48;
+      roomExitDoor.ledMat.color.setHex(0x10b981);
+      roomExitDoor.lockBeam.visible = false;
+      roomExitDoor.portalMat.opacity = 0.52;
+    }
+
+    if (renderer.shadowMap.enabled) {
+      renderer.shadowMap.needsUpdate = true;
+    }
+  }
+
+  function updateSafeZoneTerminal(dt) {
+    const szPrompt = document.getElementById('safe-zone-terminal-prompt');
+    if (!isInSafeZone || !safeZoneTerminalGroup || !player || gameState !== 'playing') {
+      isNearSafeZoneTerminal = false;
+      if (szPrompt) szPrompt.classList.add('hidden');
+      return;
+    }
+    if (safeZoneTerminalParts) {
+      const t = performance.now() * 0.003;
+      safeZoneTerminalParts.crystal.rotation.y += dt * 1.8;
+      safeZoneTerminalParts.crystal.position.y = 2.48 + Math.sin(t) * 0.09;
+      safeZoneTerminalParts.gearRing.rotation.z -= dt * 1.4;
+      safeZoneTerminalParts.gearRing.rotation.x = Math.sin(t * 0.7) * 0.45;
+      safeZoneTerminalParts.floorHalo.material.opacity = 0.58 + Math.sin(t * 1.4) * 0.18;
+    }
+    const dist = Math.hypot(player.position.x, player.position.z + 1.6);
+    isNearSafeZoneTerminal = (dist <= 4.8);
+    if (szPrompt) {
+      szPrompt.classList.toggle('hidden', !isNearSafeZoneTerminal || isSafeZoneModalOpen);
+    }
+  }
+
+  function getSafeZoneAmmoPrice() {
+    const wt = (player && player.weapon) ? player.weapon.type : 'pistol';
+    return (wt === 'sniper' || wt === 'plasma') ? SAFE_ZONE_PRICES.ammoHeavy : SAFE_ZONE_PRICES.ammoStandard;
+  }
+
+  function setSafeZoneFeedback(msg, isErr = false) {
+    const fb = document.getElementById('sz-feedback-msg');
+    if (!fb) return;
+    fb.textContent = msg || '';
+    fb.classList.toggle('err', !!isErr);
+  }
+
+  function refreshSafeZoneShopUI() {
+    updateCoinDisplays();
+    if (!player) return;
+    const stShield = document.getElementById('sz-stat-shield');
+    const stHp = document.getElementById('sz-stat-hp');
+    const stMed = document.getElementById('sz-stat-medkits');
+    const stW = document.getElementById('sz-stat-weapon');
+    const stAmmo = document.getElementById('sz-stat-ammo');
+    if (stShield) stShield.textContent = `${Math.round(player.shield)}/${player.maxShield}`;
+    if (stHp) stHp.textContent = `${Math.round(player.hp)}/${player.maxHp}`;
+    if (stMed) stMed.textContent = `${player.medkits}/5`;
+
+    const w = player.weapon;
+    const wBase = w ? (WEAPONS_BASE[w.type] || {}) : null;
+    if (stW) stW.textContent = w ? w.name.split(' ')[0] : 'SIN ARMA';
+    if (stAmmo) stAmmo.textContent = w ? `${w.ammo}/${w.reserveAmmo || 0}` : '0/0';
+
+    const ammoPrice = getSafeZoneAmmoPrice();
+    const btnAmmo = document.getElementById('btn-sz-buy-ammo');
+    const btnMed = document.getElementById('btn-sz-buy-medkit');
+    const btnSh = document.getElementById('btn-sz-buy-shield');
+    const btnFull = document.getElementById('btn-sz-buy-full');
+    const ammoTitle = document.getElementById('sz-ammo-title');
+    const ammoDesc = document.getElementById('sz-ammo-desc');
+
+    if (ammoTitle) ammoTitle.textContent = w ? `MUNICIÓN · ${w.name.split('(')[0].trim()}` : 'CAJA DE MUNICIÓN';
+    const maxCap = wBase ? Math.max((wBase.maxReserve || 60), (w.maxAmmo || 10) * 5) : 0;
+    const ammoFull = !w || (w.ammo >= (w.maxAmmo || 6) && (w.reserveAmmo || 0) >= maxCap);
+    if (ammoDesc) {
+      ammoDesc.textContent = w
+        ? `Rellena cargador + añade +${(w.maxAmmo || 10) * 2} balas de reserva (máx. ${maxCap}).`
+        : 'Equipa un arma para comprar munición.';
+    }
+    if (btnAmmo) {
+      btnAmmo.textContent = ammoFull ? (w ? 'AL MÁXIMO' : 'SIN ARMA') : `🪙 ${ammoPrice}`;
+      btnAmmo.disabled = ammoFull || playerCoins < ammoPrice;
+    }
+
+    const medFull = player.medkits >= 5;
+    if (btnMed) {
+      btnMed.textContent = medFull ? 'MOCHILA LLENA' : `🪙 ${SAFE_ZONE_PRICES.medkit}`;
+      btnMed.disabled = medFull || playerCoins < SAFE_ZONE_PRICES.medkit;
+    }
+
+    const shFull = player.shield >= player.maxShield;
+    if (btnSh) {
+      btnSh.textContent = shFull ? 'ESCUDO LLENO' : `🪙 ${SAFE_ZONE_PRICES.shield50}`;
+      btnSh.disabled = shFull || playerCoins < SAFE_ZONE_PRICES.shield50;
+    }
+
+    const bothFull = (player.shield >= player.maxShield && player.hp >= player.maxHp);
+    if (btnFull) {
+      btnFull.textContent = bothFull ? 'AL MÁXIMO' : `🪙 ${SAFE_ZONE_PRICES.fullRestore}`;
+      btnFull.disabled = bothFull || playerCoins < SAFE_ZONE_PRICES.fullRestore;
+    }
+
+    const btnNext = document.getElementById('btn-sz-next-room');
+    if (btnNext) {
+      const nextNum = Math.min(CAMPAIGN_ROOMS.length, safeZoneNextRoomIndex + 1);
+      btnNext.textContent = `DESPLEGAR A SALA ${nextNum} →`;
+    }
+  }
+
+  function openSafeZoneShop() {
+    if (!isInSafeZone || !player || gameState !== 'playing') return;
+    isSafeZoneModalOpen = true;
+    for (const k in keys) keys[k] = false;
+    if (player.isAiming) player.stopAiming();
+    hideWeaponOpticOverlay();
+    resetJoystick();
+    if (document.pointerLockElement && document.exitPointerLock) {
+      try { document.exitPointerLock(); } catch (_) {}
+    }
+    if (pointerLockPrompt) pointerLockPrompt.classList.add('hidden');
+    const szPrompt = document.getElementById('safe-zone-terminal-prompt');
+    if (szPrompt) szPrompt.classList.add('hidden');
+    setSafeZoneFeedback('');
+    refreshSafeZoneShopUI();
+    const modal = document.getElementById('safe-zone-shop-modal');
+    if (modal) modal.classList.remove('hidden');
+  }
+
+  function closeSafeZoneShop(lockPointer = true) {
+    isSafeZoneModalOpen = false;
+    const modal = document.getElementById('safe-zone-shop-modal');
+    if (modal) modal.classList.add('hidden');
+    if (lockPointer && gameState === 'playing' && !isTouchActive) {
+      requestPointerLock();
+    }
+  }
+
+  // Listeners interactivos de la Terminal de Suministros en Zona Segura
+  (function bindSafeZoneTerminalControls() {
+    const szPromptBtn = document.getElementById('safe-zone-terminal-prompt');
+    if (szPromptBtn) {
+      szPromptBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        window.chronoAudio.init();
+        openSafeZoneShop();
+      });
+    }
+    const btnAmmo = document.getElementById('btn-sz-buy-ammo');
+    if (btnAmmo) {
+      btnAmmo.addEventListener('click', () => {
+        if (!player || !player.weapon) return;
+        const price = getSafeZoneAmmoPrice();
+        if (!spendCoins(price)) {
+          setSafeZoneFeedback('Monedas insuficientes para munición.', true);
+          return;
+        }
+        const w = player.weapon;
+        const wBase = WEAPONS_BASE[w.type] || {};
+        const maxAmmo = w.maxAmmo || wBase.maxAmmo || 10;
+        const maxCap = Math.max((wBase.maxReserve || 60), maxAmmo * 5);
+        w.ammo = maxAmmo;
+        w.reserveAmmo = Math.min(maxCap, (w.reserveAmmo || 0) + maxAmmo * 2);
+        window.chronoAudio.playBuy();
+        setSafeZoneFeedback(`✔ Munición recargada para ${w.name.split('(')[0].trim()}!`);
+        updateHUD(true);
+        refreshSafeZoneShopUI();
+      });
+    }
+    const btnMed = document.getElementById('btn-sz-buy-medkit');
+    if (btnMed) {
+      btnMed.addEventListener('click', () => {
+        if (!player || player.medkits >= 5) return;
+        if (!spendCoins(SAFE_ZONE_PRICES.medkit)) {
+          setSafeZoneFeedback('Monedas insuficientes para botiquín.', true);
+          return;
+        }
+        player.medkits = Math.min(5, player.medkits + 1);
+        window.chronoAudio.playBuy();
+        setSafeZoneFeedback(`✔ +1 Botiquín añadido a tu mochila (${player.medkits}/5).`);
+        updateHUD(true);
+        refreshSafeZoneShopUI();
+      });
+    }
+    const btnShield = document.getElementById('btn-sz-buy-shield');
+    if (btnShield) {
+      btnShield.addEventListener('click', () => {
+        if (!player || player.shield >= player.maxShield) return;
+        if (!spendCoins(SAFE_ZONE_PRICES.shield50)) {
+          setSafeZoneFeedback('Monedas insuficientes para escudo.', true);
+          return;
+        }
+        player.shield = Math.min(player.maxShield, Math.round(player.shield + 50));
+        window.chronoAudio.playHeal();
+        triggerScreenShieldFlash(0.45);
+        setSafeZoneFeedback(`✔ Escudo recargado (${player.shield}/${player.maxShield}).`);
+        updateHUD(true);
+        refreshSafeZoneShopUI();
+      });
+    }
+    const btnFull = document.getElementById('btn-sz-buy-full');
+    if (btnFull) {
+      btnFull.addEventListener('click', () => {
+        if (!player || (player.shield >= player.maxShield && player.hp >= player.maxHp)) return;
+        if (!spendCoins(SAFE_ZONE_PRICES.fullRestore)) {
+          setSafeZoneFeedback('Monedas insuficientes para recarga integral.', true);
+          return;
+        }
+        player.shield = player.maxShield;
+        player.hp = player.maxHp;
+        window.chronoAudio.playHeal();
+        triggerScreenGreenFlash(0.5);
+        setSafeZoneFeedback('✔ Escudo (100/100) y Vida (100/100) restaurados al máximo.');
+        updateHUD(true);
+        refreshSafeZoneShopUI();
+      });
+    }
+    const btnClose = document.getElementById('btn-sz-close');
+    if (btnClose) {
+      btnClose.addEventListener('click', () => closeSafeZoneShop(true));
+    }
+    const btnNext = document.getElementById('btn-sz-next-room');
+    if (btnNext) {
+      btnNext.addEventListener('click', () => {
+        closeSafeZoneShop(false);
+        advanceThroughExitDoor();
+      });
+    }
+  })();
+
+  function loadSafeZone(nextRoomIdx) {
+    const carriedState = player ? {
+      hp: Math.min(player.maxHp || 100, (player.hp || 100) + 5),
+      maxHp: 100,
+      shield: player.shield !== undefined ? player.shield : 100,
+      medkits: player.medkits,
+      weapon: player.weapon ? { ...player.weapon } : null
+    } : null;
+
+    closeSafeZoneShop(false);
+    isInSafeZone = true;
+    safeZoneNextRoomIndex = Math.max(0, Math.min(CAMPAIGN_ROOMS.length - 1, nextRoomIdx));
+
+    if (player) {
+      player.destroy();
+      player = null;
+    }
+    for (const b of bullets) b.destroy();
+    for (const tw of thrownWeapons) tw.destroy();
+    for (const gw of groundWeapons) gw.destroy();
+    for (const ch of chests) ch.destroy();
+    for (const en of enemies) en.destroy();
+    for (const de of dyingEnemies) de.destroy();
+    for (const cs of crystalShards) cs.destroy();
+    for (const es of ejectedShells) es.destroy();
+    for (const sp of sparkParticles) sp.destroy();
+    for (const sm of smokeParticles) sm.destroy();
+    for (const mf of muzzleFlashes) mf.destroy();
+    for (const db of debrisParticles) db.destroy();
+
+    bullets = []; thrownWeapons = []; groundWeapons = []; chests = [];
+    enemies = []; dyingEnemies = []; crystalShards = []; ejectedShells = [];
+    sparkParticles = []; smokeParticles = []; muzzleFlashes = []; debrisParticles = [];
+    isTransitioningRoom = false;
+
+    buildSafeZoneEnvironment();
+
+    const defaultHp = (currentDifficultyConfig && currentDifficultyConfig.hp) ? currentDifficultyConfig.hp : 100;
+    const defaultShield = (currentDifficultyConfig && currentDifficultyConfig.shield !== undefined) ? currentDifficultyConfig.shield : 100;
+    const defaultMedkits = (currentDifficultyConfig && currentDifficultyConfig.medkits !== undefined) ? currentDifficultyConfig.medkits : 2;
+    let startWeapon = carriedState && carriedState.weapon ? carriedState.weapon : Object.assign({}, BASE_STAGE.startWeapon);
+    if (!carriedState && equippedStartWeapon && equippedStartWeapon !== 'default' && WEAPONS_BASE[equippedStartWeapon]) {
+      const wb = WEAPONS_BASE[equippedStartWeapon];
+      startWeapon = { type: wb.type, name: wb.name, ammo: wb.maxAmmo, maxAmmo: wb.maxAmmo, reserveAmmo: wb.reserveAmmo, maxReserve: wb.maxReserve, reloadTime: wb.reloadTime };
+    }
+
+    player = new FPSPlayer(
+      0, 2.4, 0,
+      startWeapon,
+      carriedState ? carriedState.hp : defaultHp,
+      carriedState ? carriedState.medkits : defaultMedkits,
+      carriedState ? carriedState.shield : defaultShield
+    );
+    hadEnemiesInMatch = false;
+    aimedChestTarget = null;
+    updateBossHUD(true);
+    updateCoinDisplays();
+    modalDeath.classList.remove('active');
+    modalVictory.classList.remove('active');
+    if (typeof hidePauseMenu === 'function') hidePauseMenu(false);
+
+    gameState = 'playing';
+    timeScale = TIME_SCALE_ACTIVE;
+    targetTimeScale = TIME_SCALE_ACTIVE;
+    showScreen(screenGame);
+    onWindowResize();
+    updateHUD(true);
+
+    const nextRoomCfg = CAMPAIGN_ROOMS[safeZoneNextRoomIndex] || CAMPAIGN_ROOMS[0];
+    showRoomBanner(
+      'ZONA SEGURA · REFUGIO CRONAL',
+      `TERMINAL [E] PARA SUMINISTROS · SIGUIENTE: SALA ${nextRoomCfg.id}`,
+      'safe',
+      5000
+    );
+    if (pointerLockPrompt && !isPointerLocked && !isTouchActive) {
+      pointerLockPrompt.classList.remove('hidden');
+    }
+  }
+
   function advanceThroughExitDoor() {
     if (isTransitioningRoom) return;
     isTransitioningRoom = true;
+    closeSafeZoneShop(false);
     const promptEl = document.getElementById('door-status-prompt');
     if (promptEl) promptEl.classList.add('hidden');
 
-    if (currentRoomIndex >= CAMPAIGN_ROOMS.length - 1) {
+    if (!isInSafeZone && currentRoomIndex >= CAMPAIGN_ROOMS.length - 1) {
       isTransitioningRoom = false;
       triggerCampaignVictory();
       return;
@@ -9049,8 +9766,14 @@
 
     const veil = document.getElementById('room-transition-veil');
     if (veil) veil.classList.add('active');
+    const goingToCombat = isInSafeZone;
+    const targetRoom = goingToCombat ? safeZoneNextRoomIndex : (currentRoomIndex + 1);
     setTimeout(() => {
-      loadRoom(currentRoomIndex + 1, true);
+      if (goingToCombat) {
+        loadRoom(targetRoom, true);
+      } else {
+        loadSafeZone(targetRoom);
+      }
       isTransitioningRoom = false;
       if (veil) {
         setTimeout(() => veil.classList.remove('active'), 160);
@@ -9634,7 +10357,7 @@
     });
     const infoEl = document.getElementById('menu-difficulty-info');
     if (infoEl) {
-      infoEl.textContent = `Botiquines: ${preset.medkits} · Daño enemigo: ${Math.round(preset.enemyDmgMod * 100)}% · Monedas ×${preset.coinMult.toFixed(2).replace(/\.00$/, '.0')}`;
+      infoEl.textContent = `Escudo: ${preset.shield} · Botiquines: ${preset.medkits} · Daño enemigo: ${Math.round(preset.enemyDmgMod * 100)}% · Monedas ×${preset.coinMult.toFixed(2).replace(/\.00$/, '.0')}`;
     }
   }
 
@@ -9699,6 +10422,7 @@
     } else {
       window.chronoAudio.stopDrone();
       hideWeaponOpticOverlay();
+      closeSafeZoneShop(false);
       if (hudNoAmmoAlert) hudNoAmmoAlert.classList.add('hidden');
       if (document.exitPointerLock) {
         document.exitPointerLock();
@@ -9710,7 +10434,18 @@
     currentSector = 1;
     let startRoomIdx = 0;
     if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
-      const devR = parseInt(new URLSearchParams(location.search).get('devRoom'), 10);
+      const qs = new URLSearchParams(location.search);
+      if (qs.get('devSafeZone') === '1') {
+        loadSafeZone(1);
+        if (player) {
+          player.hp = 72;
+          player.shield = 45;
+          if (player.weapon) player.weapon.ammo = Math.max(1, player.weapon.ammo - 2);
+          updateHUD(true);
+        }
+        return;
+      }
+      const devR = parseInt(qs.get('devRoom'), 10);
       if (devR >= 1 && devR <= CAMPAIGN_ROOMS.length) startRoomIdx = devR - 1;
     }
     loadRoom(startRoomIdx, false);
@@ -9722,16 +10457,21 @@
       return;
     }
     const _t0 = performance.now();
+    const cameFromSafeZone = isInSafeZone;
+    isInSafeZone = false;
+    closeSafeZoneShop(false);
+    disposeSafeZoneTerminal();
     const clampedIdx = Math.max(0, Math.min(CAMPAIGN_ROOMS.length - 1, roomIndex));
     currentRoomIndex = clampedIdx;
     const roomCfg = CAMPAIGN_ROOMS[clampedIdx];
     currentMapTheme = roomCfg.palette || 'crimson';
     currentMapDifficultyMod = roomCfg.difficultyMod || 1.0;
 
-    // Preservar equipamiento, botiquines y vida (+15% entre salas o 100% +1 botiquín al entrar a un nuevo Sector)
+    // Preservar equipamiento, botiquines, escudo y vida entre salas (o 100% Escudo + Vida + 1 botiquín en nuevo Sector)
     const carriedState = (carryPlayer && player) ? {
-      hp: isNewSector ? (player.maxHp || 100) : Math.min(player.maxHp || 100, (player.hp || 100) + 15),
-      maxHp: player.maxHp || 100,
+      hp: isNewSector ? 100 : (cameFromSafeZone ? (player.hp || 100) : Math.min(100, (player.hp || 100) + 10)),
+      maxHp: 100,
+      shield: isNewSector ? 100 : (player.shield !== undefined ? player.shield : 100),
       medkits: isNewSector ? Math.min(5, player.medkits + 1) : player.medkits,
       weapon: player.weapon ? { ...player.weapon } : null
     } : null;
@@ -9785,8 +10525,10 @@
     const _tEnv1 = performance.now();
 
     const defaultHp = (currentDifficultyConfig && currentDifficultyConfig.hp) ? currentDifficultyConfig.hp : 100;
+    const defaultShield = (currentDifficultyConfig && currentDifficultyConfig.shield !== undefined) ? currentDifficultyConfig.shield : 100;
     const defaultMedkits = (currentDifficultyConfig && currentDifficultyConfig.medkits !== undefined) ? currentDifficultyConfig.medkits : 2;
     const playerHp = carriedState ? carriedState.hp : defaultHp;
+    const playerShield = carriedState ? carriedState.shield : defaultShield;
     const playerMedkits = carriedState ? carriedState.medkits : defaultMedkits;
 
     let chosenStartWeapon = carriedState && carriedState.weapon
@@ -9830,7 +10572,8 @@
       roomCfg.playerSpawn.rotY,
       chosenStartWeapon,
       carriedState ? carriedState.maxHp : defaultHp,
-      playerMedkits
+      playerMedkits,
+      playerShield
     );
     player.hp = playerHp;
     const _tPl1 = performance.now();
@@ -9943,7 +10686,7 @@
     if (victoryDesc)  victoryDesc.textContent = `Has despejado las ${CAMPAIGN_ROOMS.length} salas y derrotado al Comandante Cronal. ¿Listo para el siguiente Sector?`;
 
     const nextSec = currentSector + 1;
-    const nextMult = (1 + (nextSec - 1) * 0.50).toFixed(1);
+    const nextMult = (1 + (nextSec - 1) * 0.25).toFixed(2).replace(/\.00$/, '.0');
     const btnNextSector = document.getElementById('btn-next-sector');
     if (btnNextSector) {
       btnNextSector.textContent = `⚡ CONTINUAR A SECTOR ${nextSec} (×${nextMult} 🪙)`;
@@ -9968,6 +10711,9 @@
 
   let lastHudHp = -1;
   let lastHudMaxHp = -1;
+  let lastHudShield = -1;
+  let lastHudMaxShield = -1;
+  let lastHudSector = -1;
   let lastHudWeaponType = null;
   let lastHudAmmo = -1;
   let lastHudReserve = -1;
@@ -9979,6 +10725,11 @@
   let lastHudReloading = null;
 
   // Referencias HUD cacheadas una sola vez (evita 9x getElementById + innerHTML 60 veces/seg)
+  const hudShieldNum = document.getElementById('hud-shield-num');
+  const hudShieldBarFill = document.getElementById('hud-shield-bar-fill');
+  const hudShieldBarTrail = document.getElementById('hud-shield-bar-trail');
+  const hudSectorBadge = document.getElementById('hud-sector-badge');
+  const hudWeaponSilhouette = document.getElementById('hud-weapon-silhouette');
   const hudMedkitText = document.getElementById('hud-medkit-text');
   const hudMedkitChip = document.getElementById('hud-medkit-chip');
   const btnTouchMedkitCount = document.getElementById('btn-touch-medkit-count');
@@ -9993,13 +10744,32 @@
   const btnHudReload = document.getElementById('btn-hud-reload');
   const btnHudReloadText = document.getElementById('btn-hud-reload-text');
 
-  const HEART_SVG = '<svg viewBox="0 0 24 22" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+  if (hudMedkitChip) {
+    hudMedkitChip.addEventListener('click', (e) => {
+      e.stopPropagation();
+      window.chronoAudio.init();
+      if (gameState === 'playing' && player) player.useMedkit();
+    });
+  }
+
+  const WEAPON_SILHOUETTE_SVGS = {
+    pistol: '<svg viewBox="0 0 64 28" fill="currentColor"><path d="M10 6h38a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H31l-2 3h-5l-4 9h-8l3-12h-5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zm16 8h5l1-2h-5l-1 2z"/></svg>',
+    smg: '<svg viewBox="0 0 68 28" fill="currentColor"><path d="M4 9h14v-3h18v3h18v2h8v3h-8v2H40l-4 10h-6l3-10h-9l-3 7h-6l2-7H6v5H4V9z"/></svg>',
+    rifle: '<svg viewBox="0 0 72 28" fill="currentColor"><path d="M2 10h12l3-2h14v-3h8v3h17v1.5h14v2.5H56v2.5H45l3 10h-6l-4-10H29l-3 8h-5l2-8H13l-3 5H2v-9z"/></svg>',
+    shotgun: '<svg viewBox="0 0 72 28" fill="currentColor"><path d="M2 12l11-2h15V8h36v2.5H50V13h18v2.5H44l-3 2.5H27l-5 8h-7l4-8h-5l-4 4H2v-10z"/></svg>',
+    sniper: '<svg viewBox="0 0 76 28" fill="currentColor"><path d="M2 12h12l3-2h11V6h-4V4h22v2h-4v4h32v2H50v2.5H38l-2 6h-5l1.5-6H25l-4 8h-6l3-8h-5l-3 4H2v-8.5z"/></svg>',
+    plasma: '<svg viewBox="0 0 72 28" fill="currentColor"><path d="M6 10h12l4-3h26l6 2h12v3h-6v3h6v3H54l-6 2H32l-4 6h-7l3-6H15l-3 4H6V10zm28 2v4h12v-4H34z"/></svg>',
+    fist: '<svg viewBox="0 0 48 28" fill="currentColor"><path d="M14 9a3 3 0 0 1 6 0v3h1V8a3 3 0 0 1 6 0v4h1V9a3 3 0 0 1 6 0v9a8 8 0 0 1-8 8h-6a8 8 0 0 1-8-8v-5a3 3 0 0 1 2-4z"/></svg>'
+  };
 
   function updateHUD(force = false) {
     if (!player) return;
     if (force) {
       lastHudHp = -1;
       lastHudMaxHp = -1;
+      lastHudShield = -1;
+      lastHudMaxShield = -1;
+      lastHudSector = -1;
       lastHudWeaponType = null;
       lastHudAmmo = -1;
       lastHudReserve = -1;
@@ -10012,14 +10782,32 @@
       lastHudMatchSec = -1;
     }
 
-    // 1. Vida del jugador en porcentaje (0% - 100%) con barra táctica animada y estela de daño
+    // 1A. Escudo del jugador (0 / 100) con barra cian-azul y estela de impacto
+    const curShield = Math.max(0, Math.round(player.shield !== undefined ? player.shield : 0));
+    const maxShield = Math.max(1, Math.round(player.maxShield || 100));
+    if (curShield !== lastHudShield || maxShield !== lastHudMaxShield) {
+      lastHudShield = curShield;
+      lastHudMaxShield = maxShield;
+      const shPct = Math.max(0, Math.min(100, Math.round((curShield / maxShield) * 100)));
+      if (hudShieldNum) hudShieldNum.textContent = `${curShield} / ${maxShield}`;
+      if (hudShieldBarFill) hudShieldBarFill.style.width = `${shPct}%`;
+      if (hudShieldBarTrail) hudShieldBarTrail.style.width = `${shPct}%`;
+    }
+    if (hudSectorBadge && currentSector !== lastHudSector) {
+      lastHudSector = currentSector;
+      hudSectorBadge.textContent = `LVL ${currentSector}`;
+    }
+
+    // 1B. Vida del jugador (100 / 100) con barra esmeralda/ámbar/roja y estela de daño
     if (hudLivesChip && (player.hp !== lastHudHp || player.maxHp !== lastHudMaxHp)) {
       lastHudHp = player.hp;
       lastHudMaxHp = player.maxHp;
-      const hpPct = Math.max(0, Math.min(100, Math.round((player.hp / Math.max(1, player.maxHp)) * 100)));
+      const curHp = Math.max(0, Math.round(player.hp));
+      const maxHp = Math.max(1, Math.round(player.maxHp));
+      const hpPct = Math.max(0, Math.min(100, Math.round((curHp / maxHp) * 100)));
       const stateClass = hpPct <= 25 ? 'hp-low' : (hpPct <= 55 ? 'hp-mid' : 'hp-high');
       if (hudLivesNum) {
-        hudLivesNum.textContent = `${hpPct}%`;
+        hudLivesNum.textContent = `${curHp} / ${maxHp}`;
         hudLivesNum.className = `fps-vitals-val ${stateClass}`;
       }
       if (hudHpBarFill) {
@@ -10083,8 +10871,11 @@
           hudAmmoPips.innerHTML = pips;
         }
         if (hudAmmoText) {
-          const reserveTag = currentReserve >= 0 ? `<span class="fps-ammo-res">(${currentReserve})</span>` : '';
-          hudAmmoText.innerHTML = `<strong>${ammo} / ${maxAmmo}</strong> ${reserveTag}`;
+          const reserveTag = currentReserve >= 0 ? `<span class="fps-ammo-res">[${currentReserve}]</span>` : '';
+          hudAmmoText.innerHTML = `<strong>${ammo}</strong><span class="fps-ammo-slash">/${maxAmmo}</span> ${reserveTag}`;
+        }
+        if (hudWeaponSilhouette) {
+          hudWeaponSilhouette.innerHTML = WEAPON_SILHOUETTE_SVGS[player.weapon.type] || WEAPON_SILHOUETTE_SVGS.pistol;
         }
         const isOutOfAmmo = (!isReloadingNow && ammo <= 0 && currentReserve <= 0);
         if (hudAmmoChip) {
@@ -10114,6 +10905,7 @@
         }
         if (hudAmmoPips) hudAmmoPips.innerHTML = '';
         if (hudAmmoText) hudAmmoText.innerHTML = '<strong>MELEE</strong>';
+        if (hudWeaponSilhouette) hudWeaponSilhouette.innerHTML = WEAPON_SILHOUETTE_SVGS.fist;
         if (btnHudReload) btnHudReload.classList.add('hidden');
       }
     }
@@ -10127,22 +10919,30 @@
       hudMatchTimer.textContent = `${mm}:${ss}`;
     }
 
-    const roomKey = `${currentSector}_${currentRoomIndex}_${enemies.length}_${roomExitDoor && roomExitDoor.isOpen ? 1 : 0}`;
+    const roomKey = `${isInSafeZone ? 1 : 0}_${safeZoneNextRoomIndex}_${currentSector}_${currentRoomIndex}_${enemies.length}_${roomExitDoor && roomExitDoor.isOpen ? 1 : 0}`;
     if (roomKey !== lastHudRoomKey) {
       lastHudRoomKey = roomKey;
       const rCfg = CAMPAIGN_ROOMS[currentRoomIndex] || CAMPAIGN_ROOMS[0];
-      if (hudRoomLabel) {
-        hudRoomLabel.textContent = currentSector > 1
-          ? `S${currentSector} · SALA ${rCfg.id}/${CAMPAIGN_ROOMS.length}`
-          : `SALA ${rCfg.id} / ${CAMPAIGN_ROOMS.length}`;
-      }
-      if (hudEnemiesLeft) {
-        if (enemies.length === 0) {
-          hudEnemiesLeft.textContent = (currentRoomIndex >= CAMPAIGN_ROOMS.length - 1) ? 'EXTRACCIÓN ABIERTA' : 'PUERTA ABIERTA';
-          hudEnemiesLeft.className = 'fps-room-status open';
-        } else {
-          hudEnemiesLeft.textContent = `ENEMIGOS: ${enemies.length}`;
-          hudEnemiesLeft.className = 'fps-room-status locked';
+      if (isInSafeZone) {
+        if (hudRoomLabel) hudRoomLabel.textContent = 'ZONA SEGURA';
+        if (hudEnemiesLeft) {
+          hudEnemiesLeft.textContent = `✦ REFUGIO · SALA ${safeZoneNextRoomIndex + 1}`;
+          hudEnemiesLeft.className = 'fps-room-status safe';
+        }
+      } else {
+        if (hudRoomLabel) {
+          hudRoomLabel.textContent = currentSector > 1
+            ? `S${currentSector} · SALA ${rCfg.id}/${CAMPAIGN_ROOMS.length}`
+            : `SALA ${rCfg.id} / ${CAMPAIGN_ROOMS.length}`;
+        }
+        if (hudEnemiesLeft) {
+          if (enemies.length === 0) {
+            hudEnemiesLeft.textContent = (currentRoomIndex >= CAMPAIGN_ROOMS.length - 1) ? '✦ EXTRACCIÓN ABIERTA' : '✦ PUERTA ABIERTA';
+            hudEnemiesLeft.className = 'fps-room-status open';
+          } else {
+            hudEnemiesLeft.textContent = `☠ ENEMIGOS: ${enemies.length}`;
+            hudEnemiesLeft.className = 'fps-room-status locked';
+          }
         }
       }
     }
@@ -10972,7 +11772,7 @@
           swatches: swatchHexes,
           metaChips: [
             { text: `PARA: ${wLabel}`, cls: '' },
-            s.modelUrl || s.modelUrls ? { text: 'MODELO 3D EXCLUSIVO', cls: 'gold' } : { text: 'SHADER PBR POR ZONAS', cls: '' }
+            getCustomSkinModelUrl(targetWeapon, s.id) ? { text: 'MODELO 3D EXCLUSIVO', cls: 'gold' } : { text: 'SHADER PBR POR ZONAS', cls: '' }
           ],
           stats: [
             { label: 'BRILLO NEÓN', value: r.neon },
@@ -11014,7 +11814,7 @@
       desc: 'Suministro médico especial para los modos DIFÍCIL y ULTRA DIFÍCIL. Te otorga +1 Botiquín en la mochila al desplegarte.',
       badge: 'MODO DIFÍCIL',
       badgeClass: 'badge-tactical',
-      price: 60,
+      price: 220,
       isOwned: false,
       isEquipped: false,
       isConsumable: true,
@@ -11031,7 +11831,7 @@
       ],
       modelSpec: { kind: 'medkit', accentHex: 0xff2052 },
       onBuy: () => {
-        if (spendCoins(60)) {
+        if (spendCoins(220)) {
           hardMedkitsReserve++;
           saveEconomyState();
           window.chronoAudio.playBuy();
@@ -11132,6 +11932,8 @@
     const item = items[idx];
     if (item && item.modelSpec && item.modelSpec.weaponType) {
       loadSingleWeaponGLB(item.modelSpec.weaponType);
+      const specSkinUrl = getCustomSkinModelUrl(item.modelSpec.weaponType, item.modelSpec.skinId);
+      if (specSkinUrl) loadCustomSkinGLB(item.modelSpec.weaponType, item.modelSpec.skinId, specSkinUrl);
     }
 
     if (btnShopPrev) btnShopPrev.disabled = items.length <= 1;
@@ -11670,6 +12472,11 @@
     window.chronoAudio.init();
 
     if (e.code === 'Escape') {
+      if (isSafeZoneModalOpen) {
+        e.preventDefault();
+        closeSafeZoneShop(true);
+        return;
+      }
       if (gameState === 'playing') {
         e.preventDefault();
         openPauseMenu();
@@ -11714,10 +12521,23 @@
       }
     }
 
-    // E inteligente: si apuntas a un cofre cercano lo abre (mantener); si no, lanza el arma (G también lanza)
+    // E inteligente: en Zona Segura abre la Terminal (sin lanzar el arma); en combate abre cofre o lanza arma
     if (e.code === 'KeyE' && !e.repeat) {
-      if (gameState === 'playing' && player && !aimedChestTarget) {
-        player.throwWeapon();
+      if (gameState === 'playing' && player) {
+        if (isInSafeZone) {
+          if (isNearSafeZoneTerminal && !isSafeZoneModalOpen) {
+            e.preventDefault();
+            openSafeZoneShop();
+          }
+        } else if (!aimedChestTarget) {
+          player.throwWeapon();
+        }
+      }
+    }
+    if (e.code === 'KeyB' && !e.repeat) {
+      if (gameState === 'playing' && isInSafeZone && !isSafeZoneModalOpen) {
+        e.preventDefault();
+        openSafeZoneShop();
       }
     }
     if (e.code === 'KeyG' && !e.repeat) {
@@ -12225,8 +13045,10 @@
         }
       }
 
-      // CORRECCIÓN CRÍTICA: solo player.isBulletTime ralentiza al apuntar (al llegar a 0s vuelve a velocidad normal)
-      if (player && player.isBulletTime) {
+      // En Zona Segura el tiempo fluye al 100% y la terminal 3D rota suavemente
+      if (isInSafeZone) {
+        targetTimeScale = TIME_SCALE_ACTIVE;
+      } else if (player && player.isBulletTime) {
         targetTimeScale = 0.025;
       } else if (isMoving || isInteractingChest) {
         targetTimeScale = TIME_SCALE_ACTIVE;
@@ -12239,10 +13061,13 @@
       // Modulación del drone de dilatación temporal
       window.chronoAudio.updateDrone(timeScale);
 
-      // Actualizar Jugador (su respuesta de movimiento y cámara es fluida)
-      player.update(dt, isMoving);
+      // Actualizar Jugador solo cuando no está comprando en la Terminal de Zona Segura
+      if (!isSafeZoneModalOpen) {
+        player.update(dt, isMoving);
+      }
 
-      // Actualizar puerta blindada de salida (bloqueada con enemigos vivos, desliza abierta al limpiar sala)
+      // Actualizar Terminal 3D de Zona Segura y puerta blindada de salida
+      updateSafeZoneTerminal(dt);
       updateRoomExitDoor(dt);
 
       // Actualizar Enemigos según timeScale
@@ -12305,12 +13130,12 @@
 
       updateHUD();
 
-      // Reaparición automática de maniquíes de práctica en el escenario base
-      if (!hadEnemiesInMatch && enemies.length === 0 && !loadBaseStage._respawnPending && loadBaseStage._spawnPracticeTargets) {
+      // Reaparición automática de maniquíes de práctica en el escenario base (nunca dentro de la Zona Segura)
+      if (!isInSafeZone && !hadEnemiesInMatch && enemies.length === 0 && !loadBaseStage._respawnPending && loadBaseStage._spawnPracticeTargets) {
         loadBaseStage._respawnPending = true;
         setTimeout(() => {
           loadBaseStage._respawnPending = false;
-          if (gameState === 'playing' && !hadEnemiesInMatch && enemies.length === 0) {
+          if (!isInSafeZone && gameState === 'playing' && !hadEnemiesInMatch && enemies.length === 0) {
             loadBaseStage._spawnPracticeTargets();
           }
         }, 1600);

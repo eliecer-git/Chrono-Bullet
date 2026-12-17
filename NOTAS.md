@@ -141,6 +141,18 @@
     - **Fusión estática (batching)** de bloques de la arena (`~75 → ~10` draw calls) y sub-mallas `.glb` por material (`~25 → ~6` draw calls; omitiendo micro-piezas del reloj en armas lejanas de enemigos), materiales `MeshLambertMaterial` cacheados para muros/puerta/soldados normales, omisión de 23 PNG 2D inactivos al arrancar, sondeo de IA enemiga escalonado (~9 Hz) sin costo en Bullet-Time, congelado de render WebGL en Pausa y resolución dinámica ágil (`0.65..1.0`).
   - **Arranque ultra-rápido al pulsar `JUGAR` (`v=20261217_m8`, ~5 s → ~0.28 s):** carga prioritaria (`loadSingleWeaponGLB` solo pistola + arma equipada al iniciar y resto diferido en segundo plano), decodificación Base64 nativa asíncrona (`decodeBase64Fast`), `renderer.setSize` al tamaño real desde el arranque (cero reasignación de swapchain), `scene.fog` inicializada desde el arranque y **pre-calentamiento completo de shaders y texturas GPU en el menú** (`scheduleBackgroundGPUWarmup`).
 
+- [x] **Zona Segura 3D + Terminal de Suministros + Escudo + Economía Rebalanceada + Nuevo HUD Chrono Dorado/Cian (`v=20261217_m10`)**:
+  - **Zona Segura 3D (`ZONA SEGURA · REFUGIO CRONAL`, `loadSafeZone`):** refugio intermedio de 18 m × 22 m sin enemigos y en tiempo real (`timeScale = 1.0`) entre las salas de combate (Salas 1→2 hasta 7→8), con **Terminal de Suministros 3D** interactiva (`[E]` de cerca, `[B]` en cualquier punto del refugio o clic en el aviso) y puerta Norte abierta para desplegar a la siguiente sala conservando compras, arma, munición, vida y escudo.
+  - **Terminal de Suministros (`#safe-zone-shop-modal`):** permite comprar **Caja de Munición** (`65 🪙` estándar / `110 🪙` Francotirador y Cañón de Plasma: rellena cargador + `+2` cargadores a reserva), **Botiquín Táctico** (`120 🪙`, `+1` a la mochila hasta 5), **Célula de Escudo** (`95 🪙`, `+50` Escudo) y **Recarga Integral** (`180 🪙`, restaura `100/100` Escudo y `100/100` Vida).
+  - **Sistema de Escudo (`ESCUDO: 100 / 100`):** barra energética azul-cian sobre la vida (`VIDA: 100 / 100`); absorbe el daño antes de tocar la salud (con destello azul eléctrico en pantalla), se conserva entre salas/Zona Segura y arranca según dificultad (`100 / 100 / 75 / 50`).
+  - **Economía rebalanceada:** precios de Tienda subidos (`Escopeta 450`, `Subfusil 650`, `Fusil 950`, `Francotirador 1,500`, `Cañón de Plasma 2,600`; Skins `600 / 850 / 950 / 1,800`; Botiquín extra `220`) y recompensas en partida reducidas (bajas `+2` Negro / `+4` Gris / `+45` Jefe, cofres `+5`, salas `+8..+50`, bono de sector `+25..+105`, multiplicadores `×0.75..×1.55` y `+0.25`/sector) con formato de miles (`1,647`).
+  - **Nuevo HUD de Combate Chrono Dorado/Cian:** rediseñado fielmente según la referencia de Eliecer con marcos biselados en oro antiguo (`.chrono-gold-frame`), placa superior izquierda con engranaje/calavera/reloj/monedas y píldora circular de Bullet-Time, banner superior ornado con engranajes (`#room-banner`), bloque inferior izquierdo de `ESCUDO` + `VIDA` + tira de `MOCHILA [Q]`/`ESC`, y tarjeta dorada inferior derecha del arma equipada con siluetas SVG dinámicas para las 6 armas + puños.
+
+- [x] **Skins 3D exclusivas de la Escopeta (4 modelos `.glb` de Claude + cargador optimizado `v=20261217_m11`)**:
+  - **4 modelos `.glb` en `modelos/skins/`:** `escopeta_gold.glb`, `escopeta_vortex.glb`, `escopeta_matrix.glb` y `escopeta_inferno.glb` (fuera de `armas_glb_bundle.js` para no engordar el arranque, con origen/escala/gatillo alineados a `pose_shotgun` y relojes independientes `reloj_bisel_*`, `reloj_esfera_*`, `reloj_aguja_*`, `reloj_anillo_*`).
+  - **Cargador `loadCustomSkinGLB` optimizado:** reutiliza `getSharedGLBLoader()`, lee `KHR_materials_emissive_strength` (que Three.js r128 ignora por defecto) para iluminar las agujas y anillos emisivos de `Vortex`, `Matrix` e `Inferno`, aplica `LinearEncoding` + anisotropía en `map` y `emissiveMap`, fusiona sub-mallas por material (`15 → 5` draw calls), precarga automáticamente la skin 3D equipada al arrancar/equipar, actualiza `player.updateViewWeaponModel()` y la Tienda al instante, y usa respaldos `.b64.js` inyectados solo bajo demanda si el juego se abre vía `file://` (cero errores CORS y cero peso extra en `http://`).
+  - **Tienda (`SKINS`):** la insignia dorada `MODELO 3D EXCLUSIVO` ahora se muestra exactamente cuando el arma seleccionada tiene modelo `.glb` propio (Escopeta), y `SHADER PBR POR ZONAS` para el resto.
+
 ### Pendientes en orden
 - [x] **Sistema de armas definitivo (6 / 6 armas en 3D `.glb` con reloj cronal, brazos 3D, iluminación FPS y apuntado ADS):**
   - [x] Pistola Táctica (`pistol` — versión Pro de Claude: corredera negro brillante, armazón negro grafito, bronce avivado a dorado, circuitos cian vivos emisivos, líneas 3D cian + dorada a lo largo de la corredera y reloj en cápsula en ambos lados; la versión marfil anterior quedó en `_pruebas_claude/respaldo_antes_armas_nuevas/pistola.glb`)
@@ -154,9 +166,9 @@
   - [x] Terminar la tienda para gastar monedas en skins y armas.
   - [x] Proteger el guardado del modo Invitado contra edición de `localStorage`.
   - [x] Revisar que los contadores de monedas (menú, mapa, tienda) siempre estén sincronizados.
-- [ ] **Shop con skins para armas y personajes.**
-- [ ] **Zona segura (Safe Zone).**
-- [ ] **Compra de balas / munición** *(dejar para el final)*.
+- [ ] **Shop con skins para armas y personajes.** *(En progreso: Escopeta 4/4 skins 3D exclusivas listas; pendientes futuras skins 3D de otras armas y skins de personaje).*
+- [x] **Zona segura (Safe Zone).**
+- [x] **Compra de balas / munición** *(Terminal de Suministros dentro de la Zona Segura 3D).*
 
 ### Buzón de Ideas Futuras *(no implementar hasta cerrar lo anterior)*
 - [ ] Editor de colores por bloques para personalización de armas.
@@ -174,3 +186,13 @@
 - Guante más liso (suavizado de la malla) y textura más negra y sobria (cian y dorado del modelo IA atenuados), a pedido de Eliecer.
 - Pistola: se aplanaron los bultos laterales de la corredera (las carcasas del reloj viejo) que al apuntar parecían "orejas"; el reloj en cápsula quedó al ras.
 - Las posturas están en coordenadas del grupo del arma (las mismas de `WEAPON_GLB_CONFIG`); si se cambia el tamaño u offset de un arma ahí, hay que recalcular su postura.
+
+## Skins 3D de la escopeta (Claude, 17-dic-2026)
+- 4 modelos sueltos en `modelos/skins/` (NO están en `armas_glb_bundle.js`; se cargan bajo demanda con `loadCustomSkinGLB` al equipar la skin):
+  - `escopeta_gold.glb` → `skin_gold` (Gold Legend)
+  - `escopeta_vortex.glb` → `skin_vortex` (Vortex Void)
+  - `escopeta_matrix.glb` → `skin_matrix` (Matrix Hacker)
+  - `escopeta_inferno.glb` → `skin_inferno` (Inferno Crimson)
+- Sacadas de `skinsArmas/skins escopeta.glb` (las 2 escopetas sobrantes se descartaron). Misma forma y colores originales; solo textura limpiada/nitidez (2K) + emisivo en los detalles brillantes.
+- Mismo origen, escala (largo X = `escopeta.glb`) y orientación que `modelos/escopeta.glb`; gatillo alineado con el del modelo base para que `pose_shotgun` de las manos encaje.
+- En `SKINS_DATA` cada skin tiene `modelUrls: { shotgun: 'modelos/skins/escopeta_<skin>.glb?v=20261217_s1' }`. `skin_default` (Cyber Clásica) sigue usando `escopeta.glb`.
