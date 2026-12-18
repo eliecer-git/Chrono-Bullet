@@ -148,10 +148,33 @@
   - **Economía rebalanceada:** precios de Tienda subidos (`Escopeta 450`, `Subfusil 650`, `Fusil 950`, `Francotirador 1,500`, `Cañón de Plasma 2,600`; Skins `600 / 850 / 950 / 1,800`; Botiquín extra `220`) y recompensas en partida reducidas (bajas `+2` Negro / `+4` Gris / `+45` Jefe, cofres `+5`, salas `+8..+50`, bono de sector `+25..+105`, multiplicadores `×0.75..×1.55` y `+0.25`/sector) con formato de miles (`1,647`).
   - **Nuevo HUD de Combate Chrono Dorado/Cian:** rediseñado fielmente según la referencia de Eliecer con marcos biselados en oro antiguo (`.chrono-gold-frame`), placa superior izquierda con engranaje/calavera/reloj/monedas y píldora circular de Bullet-Time, banner superior ornado con engranajes (`#room-banner`), bloque inferior izquierdo de `ESCUDO` + `VIDA` + tira de `MOCHILA [Q]`/`ESC`, y tarjeta dorada inferior derecha del arma equipada con siluetas SVG dinámicas para las 6 armas + puños.
 
-- [x] **Skins 3D exclusivas de la Escopeta (4 modelos `.glb` de Claude + cargador optimizado `v=20261217_m11`)**:
-  - **4 modelos `.glb` en `modelos/skins/`:** `escopeta_gold.glb`, `escopeta_vortex.glb`, `escopeta_matrix.glb` y `escopeta_inferno.glb` (fuera de `armas_glb_bundle.js` para no engordar el arranque, con origen/escala/gatillo alineados a `pose_shotgun` y relojes independientes `reloj_bisel_*`, `reloj_esfera_*`, `reloj_aguja_*`, `reloj_anillo_*`).
+- [x] **Skins 3D exclusivas de la Escopeta (4 modelos `.glb` de Claude + mejora 4K PBR en Blender 5.2 `v=20261218_s3` + cargador optimizado `v=20261218_m1`)**:
+  - **4 modelos `.glb` en `modelos/skins/`:** `escopeta_gold.glb`, `escopeta_vortex.glb`, `escopeta_matrix.glb` y `escopeta_inferno.glb` (fuera de `armas_glb_bundle.js`, con origen/escala/gatillo intactos para `pose_shotgun` y relojes 3D intactos `reloj_bisel_*`, `reloj_esfera_*`, `reloj_aguja_*`, `reloj_anillo_*`).
+  - **Mejora de textura y color en Blender 5.2 (18 dic):** re-empacado UV dedicado por escopeta (`~4×` más densidad real de píxeles frente al atlas compartido de 6 armas), horneado desde las texturas originales **4K (`4096×4096`)** de `skinsArmas/skins escopeta.glb`, mapa PBR `Metallic/Roughness` rescatado (separando empuñaduras mate de metales pulidos), **Oclusión Ambiental (AO)** horneada en Cycles, **Normal Map** de relieve táctil, limpieza de manchas de color de Tripo3D y gradación de color + emisivos dedicados por skin (`Gold Legend` oro 24k + marfil + nogal, `Vortex Void` obsidiana cósmica + violeta/cian, `Matrix Hacker` grafito táctico + circuitos verde neón, `Inferno Crimson` hierro volcánico + carmesí metálico + magma incandescente).
   - **Cargador `loadCustomSkinGLB` optimizado:** reutiliza `getSharedGLBLoader()`, lee `KHR_materials_emissive_strength` (que Three.js r128 ignora por defecto) para iluminar las agujas y anillos emisivos de `Vortex`, `Matrix` e `Inferno`, aplica `LinearEncoding` + anisotropía en `map` y `emissiveMap`, fusiona sub-mallas por material (`15 → 5` draw calls), precarga automáticamente la skin 3D equipada al arrancar/equipar, actualiza `player.updateViewWeaponModel()` y la Tienda al instante, y usa respaldos `.b64.js` inyectados solo bajo demanda si el juego se abre vía `file://` (cero errores CORS y cero peso extra en `http://`).
   - **Tienda (`SKINS`):** la insignia dorada `MODELO 3D EXCLUSIVO` ahora se muestra exactamente cuando el arma seleccionada tiene modelo `.glb` propio (Escopeta), y `SHADER PBR POR ZONAS` para el resto.
+
+- [x] **Skins 3D exclusivas de la Pistola Táctica (4 modelos `.glb` + relojes 3D con agujas animadas y FX vivos `v=20261218_p2`)**:
+  - **4 modelos `.glb` en `modelos/skins/`:** `pistola_vortex.glb`, `pistola_matrix.glb`, `pistola_inferno.glb` y `pistola_gold.glb` (+ respaldos `.b64.js` bajo demanda para `file://`), extraídos de `skinsArmas/skinPistola.glb`, enderezados (yaw/pitch/roll), optimizados a ~26k triángulos y alineados al gatillo y empuñadura de `modelos/pistola.glb` para encaje exacto con `pose_pistol`.
+  - **Repintado PBR por zonas 3D fiel a la lámina de referencia:** corregidos los errores de mezcla de Tripo3D (empuñadura verde en `Vortex` → rayos violeta eléctrico; corredera dorada y empuñadura morada en `Matrix` → acero titanio cepillado + armazón carbono mate + trazos PCB verde neón; mira reflex de `Matrix`/`Inferno` con carcasa oscura y solo cristal interior iluminado; `Gold Legend` oro 24k filigrana + armazón inferior marfil nacarado), horneando atlas dedicados `1536×1536` desde 4K con AO de Cycles, `Metallic/Roughness`, Normal Map y emisivos.
+  - **4 relojes 3D fieles a la referencia empotrados al ras en ambos costados + efectos vivos (`updateSkinFX`):** bisel de estrella en 4 picos en `Vortex`, bisel táctico con anillo verde neón en `Matrix`, biseles ornamentados de 4 asas en `Inferno` y `Gold`, cada uno con **2 mini-engranajes 3D traseros enlazados**, esferas `512×512` dedicadas, agujas pivoteadas en el centro del reloj (giran al tiempo cronal real) y anclas `fx_<tipo>_{boca,reloj_izq,reloj_der}`.
+
+- [x] **Pulido Final Limpio Opción 1 en las 20 skins (Pistola `p4`, Vector `v3`, Escopeta `s8`, Francotirador `f6` y Cañón de Plasma `c3` + vitrina calibrada `game.js?v=20261218_m12`)**:
+  - **Diseño limpio estilizado (cero ruido arrugado y cero blanco quemado):** restauradas las texturas limpias horneadas desde 4K (`Normal Map` nítido `0.50` solo con grabados reales), calibradas las luces de la vitrina en `ensureShopShowcase3D()` y los aros/esferas de relojes para que nunca se quemen a blanco, y refinado `Gold Legend` a oro 24k satinado limpio (`roughness 0.28–0.74`, champán dorado suave sin manchas blancas).
+
+- [x] **Skins 3D exclusivas del Subfusil Vector (`smg`, `v=20261218_v1`), Mejora PBR+FX del Francotirador (`sniper`, `v=20261218_f4`) y Mejora Final PBR+FX de las 4 Escopetas (`shotgun`, `v=20261218_s6`)**:
+  - **Subfusil Vector (`modelos/skins/subfusil_{vortex,matrix,inferno,gold}.glb` + `.b64.js`):** extraídos de `skinsArmas/skinsVector.glb`, enderezados (giro 3/4 de ~35° corregido y alineados a `modelos/subfusil.glb` para `pose_smg`), repintados PBR desde 4K con AO de Cycles + Normal Map + emisivos fieles a la lámina de referencia (`Vortex` cristales obsidiana-violeta + reloj estrella 4 picos, `Matrix` titanio gris + circuitos PCB verde neón + reloj digital, `Inferno` carmesí forjado + grietas de magma + 2 mini-engranajes, `Gold Legend` oro 24k + marfil + nogal + gema cian + 2 mini-engranajes), todos con agujas cronales animadas y anclas `fx_` (`rayo`, `datos`, `fuego`, `brillo`).
+  - **Francotirador Pesado (`modelos/skins/francotirador_{vortex,matrix,inferno,gold}.glb` + `.b64.js`):** mejorados en Blender 5.2 manteniendo intacto el encaje `pose_sniper` y las anclas `fx_`, con texturas PBR + AO + Normal Map, lentes frontales de mira iluminados por skin, zonas fieles a la lámina (incluyendo campana de mira y guardamanos en marfil + nogal en `Gold Legend`, y magma en cargador + 2 mini-engranajes en `Inferno`) y relojes 3D empotrados al ras con agujas cronales animadas.
+  - **Escopeta Pesada (`modelos/skins/escopeta_{vortex,matrix,inferno,gold}.glb` + `.b64.js` — solo las 4 skins principales):** actualizadas a la lámina de referencia con reloj estrella 4 picos en `Vortex`, circuitos PCB y reloj digital en `Matrix`, bisel + 2 mini-engranajes traseros en `Inferno` y `Gold` (más destello cian en culata de `Gold Legend`), agujas cronales animadas (`reloj_aguja_h/m/s_izq/der`) y anclas de partículas vivas `fx_`.
+
+- [x] **Skins 3D exclusivas del Cañón de Plasma (4 modelos `.glb` + bobinas espirales PBR + relojes portal con agujas cronales y FX vivos `v=20261218_c3`)**:
+  - **4 modelos `.glb` en `modelos/skins/`:** `canon_plasma_vortex.glb`, `canon_plasma_matrix.glb`, `canon_plasma_inferno.glb` y `canon_plasma_gold.glb` (+ respaldos `.b64.js` bajo demanda para `file://`), extraídos de `skinsArmas/skinsDeCañonDePlasma.glb`, enderezados (~-39° yaw corregido), decimados a 26k triángulos y alineados a `modelos/canon_plasma.glb` (`X=[-0.50,+0.50]`) para encaje exacto con `pose_plasma`.
+  - **Repintado PBR por zonas 3D fiel a la lámina de referencia:** bobinas helicoidales emisivas con anillos metálicos de contención separados (`Vortex` obsidiana-amatista + plasma violeta eléctrico, `Matrix` titanio gris cepillado + plasma verde esmeralda, `Inferno` armadura carmesí forjada + hierro volcánico + plasma magma naranja-ámbar, `Gold Legend` oro 24k satinado + inserto champán dorado + empuñadura/culata en nogal oscuro + plasma dorado solar), con texturas dedicadas `1536×1536` horneadas desde 4K + AO de Cycles + `Metallic/Roughness` + Normal Map limpio (`Opción 1`).
+  - **Relojes portal 3D al ras + 2 mini-engranajes traseros + efectos vivos (`updateSkinFX`):** esferas portal luminosas en ambos flancos con agujas cronales pivoteadas en su centro (avanzan/frenan con Bullet-Time), 2 mini-engranajes asentados sobre la superficie local curva y 4 anclas de partículas (`fx_<tipo>_{boca,cargador,reloj_izq,reloj_der}`).
+- [x] **Skins 3D exclusivas del Fusil de Asalto (`rifle`, 4 modelos `.glb` + relojes cronales animados + FX vivos `v=20261218_r1`) — ¡6 DE 6 ARMAS / 24 DE 24 SKINS COMPLETAS!**:
+  - **4 modelos `.glb` en `modelos/skins/`:** `fusil_vortex.glb`, `fusil_matrix.glb`, `fusil_inferno.glb` y `fusil_gold.glb` (+ respaldos `.b64.js` bajo demanda para `file://`), extraídos de `skinsArmas/skinsRifleDeAsalto.glb`, enderezados (~22°–31° yaw y pitch del riel corregidos), decimados a 26k triángulos y alineados al riel y eje central de `modelos/fusil.glb` (`X=[-0.50,+0.50]`, `railZ=+0.317`) para encaje limpio con `pose_rifle`.
+  - **Acabado Opción 1 (satinado limpio, sin ruido artificial ni blancos quemados):** `Vortex Void` (cristales obsidiana-violeta facetados + rayos en cargador curvo + reloj estrella de 4 puntas), `Matrix Hacker` (grafito-titanio mate + circuitos PCB verde esmeralda en guardamanos, cargador y boca + reloj digital verde), `Inferno Crimson` (carmesí forjado + cargador de hierro volcánico con grietas de magma + respiraderos y tubería naranja fundido + reloj 4 asas + 2 mini-engranajes dorados) y `Gold Legend` (oro 24k satinado grabado + incrustaciones champán dorado + empuñadura/carrillera en cuero nogal + gema cronal cian + reloj 4 asas + 2 mini-engranajes dorados).
+  - **Conectado en `SKINS_DATA` (`rifle`) y `index.html` (`game.js?v=20261218_m13`), junto con el pulido Opción 1 de las 20 skins previas (Pistola `p4`, Vector `v3`, Escopeta `s8`, Francotirador `f6`, Plasma `c3`).**
 
 ### Pendientes en orden
 - [x] **Sistema de armas definitivo (6 / 6 armas en 3D `.glb` con reloj cronal, brazos 3D, iluminación FPS y apuntado ADS):**
@@ -166,11 +189,12 @@
   - [x] Terminar la tienda para gastar monedas en skins y armas.
   - [x] Proteger el guardado del modo Invitado contra edición de `localStorage`.
   - [x] Revisar que los contadores de monedas (menú, mapa, tienda) siempre estén sincronizados.
-- [ ] **Shop con skins para armas y personajes.** *(En progreso: Escopeta 4/4 skins 3D exclusivas listas; pendientes futuras skins 3D de otras armas y skins de personaje).*
+- [x] **Shop con skins 3D exclusivas para todas las armas (6 / 6 armas = 24 / 24 skins completas):** Pistola 4/4, Vector 4/4, Fusil de Asalto 4/4, Escopeta 4/4, Francotirador 4/4 y Cañón de Plasma 4/4, todas con acabado satinado Opción 1, relojes 3D al ras con agujas cronales animadas y FX vivos. *(Las skins de personaje se movieron al Buzón de Ideas Futuras porque en primera persona sin modo 3.ª persona/multijugador no se ven).*
 - [x] **Zona segura (Safe Zone).**
 - [x] **Compra de balas / munición** *(Terminal de Suministros dentro de la Zona Segura 3D).*
 
 ### Buzón de Ideas Futuras *(no implementar hasta cerrar lo anterior)*
+- [ ] Skins de personaje (cuerpo completo para futuro modo tercera persona / multijugador, o skins de guantes/brazos en primera persona).
 - [ ] Editor de colores por bloques para personalización de armas.
 - [ ] Skins 3D legendarias con modelos `.glb` exclusivos por arma (hoja de variantes de Escopeta `VOID`, `INFERNO`, `GOLD LEGEND`, `HACKER·MATRIX`, etc. — soporte `loadCustomSkinGLB` / `modelUrls` ya dejado listo en `game.js`).
 - [ ] Armas legendarias con transformaciones mágicas / visuales.
@@ -196,3 +220,54 @@
 - Sacadas de `skinsArmas/skins escopeta.glb` (las 2 escopetas sobrantes se descartaron). Misma forma y colores originales; solo textura limpiada/nitidez (2K) + emisivo en los detalles brillantes.
 - Mismo origen, escala (largo X = `escopeta.glb`) y orientación que `modelos/escopeta.glb`; gatillo alineado con el del modelo base para que `pose_shotgun` de las manos encaje.
 - En `SKINS_DATA` cada skin tiene `modelUrls: { shotgun: 'modelos/skins/escopeta_<skin>.glb?v=20261217_s1' }`. `skin_default` (Cyber Clásica) sigue usando `escopeta.glb`.
+
+## Skins 3D del francotirador (Claude, 18-dic-2026)
+- 4 modelos sueltos en `modelos/skins/` (fuera de `armas_glb_bundle.js`, carga bajo demanda con `loadCustomSkinGLB` + respaldo `.b64.js` para `file://`):
+  - `francotirador_gold.glb` → `skin_gold` (Gold Legend)
+  - `francotirador_vortex.glb` → `skin_vortex` (Vortex Void)
+  - `francotirador_matrix.glb` → `skin_matrix` (Matrix Hacker)
+  - `francotirador_inferno.glb` → `skin_inferno` (Inferno Crimson)
+- Sacadas de `skinsArmas/skinsFrancotirador.glb`. Misma forma; colores ajustados a la imagen de referencia de Eliecer (el lado izquierdo venía con colores de otra skin y se corrigió). ~50k triángulos, textura 2K + emisivo.
+- Mismo largo y orientación que `francotirador.glb`, con la empuñadura alineada para `pose_sniper`. Ojo: la mira de estas skins queda un poco más baja que la del francotirador normal.
+- En `SKINS_DATA` cada skin tiene `sniper: 'modelos/skins/francotirador_<skin>.glb?v=20261218_f2'` dentro de `modelUrls`. `skin_default` (Cyber Clásica) sigue con `francotirador.glb`.
+
+## Skins del francotirador: diseño nuevo + efectos vivos (Claude, 18-dic-2026, tarde)
+- Texturas nuevas: Inferno con grietas de magma brillantes, Vortex con rayos violeta, Matrix con pistas de circuito verdes, Gold igual pero más limpia.
+- Relojes 3D nuevos a los dos lados, estilo imagen de referencia: Gold (esfera marfil, números romanos, engranaje), Inferno (esfera roja con números romanos dorados, grietas de lava, engranaje), Vortex (estrella plateada de 8 puntas, espiral de galaxia violeta), Matrix (esfera verde con código binario y circuitos).
+- Nombres en el .glb: `reloj_anillo_*`, `reloj_bisel_*`, `reloj_esfera_*`, `reloj_centro_*`, `reloj_engranaje_*`, `reloj_bisel_estrella_*` y agujas `reloj_aguja_h_der/izq`, `reloj_aguja_m_*`, `reloj_aguja_s_*` (girar eje local Y = girar la aguja).
+- Anclas de efectos (empties): `fx_<tipo>_boca`, `fx_<tipo>_cargador`, `fx_<tipo>_reloj_der/izq` con tipo `fuego` (Inferno), `rayo` (Vortex), `datos` (Matrix), `brillo` (Gold).
+- `game.js` (bloque "EFECTOS VIVOS DE SKINS 3D", después de `instantiateCachedGLBWeapon`):
+  - `loadCustomSkinGLB` ahora guarda `fxAnchors` y NO fusiona las agujas del reloj (`clockHand`).
+  - `instantiateCachedGLBWeapon` llama a `registerSkinFXMesh` y `createSkinFXEmitter` solo para skins con modelo propio y en modo detallado (no en enemigos/suelo ni en móvil).
+  - `updateSkinFX(dt, timeScale)` en el loop (al lado de `updateRoomExitDoor`): agujas con la hora real que avanzan con el tiempo cronal (si el tiempo se frena, el reloj también), parpadeo del brillo (fuego, destellos de rayo, pulso de datos, reflejo dorado) y partículas con sprites aditivos.
+  - Las escopetas skin también reciben el parpadeo de brillo; las partículas solo salen donde el .glb trae anclas `fx_` (por ahora, francotirador).
+
+### Brazos y manos realistas — 19 dic 2026, Claude
+- Modelo: `modelos/manos_chrono.glb` (también dentro de `modelos/armas_glb_bundle.js` como `window.CHRONO_GLB_BASE64.manos`).
+- Los "palos" eran el cilindro liso `mano_manga` (antebrazo) y el antebrazo arrugado del guante. Ahora el antebrazo es una manga táctica: afinado en la muñeca, músculo al centro, banda táctica con hebilla de bronce, placa grafito en el dorso con costura cian y codo redondeado. El borde del guante queda cubierto por un puño y la muñeca se cierra con una tapa del mismo material.
+- Dedos y palma: suavizado ligero (2 pasadas) solo en la mano; los relojes de muñeca y el resto del guante no cambian.
+- Rig intacto: mismos 40 huesos y nombres, y las 6 poses `pose_*` iguales al original (diferencia máxima < 1e-6), así que el agarre por arma sigue igual.
+- `game.js`: el antebrazo del puño desarmado (`forearmGeo` en `getSharedHandMaterials`) ya no es un cilindro sino una revolución con el mismo perfil de manga.
+- Versiones: `index.html` carga `game.js?v=20261218_m7` y `armas_glb_bundle.js?v=20261218_m7`.
+- Pendiente: revisar en juego. Si la manga se ve muy oscura, se aclara el material `mano_manga` del GLB.
+
+### Dedos humanos dentro del guante — 18 dic 2026, Claude (v9)
+- Los dedos ya no son tubos inflados: se reconstruyen a partir de los huesos del rig (3 falanges por dedo, pulgar 2) con un volumen de palma y nudillos marcados.
+- El guante táctico se mantiene (costuras cian, placa de nudillos más pequeña, bronce de la correa) y la manga con el reloj no cambió.
+- Rig intacto: 40 huesos, 6 clips pose_* y 720 canales, diferencia máxima ~5e-7 frente a la versión anterior.
+- Pendiente: prueba en juego (fusil, pistola, escopeta, francotirador) para confirmar que los dedos agarran bien las armas.
+- Versión de carga: index.html y bundle en ?v=20261218_m8.
+
+### Brazos y manos nuevos desde `guante.glb` — 18 dic 2026, Claude (v10)
+- Se usa el brazo del medio de `diseño 3D armas/guante.glb` (la hoja traía 3 brazos en una sola malla de 628 mil vértices): se separó, se bajó a 36 mil caras por mano y se llevó al esqueleto de 40 huesos.
+- Textura: albedo 2048 JPEG (la del modelo) más un mapa emisivo solo con las costuras cian, para que brillen. Sin mapa metálico (el juego ya lo anula).
+- Pesos por distancia a los huesos (carriles por dedo), mezcla muñeca ±0.02. La mano derecha es el espejo de la izquierda, pesada contra los huesos `_R`.
+- Rig intacto: 40 huesos, 6 clips `pose_*`, 720 canales (diferencia máx. 7e-7). Cargado y probado con GLTFLoader de three r128 sin errores.
+- Se quitó el reloj de muñeca viejo (no calzaba con la muñeca nueva). Los huesos `reloj_*` siguen en el rig, sin pesos.
+- Escala del modelo: 0.31 (constante `S` de `scripts/build_glove2.py`); si las manos se ven grandes en juego se baja.
+- Versión de carga: bundle en `?v=20261218_m12`. `game.js` no se tocó.
+- Pendiente: prueba en juego con cada arma.
+
+### Manos más grandes (estilo Fortnite en primera persona) — 18 dic 2026, Claude (v11)
+- Mismo modelo de `guante.glb`, escalado 1.35x desde la palma (constante `K_BIG` en `scripts/build_glove2.py`). Huesos y pesos no cambian, así que las poses y el agarre siguen en el mismo punto.
+- Bundle en `?v=20261218_m13`. Si queda muy grande o muy pequeño se ajusta `K_BIG`.

@@ -1008,7 +1008,7 @@
 
   const scene = new THREE.Scene();
   // Inicializar niebla desde el arranque para que el pre-calentamiento GPU compile todos los shaders con USE_FOG activo
-  scene.fog = new THREE.FogExp2(0xd2e3f4, 0.0085);
+  scene.fog = new THREE.FogExp2(0xd2e3f4, 0.0045);
   const camera = new THREE.PerspectiveCamera(75, 1000 / 650, 0.1, 500);
 
   let isMobileDevice = /Android|iPhone|iPad|iPod|Windows Phone/i.test(navigator.userAgent) || ('ontouchstart' in window);
@@ -1036,8 +1036,9 @@
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   if (!forceMobileMode) {
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
+    // Renderer en espacio Linear: usar NoToneMapping evita desplazamiento de tono/saturación de ACES sobre colores originales
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.toneMappingExposure = 1.0;
   }
 
   // ========================================================
@@ -1076,10 +1077,10 @@
   envCanvas.height = 512;
   const envCtx = envCanvas.getContext('2d');
   const envGrad = envCtx.createLinearGradient(0, 0, 0, 512);
-  envGrad.addColorStop(0, '#cdd6e0');    // Cielo difuso (no tan quemado para no lavar los negros)
-  envGrad.addColorStop(0.3, '#7da2c8');  // Azul atmosférico
-  envGrad.addColorStop(0.5, '#445566');  // Horizonte gris metálico
-  envGrad.addColorStop(1, '#050508');    // Suelo oscuro (sombras fuertes)
+  envGrad.addColorStop(0, '#e8e8e8');    // Estudio neutro superior (sin tinte azul)
+  envGrad.addColorStop(0.3, '#b8b8b8');  // Medio tono neutro
+  envGrad.addColorStop(0.5, '#6e6e6e');  // Horizonte gris neutro
+  envGrad.addColorStop(1, '#222222');    // Suelo oscuro neutro para contraste metálico
   envCtx.fillStyle = envGrad;
   envCtx.fillRect(0, 0, 512, 512);
   
@@ -1090,15 +1091,15 @@
   envTex.dispose();
   pmremGenerator.dispose();
 
-  // Luces de la escena optimizadas: 1 luz direccional + hemisférica/ambiental (evita 3x costo PBR por píxel)
-  const ambientLight = new THREE.AmbientLight(0xffffff, 0.34);
+  // Luces neutras balanceadas para preservar el color real de armas y personajes
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.42);
   scene.add(ambientLight);
 
-  const hemiLight = new THREE.HemisphereLight(0xf8fafc, 0x334155, 0.45);
+  const hemiLight = new THREE.HemisphereLight(0xffffff, 0x666666, 0.38);
   hemiLight.position.set(0, 20, 0);
   scene.add(hemiLight);
 
-  const dirLight = new THREE.DirectionalLight(0xffffff, 1.35);
+  const dirLight = new THREE.DirectionalLight(0xffffff, 1.05);
   dirLight.position.set(12, 24, 14);
   dirLight.castShadow = !isMobileDevice;
   dirLight.shadow.mapSize.width = isMobileDevice ? 512 : 768;
@@ -1124,7 +1125,7 @@
 
   // ÚNICA luz puntual constante en cámara (estudio FPS + fogonazo al disparar)
   // Mantener NUM_POINT_LIGHTS=1 fijo elimina 100% los tirones por recompilación de shaders WebGL y reduce 6x el costo por píxel
-  const viewmodelKeyLight = new THREE.PointLight(0xfff4e0, 1.38, 2.2);
+  const viewmodelKeyLight = new THREE.PointLight(0xffffff, 0.62, 2.2);
   viewmodelKeyLight.position.set(0.36, 0.28, -0.22);
   cameraPitchObject.add(viewmodelKeyLight);
   const muzzleLight = viewmodelKeyLight;
@@ -1177,8 +1178,15 @@
       neonHex: 0xffd700,
       steelColor: 0xd4af37,
       chromeColor: 0xfff3a0,
-      // Skin 3D exclusiva de la escopeta (carga bajo demanda, fuera del bundle)
-      modelUrls: { shotgun: 'modelos/skins/escopeta_gold.glb?v=20261217_s2' }
+      // Skins 3D exclusivas (carga bajo demanda, fuera del bundle)
+      modelUrls: {
+        pistol: 'modelos/skins/pistola_gold.glb?v=20261218_p4',
+        smg: 'modelos/skins/subfusil_gold.glb?v=20261218_v3',
+        rifle: 'modelos/skins/fusil_gold.glb?v=20261218_r1',
+        shotgun: 'modelos/skins/escopeta_gold.glb?v=20261218_s8',
+        sniper: 'modelos/skins/francotirador_gold.glb?v=20261218_f6',
+        plasma: 'modelos/skins/canon_plasma_gold.glb?v=20261218_c3'
+      }
     },
     skin_vortex: {
       id: 'skin_vortex',
@@ -1192,8 +1200,15 @@
       neonHex: 0xc084fc,
       steelColor: 0x07050d,
       chromeColor: 0x2e1065,
-      // Skin 3D exclusiva de la escopeta (carga bajo demanda, fuera del bundle)
-      modelUrls: { shotgun: 'modelos/skins/escopeta_vortex.glb?v=20261217_s2' }
+      // Skins 3D exclusivas (carga bajo demanda, fuera del bundle)
+      modelUrls: {
+        pistol: 'modelos/skins/pistola_vortex.glb?v=20261218_p4',
+        smg: 'modelos/skins/subfusil_vortex.glb?v=20261218_v3',
+        rifle: 'modelos/skins/fusil_vortex.glb?v=20261218_r1',
+        shotgun: 'modelos/skins/escopeta_vortex.glb?v=20261218_s8',
+        sniper: 'modelos/skins/francotirador_vortex.glb?v=20261218_f6',
+        plasma: 'modelos/skins/canon_plasma_vortex.glb?v=20261218_c3'
+      }
     },
     skin_matrix: {
       id: 'skin_matrix',
@@ -1207,8 +1222,15 @@
       neonHex: 0x22c55e,
       steelColor: 0x0f172a,
       chromeColor: 0x334155,
-      // Skin 3D exclusiva de la escopeta (carga bajo demanda, fuera del bundle)
-      modelUrls: { shotgun: 'modelos/skins/escopeta_matrix.glb?v=20261217_s2' }
+      // Skins 3D exclusivas (carga bajo demanda, fuera del bundle)
+      modelUrls: {
+        pistol: 'modelos/skins/pistola_matrix.glb?v=20261218_p4',
+        smg: 'modelos/skins/subfusil_matrix.glb?v=20261218_v3',
+        rifle: 'modelos/skins/fusil_matrix.glb?v=20261218_r1',
+        shotgun: 'modelos/skins/escopeta_matrix.glb?v=20261218_s8',
+        sniper: 'modelos/skins/francotirador_matrix.glb?v=20261218_f6',
+        plasma: 'modelos/skins/canon_plasma_matrix.glb?v=20261218_c3'
+      }
     },
     skin_inferno: {
       id: 'skin_inferno',
@@ -1222,8 +1244,15 @@
       neonHex: 0xff2b2b,
       steelColor: 0x220c0c,
       chromeColor: 0x7f1d1d,
-      // Skin 3D exclusiva de la escopeta (carga bajo demanda, fuera del bundle)
-      modelUrls: { shotgun: 'modelos/skins/escopeta_inferno.glb?v=20261217_s2' }
+      // Skins 3D exclusivas (carga bajo demanda, fuera del bundle)
+      modelUrls: {
+        pistol: 'modelos/skins/pistola_inferno.glb?v=20261218_p4',
+        smg: 'modelos/skins/subfusil_inferno.glb?v=20261218_v3',
+        rifle: 'modelos/skins/fusil_inferno.glb?v=20261218_r1',
+        shotgun: 'modelos/skins/escopeta_inferno.glb?v=20261218_s8',
+        sniper: 'modelos/skins/francotirador_inferno.glb?v=20261218_f6',
+        plasma: 'modelos/skins/canon_plasma_inferno.glb?v=20261218_c3'
+      }
     }
   };
 
@@ -1829,7 +1858,7 @@
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + skinEmissiveCode);
   }
   function applyFortniteShader(material, opts = {}) {
-    if (forceMobileMode) {
+    if (forceMobileMode || !material || (!material.isMeshStandardMaterial && !material.isMeshPhysicalMaterial)) {
       return material;
     }
     material.userData.fnStylized = true;
@@ -2025,7 +2054,17 @@
 
           const parts = [];
           const preparedMats = new Set();
+          const fxAnchors = [];
           sceneRoot.traverse((child) => {
+            // Claude: anclas de efectos (empties fx_<tipo>_<sitio>) para fuego / rayos / datos / brillo
+            if (!child.isMesh && child.name && /^fx_/i.test(child.name)) {
+              child.updateMatrixWorld(true);
+              const fxM = new THREE.Matrix4().multiplyMatrices(invRoot, child.matrixWorld);
+              const fxPos = new THREE.Vector3().setFromMatrixPosition(fxM);
+              const fxType = (child.name.split('_')[1] || '').toLowerCase();
+              fxAnchors.push({ type: fxType, name: child.name, pos: fxPos });
+              return;
+            }
             if (!child.isMesh || !child.geometry) return;
             child.updateMatrixWorld(true);
             const localMatrix = new THREE.Matrix4().multiplyMatrices(invRoot, child.matrixWorld);
@@ -2050,8 +2089,8 @@
               if (baseMat.name && emissiveStrengthByName.has(baseMat.name)) {
                 baseMat.emissiveIntensity = emissiveStrengthByName.get(baseMat.name);
               }
-              if (baseMat.envMapIntensity !== undefined) baseMat.envMapIntensity = 1.38;
-              applyFortniteShader(baseMat, { edge: 0.36, grad: 0.14, rim: 0.22, skinMode: 0 });
+              if (baseMat.envMapIntensity !== undefined) baseMat.envMapIntensity = 0.68;
+              applyFortniteShader(baseMat, { edge: 0.10, grad: 0.06, rim: 0.08, skinMode: 0 });
               baseMat.needsUpdate = true;
             }
             const mobileMat = new THREE.MeshLambertMaterial({
@@ -2074,7 +2113,10 @@
               partNameLower.includes('reloj_luz')
             );
 
+            // Claude: agujas del reloj animadas (reloj_aguja_h_/m_/s_) -> no se fusionan
+            const handMatch = (child.name || '').toLowerCase().match(/reloj_aguja_([hms])_/);
             parts.push({
+              clockHand: handMatch ? handMatch[1] : null,
               name: child.name || cacheKey,
               geometry: child.geometry,
               baseMat,
@@ -2089,6 +2131,7 @@
           const matBuckets = new Map();
           for (let pi = 0; pi < parts.length; pi++) {
             const part = parts[pi];
+            if (part.clockHand) { mergedParts.push(part); continue; }
             const g = part.geometry;
             const hasNorm = !!(g && g.attributes && g.attributes.normal);
             const hasUv = !!(g && g.attributes && g.attributes.uv);
@@ -2139,7 +2182,7 @@
           });
 
           if (mergedParts.length > 0) {
-            customSkinGLBCache.set(cacheKey, { cfg, uniformScale, parts: mergedParts });
+            customSkinGLBCache.set(cacheKey, { cfg, uniformScale, parts: mergedParts, fxAnchors, skinId });
             if (typeof weaponShopPreviewCache !== 'undefined') weaponShopPreviewCache.clear();
             if (typeof player !== 'undefined' && player && player.viewWeaponGroup && player.weapon && player.weapon.type === weaponType && getWeaponSkin(weaponType) === skinId) {
               player.updateViewWeaponModel();
@@ -2296,10 +2339,10 @@
                 baseMat.map.needsUpdate = true;
               }
               baseMat.normalMap = null;
-              if (baseMat.roughness !== undefined) baseMat.roughness = 0.30;
-              if (baseMat.metalness !== undefined) baseMat.metalness = 0.28;
-              if (baseMat.envMapIntensity !== undefined) baseMat.envMapIntensity = 1.48;
-              applyFortniteShader(baseMat, { edge: 0.44, grad: 0.16, rim: 0.28 });
+              if (baseMat.roughness !== undefined) baseMat.roughness = Math.max(baseMat.roughness, 0.38);
+              if (baseMat.metalness !== undefined) baseMat.metalness = Math.min(baseMat.metalness, 0.35);
+              if (baseMat.envMapIntensity !== undefined) baseMat.envMapIntensity = 0.55;
+              applyFortniteShader(baseMat, { edge: 0.18, grad: 0.08, rim: 0.10 });
               baseMat.needsUpdate = true;
             }
 
@@ -2512,7 +2555,7 @@
                 map: oldM && oldM.map ? oldM.map : null,
                 emissive: new THREE.Color(0xffffff),
                 emissiveMap: oldM && oldM.map ? oldM.map : null,
-                emissiveIntensity: 0.30,
+                emissiveIntensity: 0.08,
                 skinning: true
               });
               o.material = lam;
@@ -4196,10 +4239,182 @@
       mesh.receiveShadow = false;
       mesh.userData.isGLBMesh = true;
       holder.add(mesh);
+      if (usingDedicatedModel) registerSkinFXMesh(mesh, part, skinId);
+    }
+
+    if (usingDedicatedModel && isDetailed && !forceMobileMode && entry.fxAnchors && entry.fxAnchors.length) {
+      for (const anc of entry.fxAnchors) createSkinFXEmitter(holder, anc, skinId);
     }
 
     targetGroup.add(holder);
     return true;
+  }
+
+  // ========================================================
+  // Claude: EFECTOS VIVOS DE SKINS 3D (relojes que giran, fuego, rayos, datos, brillos)
+  // Solo afecta a skins con modelo .glb propio (modelUrls). Se actualiza en el loop con updateSkinFX(dt).
+  // ========================================================
+  const skinFXClockHands = new Set();
+  const skinFXEmitters = new Set();
+  const skinFXMaterials = new Map();
+  const _skinFXQ = new THREE.Quaternion();
+  const _skinFXAxisY = new THREE.Vector3(0, 1, 0);
+  let skinFXClockSeconds = (() => { const d = new Date(); return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds(); })();
+  let skinFXTime = 0;
+  const skinFXTextures = {};
+
+  function skinFXModeFor(skinId) {
+    return skinId === 'skin_inferno' ? 'fuego' : skinId === 'skin_vortex' ? 'rayo' : skinId === 'skin_matrix' ? 'datos' : skinId === 'skin_gold' ? 'brillo' : null;
+  }
+
+  function getSkinFXTexture(kind) {
+    if (skinFXTextures[kind]) return skinFXTextures[kind];
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d');
+    if (kind === 'brillo') {
+      const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(0.25, 'rgba(255,240,200,0.6)'); grd.addColorStop(1, 'rgba(255,220,120,0)');
+      g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
+      g.fillStyle = 'rgba(255,255,255,0.95)';
+      g.beginPath(); g.moveTo(32, 0); g.lineTo(35, 29); g.lineTo(64, 32); g.lineTo(35, 35); g.lineTo(32, 64); g.lineTo(29, 35); g.lineTo(0, 32); g.lineTo(29, 29); g.closePath(); g.fill();
+    } else if (kind === 'datos') {
+      g.fillStyle = 'rgba(255,255,255,1)'; g.fillRect(20, 20, 24, 24);
+    } else {
+      const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(0.35, 'rgba(255,255,255,0.55)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
+    }
+    const t = new THREE.CanvasTexture(c);
+    skinFXTextures[kind] = t;
+    return t;
+  }
+
+  function registerSkinFXMesh(mesh, part, skinId) {
+    if (part.clockHand) {
+      mesh.userData.clockHand = part.clockHand;
+      mesh.userData.clockBaseQuat = mesh.quaternion.clone();
+      skinFXClockHands.add(mesh);
+    }
+    const mode = skinFXModeFor(skinId);
+    const mats = [part.baseMat, part.mobileMat];
+    for (const m of mats) {
+      if (!m || !mode || skinFXMaterials.has(m)) continue;
+      if (!m.emissive || (m.emissive.r + m.emissive.g + m.emissive.b) < 0.01) continue;
+      skinFXMaterials.set(m, { mode, base: (m.emissiveIntensity !== undefined ? m.emissiveIntensity : 1), seed: Math.random() * 100 });
+    }
+  }
+
+  function createSkinFXEmitter(holder, anc, skinId) {
+    const mode = skinFXModeFor(skinId);
+    if (!mode || anc.type !== mode) return;
+    const isClock = anc.name.indexOf('reloj') !== -1;
+    const group = new THREE.Group();
+    group.name = 'skin_fx_' + anc.name;
+    group.position.copy(anc.pos);
+    holder.add(group);
+    const colors = { fuego: [0xffcf40, 0xff5a10], rayo: [0xe9d5ff, 0xa855f7], datos: [0x86efac, 0x22c55e], brillo: [0xffffff, 0xffd166] }[mode];
+    const count = mode === 'fuego' ? (isClock ? 6 : 12) : mode === 'datos' ? 6 : mode === 'rayo' ? 4 : 2;
+    const sprites = [];
+    for (let i = 0; i < count; i++) {
+      const mat = new THREE.SpriteMaterial({ map: getSkinFXTexture(mode), color: colors[0], transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 });
+      const sp = new THREE.Sprite(mat);
+      sp.userData = { life: -Math.random(), maxLife: 1, vel: new THREE.Vector3(), c0: new THREE.Color(colors[0]), c1: new THREE.Color(colors[1]) };
+      sp.scale.setScalar(0.0001);
+      group.add(sp);
+      sprites.push(sp);
+    }
+    skinFXEmitters.add({ group, mode, sprites, isClock });
+  }
+
+  function respawnSkinFXSprite(sp, mode, isClock) {
+    const u = sp.userData;
+    u.life = 0;
+    if (mode === 'fuego') {
+      u.maxLife = 0.35 + Math.random() * 0.35;
+      sp.position.set((Math.random() - 0.5) * 0.05, (Math.random() - 0.5) * 0.03, (Math.random() - 0.5) * 0.05);
+      u.vel.set((Math.random() - 0.5) * 0.08, 0.35 + Math.random() * 0.3, (Math.random() - 0.5) * 0.08);
+      u.size = isClock ? (0.025 + Math.random() * 0.03) : (0.07 + Math.random() * 0.07);
+      if (isClock) { const a = Math.random() * Math.PI * 2; sp.position.set(Math.cos(a) * 0.075, Math.sin(a) * 0.075, 0); u.vel.multiplyScalar(0.6); }
+    } else if (mode === 'rayo') {
+      u.maxLife = 0.08 + Math.random() * 0.12;
+      const r = isClock ? 0.11 : 0.06;
+      const a = Math.random() * Math.PI * 2;
+      sp.position.set(Math.cos(a) * r * Math.random(), Math.sin(a) * r * Math.random(), (Math.random() - 0.5) * 0.04);
+      u.vel.set(0, 0, 0);
+      u.size = 0.03 + Math.random() * 0.05;
+      u.wait = Math.random() * 0.9;
+    } else if (mode === 'datos') {
+      u.maxLife = 0.8 + Math.random() * 0.6;
+      sp.position.set((Math.random() - 0.5) * 0.12, (Math.random() - 0.5) * 0.05, (Math.random() - 0.5) * 0.08);
+      u.vel.set(0, 0.12 + Math.random() * 0.1, 0);
+      u.size = 0.012 + Math.random() * 0.012;
+    } else {
+      u.maxLife = 0.6 + Math.random() * 0.5;
+      const r = isClock ? 0.08 : 0.05;
+      sp.position.set((Math.random() - 0.5) * r * 2, (Math.random() - 0.5) * r * 2, (Math.random() - 0.5) * 0.03);
+      u.vel.set(0, 0, 0);
+      u.size = 0.05 + Math.random() * 0.05;
+      u.wait = Math.random() * 2.5;
+    }
+  }
+
+  function isSkinFXAlive(obj) {
+    let o = obj;
+    while (o.parent) o = o.parent;
+    return !!o.isScene;
+  }
+
+  function updateSkinFX(dt, ts) {
+    const scale = (typeof ts === 'number') ? ts : 1;
+    skinFXTime += dt;
+    // El reloj de las skins sigue el tiempo cronal del juego: si el tiempo se frena, las agujas también
+    skinFXClockSeconds += dt * scale;
+    const t = skinFXClockSeconds;
+    const angS = (t % 60) / 60 * Math.PI * 2;
+    const angM = ((t / 60) % 60) / 60 * Math.PI * 2;
+    const angH = ((t / 3600) % 12) / 12 * Math.PI * 2;
+    for (const mesh of skinFXClockHands) {
+      if (!isSkinFXAlive(mesh)) { skinFXClockHands.delete(mesh); continue; }
+      const k = mesh.userData.clockHand;
+      const ang = k === 's' ? angS : (k === 'm' ? angM : angH);
+      _skinFXQ.setFromAxisAngle(_skinFXAxisY, -ang);
+      mesh.quaternion.copy(mesh.userData.clockBaseQuat).multiply(_skinFXQ);
+    }
+    // Brillo vivo de los materiales emisivos (parpadeo de fuego, destellos de rayo, pulso de datos, reflejo dorado)
+    skinFXMaterials.forEach((info, m) => {
+      const tt = skinFXTime + info.seed;
+      let f = 1;
+      if (info.mode === 'fuego') f = 0.8 + 0.2 * Math.sin(tt * 13.0) * Math.sin(tt * 7.3) + 0.12 * Math.sin(tt * 3.1);
+      else if (info.mode === 'rayo') f = 0.75 + ((Math.sin(tt * 1.7) > 0.93 || Math.sin(tt * 2.9 + 1.0) > 0.96) ? 0.9 : 0.1 * Math.sin(tt * 5.0));
+      else if (info.mode === 'datos') f = 0.8 + 0.25 * Math.sin(tt * 2.6);
+      else if (info.mode === 'brillo') f = 0.9 + 0.15 * Math.sin(tt * 1.3);
+      m.emissiveIntensity = info.base * f;
+    });
+    for (const em of skinFXEmitters) {
+      if (!isSkinFXAlive(em.group)) {
+        if (!em.group.parent) {
+          for (const sp of em.sprites) sp.material.dispose();
+          skinFXEmitters.delete(em);
+        }
+        continue;
+      }
+      for (const sp of em.sprites) {
+        const u = sp.userData;
+        if (u.wait && u.wait > 0) { u.wait -= dt; sp.material.opacity = 0; continue; }
+        u.life += dt;
+        if (u.life < 0) { sp.material.opacity = 0; continue; }
+        if (u.life >= u.maxLife) { respawnSkinFXSprite(sp, em.mode, em.isClock); continue; }
+        const p = u.life / u.maxLife;
+        sp.position.addScaledVector(u.vel, dt);
+        let size = u.size || 0.05, op = 0;
+        if (em.mode === 'fuego') { size *= (1 - p * 0.6); op = Math.sin(p * Math.PI) * 0.9; sp.material.color.copy(u.c0).lerp(u.c1, p); }
+        else if (em.mode === 'rayo') { op = Math.random() > 0.3 ? 1 : 0.2; sp.material.color.copy(u.c0).lerp(u.c1, Math.random()); }
+        else if (em.mode === 'datos') { op = Math.sin(p * Math.PI) * 0.85; sp.material.color.copy(u.c0).lerp(u.c1, p); }
+        else { op = Math.sin(p * Math.PI); size *= (0.4 + Math.sin(p * Math.PI)); sp.material.color.copy(u.c0).lerp(u.c1, p); }
+        sp.material.opacity = op;
+        sp.scale.setScalar(size);
+      }
+    }
   }
 
   // Iniciar precarga de modelos .glb; solo precargar texturas 2D si el modo 2D está activo (ahorra 23 decodificaciones PNG al inicio)
@@ -4638,7 +4853,17 @@
     const thumbGeo = new THREE.CylinderGeometry(0.010, 0.0082, 0.048, 8);
     const cuffGeo = new THREE.CylinderGeometry(0.039, 0.042, 0.038, 14);
     const brassBuckleGeo = new THREE.BoxGeometry(0.024, 0.028, 0.012);
-    const forearmGeo = new THREE.CylinderGeometry(0.036, 0.047, 0.42, 14);
+    // Antebrazo de manga táctica (perfil de revolución): afinado en la muñeca, músculo al centro y codo redondeado
+    const forearmGeo = (() => {
+      const pts = [
+        [0.000, -0.212], [0.030, -0.212], [0.036, -0.200], [0.040, -0.170],
+        [0.044, -0.120], [0.047, -0.060], [0.048, 0.000], [0.047, 0.060],
+        [0.044, 0.120], [0.040, 0.170], [0.034, 0.200], [0.024, 0.214], [0.000, 0.218]
+      ];
+      const geo = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 22);
+      geo.computeVertexNormals();
+      return geo;
+    })();
     const forearmPlateGeo = new THREE.CylinderGeometry(0.024, 0.029, 0.22, 10);
     forearmPlateGeo.scale(1.0, 1.0, 0.42);
     const cyanSeamGeo = new THREE.BoxGeometry(0.0055, 0.19, 0.0055);
@@ -5987,6 +6212,16 @@
         const root = gltf.scene || (gltf.scenes && gltf.scenes[0]);
         if (root) {
           root.updateMatrixWorld(true);
+          // Alinear encoding de texturas de enemigos con el renderer Linear (evita oscurecimiento/distorsión sRGB)
+          root.traverse((o) => {
+            if (!o.isMesh && !o.isSkinnedMesh) return;
+            const mats = Array.isArray(o.material) ? o.material : [o.material];
+            mats.forEach((m) => {
+              if (!m) return;
+              if (m.map) { m.map.encoding = THREE.LinearEncoding; m.map.needsUpdate = true; }
+              if (m.emissiveMap) { m.emissiveMap.encoding = THREE.LinearEncoding; m.emissiveMap.needsUpdate = true; }
+            });
+          });
           const box = new THREE.Box3().setFromObject(root);
           const size = new THREE.Vector3();
           box.getSize(size);
@@ -6244,8 +6479,8 @@
               newMat.userData.baseEmissiveIntensity = 0.28;
             }
           } else {
-            // MeshLambertMaterial con textura original + emisivo suave: ~2.5x más rápido por píxel en GPU con 8-10 soldados
-            const emInt = isNegro ? 0.34 : 0.14;
+            // MeshLambertMaterial con textura original (encoding Linear ya alineado) + relleno emisivo mínimo
+            const emInt = isNegro ? 0.08 : 0.05;
             newMat = new THREE.MeshLambertMaterial({
               map: oldMat.map,
               color: oldMat.color ? oldMat.color.clone() : new THREE.Color(0xffffff),
@@ -9349,7 +9584,7 @@
     else scene.background = new THREE.Color(0xbad7f0);
     if (scene.fog && scene.fog.isFogExp2) {
       scene.fog.color.setHex(0xcbe2f5);
-      scene.fog.density = 0.0075;
+      scene.fog.density = 0.0045;
     }
 
     const texSet = getArenaArchitecturalTextures('cobalt');
@@ -9822,19 +10057,19 @@
     }
     if (scene.fog && scene.fog.isFogExp2) {
       scene.fog.color.setHex(stageData.fogHex || 0xd2e3f4);
-      scene.fog.density = 0.0085;
+      scene.fog.density = 0.0045;
     } else {
-      scene.fog = new THREE.FogExp2(stageData.fogHex || 0xd2e3f4, 0.0085);
+      scene.fog = new THREE.FogExp2(stageData.fogHex || 0xd2e3f4, 0.0045);
     }
     ambientLight.color.setHex(0xffffff);
-    ambientLight.intensity = 0.28;
+    ambientLight.intensity = 0.42;
     if (typeof hemiLight !== 'undefined' && hemiLight) {
-      hemiLight.color.setHex(0xdbeafe);
-      hemiLight.groundColor.setHex(0x6b7788);
-      hemiLight.intensity = 0.50;
+      hemiLight.color.setHex(0xffffff);
+      hemiLight.groundColor.setHex(0x666666);
+      hemiLight.intensity = 0.38;
     }
-    dirLight.color.setHex(0xfff5e4);
-    dirLight.intensity = 1.25;
+    dirLight.color.setHex(0xffffff);
+    dirLight.intensity = 1.05;
     dirLight.position.set(16, 28, 14);
     if (dirLight.shadow && dirLight.shadow.camera) {
       dirLight.shadow.camera.left = -22;
@@ -11496,17 +11731,17 @@
         if (typeof scene !== 'undefined' && scene && scene.environment) {
           shopPvScene.environment = scene.environment;
         }
-        shopPvScene.add(new THREE.AmbientLight(0xffffff, 1.35));
+        shopPvScene.add(new THREE.AmbientLight(0xffffff, 0.94));
 
-        const keyLight = new THREE.DirectionalLight(0xfff1d6, 1.65);
+        const keyLight = new THREE.DirectionalLight(0xfff4e0, 1.24);
         keyLight.position.set(2.8, 3.6, 4.2);
         shopPvScene.add(keyLight);
 
-        shopPvRimLight = new THREE.DirectionalLight(0x00f0ff, 1.35);
+        shopPvRimLight = new THREE.DirectionalLight(0x00f0ff, 0.90);
         shopPvRimLight.position.set(-3.2, 1.8, -2.6);
         shopPvScene.add(shopPvRimLight);
 
-        const bottomFill = new THREE.PointLight(0x00f0ff, 0.85, 6);
+        const bottomFill = new THREE.PointLight(0x00f0ff, 0.46, 6);
         bottomFill.position.set(0, -1.2, 0.8);
         shopPvScene.add(bottomFill);
 
@@ -13020,8 +13255,8 @@
       if (muzzleLightFlashTimer > 0) {
         muzzleLightFlashTimer -= dt;
         if (muzzleLightFlashTimer <= 0) {
-          muzzleLight.color.setHex(0xfff4e0);
-          muzzleLight.intensity = 1.38;
+          muzzleLight.color.setHex(0xffffff);
+          muzzleLight.intensity = 0.62;
           muzzleLight.distance = 2.2;
         }
       }
@@ -13069,6 +13304,7 @@
       // Actualizar Terminal 3D de Zona Segura y puerta blindada de salida
       updateSafeZoneTerminal(dt);
       updateRoomExitDoor(dt);
+      updateSkinFX(dt, timeScale);
 
       // Actualizar Enemigos según timeScale
       for (let i = enemies.length - 1; i >= 0; i--) {
