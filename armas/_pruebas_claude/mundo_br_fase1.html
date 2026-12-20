@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chrono Bullet · Prueba del Mundo BR (Fase 1)</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1220; font-family: system-ui, sans-serif; }
+  canvas#view { display: block; }
+  #hud { position: fixed; left: 14px; top: 12px; color: #e6fbff; text-shadow: 0 1px 3px #000; font-size: 14px; pointer-events: none; }
+  #hud b { color: #38e8ff; letter-spacing: 1px; }
+  #zona { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); color: #fff; font-weight: 800; letter-spacing: 3px; font-size: 20px; text-shadow: 0 2px 8px #000; pointer-events: none; transition: opacity .4s; }
+  #mini { position: fixed; right: 14px; top: 12px; width: 220px; height: 220px; border-radius: 50%; border: 3px solid #38e8ff; box-shadow: 0 0 12px #38e8ff88; background: #0b1220; }
+  #help { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #0b1220dd; color: #e6fbff; padding: 22px 28px; border-radius: 14px; border: 2px solid #38e8ff; text-align: center; line-height: 1.7; cursor: pointer; }
+  #help h1 { margin: 0 0 8px; font-size: 22px; color: #38e8ff; letter-spacing: 2px; }
+  #mira { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #38e8ff; box-shadow: 0 0 6px #38e8ff; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="mira"></div>
+<div id="zona"></div>
+<div id="hud"></div>
+<canvas id="mini" width="220" height="220"></canvas>
+<div id="help">
+  <h1>ISLA CHRONO · FASE 1</h1>
+  Clic para caminar<br>
+  <b>W A S D</b> moverse · <b>Shift</b> correr · <b>Espacio</b> saltar<br>
+  <b>M</b> vista aérea · <b>Esc</b> soltar el mouse
+</div>
+
+<script>
+// Busca los archivos del juego subiendo de carpeta (funciona aunque muevan esta carpeta)
+function cargarScript(nombre, cb) {
+  const rutas = ['../', '../../', '../../../', './'];
+  let i = 0;
+  (function intentar() {
+    if (i >= rutas.length) { document.getElementById('help').innerHTML = '<h1>No encontré ' + nombre + '</h1>'; return; }
+    const sc = document.createElement('script');
+    sc.src = rutas[i++] + nombre;
+    sc.onload = cb;
+    sc.onerror = () => { sc.remove(); intentar(); };
+    document.head.appendChild(sc);
+  })();
+}
+cargarScript('three.min.js', () => cargarScript('map-battle-royale.js', iniciarMundo));
+function iniciarMundo() {
+(function () {
+  const canvas = document.getElementById('view');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 600);
+
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+  const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.7);
+  const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+  scene.add(ambientLight, hemiLight, dirLight);
+
+  const ctx = { scene, envMeshes: [], mapColliders: [], walkableRamps: [], ambientLight, hemiLight, dirLight };
+  const t0 = performance.now();
+  const map = window.ChronoBattleRoyaleMap.build(ctx);
+  const buildMs = Math.round(performance.now() - t0);
+
+  // ---------- Jugador ----------
+  const EYE = 1.7, RADIUS = 0.45;
+  const spawn = map.botSpawns[0];
+  const player = { x: spawn.x, z: spawn.z, feet: map.heightAt(spawn.x, spawn.z), vy: 0, yaw: spawn.rotY, pitch: 0, onGround: true };
+  const keys = {};
+  let aerial = false;
+
+  function rampY(r, x, z) {
+    const c = r.axis === 'z' ? z : x;
+    const t = Math.max(0, Math.min(1, (c - r.startVal) / (r.endVal - r.startVal)));
+    return r.yStart + t * (r.yEnd - r.yStart);
+  }
+  function supportY(x, z, feet) {
+    let y = map.heightAt(x, z);
+    for (const r of ctx.walkableRamps) {
+      if (x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ) {
+        const ry = rampY(r, x, z);
+        if (ry <= feet + 0.62 && ry > y) y = ry;
+      }
+    }
+    const rb = RADIUS * 0.65;
+    for (const b of ctx.mapColliders) {
+      if (x + rb > b.min.x && x - rb < b.max.x && z + rb > b.min.z && z - rb < b.max.z && b.max.y <= feet + 0.52 && b.max.y > y) y = b.max.y;
+    }
+    return y;
+  }
+  function collide(axis) {
+    for (const b of ctx.mapColliders) {
+      if (b.max.y <= player.feet + 0.45 || b.min.y >= player.feet + EYE) continue;
+      if (player.x + RADIUS > b.min.x && player.x - RADIUS < b.max.x && player.z + RADIUS > b.min.z && player.z - RADIUS < b.max.z) {
+        if (axis === 'x') player.x = player.x < (b.min.x + b.max.x) / 2 ? b.min.x - RADIUS : b.max.x + RADIUS;
+        else player.z = player.z < (b.min.z + b.max.z) / 2 ? b.min.z - RADIUS : b.max.z + RADIUS;
+      }
+    }
+  }
+
+  // ---------- Controles ----------
+  const help = document.getElementById('help');
+  help.addEventListener('click', () => canvas.requestPointerLock());
+  canvas.addEventListener('click', () => canvas.requestPointerLock());
+  document.addEventListener('pointerlockchange', () => { help.style.display = document.pointerLockElement ? 'none' : 'block'; });
+  document.addEventListener('mousemove', (e) => {
+    if (document.pointerLockElement !== canvas) return;
+    player.yaw -= e.movementX * 0.0022;
+    player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch - e.movementY * 0.0022));
+  });
+  addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+    if (e.code === 'KeyM') aerial = !aerial;
+    if (e.code === 'Space' && player.onGround) { player.vy = 6.2; player.onGround = false; }
+  });
+  addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+  // ---------- Minimapa ----------
+  const mini = document.getElementById('mini').getContext('2d');
+  const MW = 220, R = map.borderRadius;
+  const base = document.createElement('canvas'); base.width = base.height = MW;
+  (function drawBase() {
+    const b = base.getContext('2d'); const img = b.createImageData(MW, MW);
+    for (let py = 0; py < MW; py++) for (let px = 0; px < MW; px++) {
+      const x = (px / MW * 2 - 1) * R, z = (py / MW * 2 - 1) * R;
+      const h = map.heightAt(x, z); let c;
+      if (Math.hypot(x, z) > R) c = [8, 20, 36];
+      else if (h < map.waterY) c = [31, 120, 160];
+      else if (h < 0.7) c = [214, 196, 140];
+      else { const k = Math.min(1, h / 6); c = [70 + k * 60, 130 + k * 40, 60 + k * 30]; }
+      const i = (py * MW + px) * 4; img.data[i] = c[0]; img.data[i + 1] = c[1]; img.data[i + 2] = c[2]; img.data[i + 3] = 255;
+    }
+    b.putImageData(img, 0, 0);
+    const toPx = (v) => (v / R * 0.5 + 0.5) * MW;
+    for (const m of map.minimapBuildings) { b.fillStyle = m.color; b.fillRect(toPx(m.x - m.w / 2), toPx(m.z - m.d / 2), Math.max(2, m.w / R * MW / 2), Math.max(2, m.d / R * MW / 2)); }
+    b.font = 'bold 9px system-ui'; b.textAlign = 'center';
+    for (const p of map.pois) { b.fillStyle = '#000a'; b.fillText(p.name, toPx(p.x) + 1, toPx(p.z) - 7); b.fillStyle = p.color; b.fillText(p.name, toPx(p.x), toPx(p.z) - 8); }
+  })();
+
+  // ---------- Bucle ----------
+  const hud = document.getElementById('hud'), zona = document.getElementById('zona');
+  let last = performance.now(), fps = 60, lastZone = '', zoneTimer = 0;
+  function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+  addEventListener('resize', resize); resize();
+
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    fps = fps * 0.95 + (1 / Math.max(dt, 1e-3)) * 0.05;
+
+    const speed = keys.ShiftLeft || keys.ShiftRight ? 9 : 5.2;
+    let mx = 0, mz = 0;
+    if (keys.KeyW) mz -= 1; if (keys.KeyS) mz += 1; if (keys.KeyA) mx -= 1; if (keys.KeyD) mx += 1;
+    const len = Math.hypot(mx, mz) || 1;
+    const s = Math.sin(player.yaw), c = Math.cos(player.yaw);
+    const dx = (mx * c + mz * s) / len * speed * dt, dz = (-mx * s + mz * c) / len * speed * dt;
+    const prevFeet = player.feet;
+    player.x += dx; collide('x');
+    player.z += dz; collide('z');
+    // subir lomitas sin saltar, pero no paredes
+    const sup = supportY(player.x, player.z, player.feet);
+    player.vy -= 18 * dt;
+    player.feet += player.vy * dt;
+    if (player.feet <= sup) { player.feet = sup; player.vy = 0; player.onGround = true; }
+    else if (player.onGround && player.feet - sup < 0.5 && player.vy <= 0) { player.feet = sup; player.vy = 0; }
+    else player.onGround = false;
+    const rr = Math.hypot(player.x, player.z);
+    if (rr > R - 1) { player.x *= (R - 1) / rr; player.z *= (R - 1) / rr; }
+
+    if (aerial) {
+      camera.position.set(player.x + 0, player.feet + 95, player.z + 70);
+      camera.lookAt(player.x, player.feet, player.z);
+    } else {
+      camera.position.set(player.x, player.feet + EYE, player.z);
+      camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
+    }
+    map.update(dt);
+    renderer.render(scene, camera);
+
+    // zona actual
+    let zone = 'ZONA SALVAJE', best = 1e9;
+    for (const p of map.pois) { const d = Math.hypot(player.x - p.x, player.z - p.z); if (d < p.radius + 10 && d < best) { best = d; zone = p.name; } }
+    if (zone !== lastZone) { lastZone = zone; zona.textContent = zone; zona.style.opacity = 1; zoneTimer = 2.5; }
+    zoneTimer -= dt; if (zoneTimer < 0) zona.style.opacity = 0;
+
+    hud.innerHTML = `<b>CHRONO BR · FASE 1</b><br>${Math.round(fps)} FPS · cargó en ${buildMs} ms<br>X ${player.x.toFixed(0)} · Z ${player.z.toFixed(0)} · altura ${player.feet.toFixed(1)} m<br>Árboles, rocas y paredes con colisión`;
+
+    // minimapa
+    mini.save(); mini.clearRect(0, 0, MW, MW);
+    mini.beginPath(); mini.arc(MW / 2, MW / 2, MW / 2, 0, Math.PI * 2); mini.clip();
+    mini.drawImage(base, 0, 0);
+    const px = (player.x / R * 0.5 + 0.5) * MW, pz = (player.z / R * 0.5 + 0.5) * MW;
+    mini.translate(px, pz); mini.rotate(-player.yaw);
+    mini.fillStyle = '#38e8ff'; mini.strokeStyle = '#000'; mini.lineWidth = 1.5;
+    mini.beginPath(); mini.moveTo(0, -8); mini.lineTo(5, 5); mini.lineTo(-5, 5); mini.closePath(); mini.fill(); mini.stroke();
+    mini.restore();
+
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  window.__br = { map, player, scene, camera, renderer, setView(x, z, yaw, pitch, aer) { player.x = x; player.z = z; player.feet = map.heightAt(x, z); player.yaw = yaw; player.pitch = pitch || 0; aerial = !!aer; } };
+})();
+}
+</script>
+</body>
+</html>

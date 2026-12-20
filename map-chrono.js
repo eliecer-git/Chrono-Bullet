@@ -1400,8 +1400,8 @@
       }
     }
 
-    spawnLegendaryRewards(scene, chestPos) {
-      // Al abrir el Cofre Legendario, atenúa el haz y suelta 2 botiquines verdes + 1 caja de munición dorada alrededor del centro
+    spawnLegendaryRewards(scene, chestPos, activeWeaponType = 'rifle') {
+      // Al abrir el Cofre Legendario, atenúa el haz y suelta 2 botiquines 3D + 1 caja de munición 3D acorde al arma
       if (this.legendaryBeam) {
         scene.remove(this.legendaryBeam);
         this.legendaryBeam = null;
@@ -1409,12 +1409,17 @@
       const bx = chestPos.x;
       const by = chestPos.y;
       const bz = chestPos.z;
-      this._createPickup(scene, 'medkit', bx - 1.55, by, bz + 0.85);
-      this._createPickup(scene, 'medkit', bx + 1.55, by, bz + 0.85);
-      this._createPickup(scene, 'ammo',   bx,        by, bz + 1.55);
+      this._createPickup(scene, 'medkit', bx - 1.55, by, bz + 0.85, null);
+      this._createPickup(scene, 'medkit', bx + 1.55, by, bz + 0.85, null);
+      this._createPickup(scene, 'ammo',   bx,        by, bz + 1.55, activeWeaponType || 'rifle');
     }
 
-    _createPickup(scene, kind, x, baseY, z) {
+    spawnAmmoDrop(scene, x, baseY, z, weaponType = 'pistol') {
+      if (!scene) return;
+      this._createPickup(scene, 'ammo', x, baseY || 0, z, weaponType || 'pistol');
+    }
+
+    _createPickup(scene, kind, x, baseY, z, weaponType = null) {
       if (!_sharedPickupMats) {
         _sharedPickupMats = {
           medBody: new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.45, roughness: 0.35, metalness: 0.2 }),
@@ -1422,30 +1427,67 @@
           ammoBody: new THREE.MeshStandardMaterial({ color: 0xd4a147, emissive: 0x926212, emissiveIntensity: 0.35, roughness: 0.35, metalness: 0.65 }),
           ammoTrim: new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.5, metalness: 0.5 }),
           ringMed: new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.65, side: THREE.DoubleSide }),
-          ringAmmo: new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
+          ringAmmo: new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.65, side: THREE.DoubleSide }),
+          ringAmmoPistol: new THREE.MeshBasicMaterial({ color: 0x6ee7b7, transparent: true, opacity: 0.65, side: THREE.DoubleSide }),
+          ringAmmoSmg: new THREE.MeshBasicMaterial({ color: 0x38e8ff, transparent: true, opacity: 0.70, side: THREE.DoubleSide }),
+          ringAmmoRifle: new THREE.MeshBasicMaterial({ color: 0x84cc16, transparent: true, opacity: 0.65, side: THREE.DoubleSide }),
+          ringAmmoShotgun: new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.70, side: THREE.DoubleSide }),
+          ringAmmoSniper: new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.72, side: THREE.DoubleSide }),
+          ringAmmoPlasma: new THREE.MeshBasicMaterial({ color: 0x22f0ff, transparent: true, opacity: 0.80, side: THREE.DoubleSide })
         };
       }
       const g = new THREE.Group();
       g.position.set(x, baseY + 0.45, z);
 
       if (kind === 'medkit') {
-        const box = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.42, 0.24), _sharedPickupMats.medBody);
-        const cV = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.26, 0.26), _sharedPickupMats.medCross);
-        const cH = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.10, 0.26), _sharedPickupMats.medCross);
-        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.06, 0.08), _sharedPickupMats.ammoTrim);
-        handle.position.y = 0.24;
-        g.add(box, cV, cH, handle);
+        const customMed = (this._helpers && typeof this._helpers.createMedkitMesh === 'function')
+          ? this._helpers.createMedkitMesh()
+          : null;
+        if (customMed) {
+          g.add(customMed);
+        } else {
+          const box = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.42, 0.24), _sharedPickupMats.medBody);
+          const cV = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.26, 0.26), _sharedPickupMats.medCross);
+          const cH = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.10, 0.26), _sharedPickupMats.medCross);
+          const handle = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.06, 0.08), _sharedPickupMats.ammoTrim);
+          handle.position.y = 0.24;
+          g.add(box, cV, cH, handle);
+        }
       } else {
-        const box = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.34, 0.36), _sharedPickupMats.ammoBody);
-        const lid = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.08, 0.40), _sharedPickupMats.ammoTrim);
-        lid.position.y = 0.17;
-        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.08, 0.38), _sharedPickupMats.medCross);
-        g.add(box, lid, stripe);
+        const customAmmo = (this._helpers && typeof this._helpers.createAmmoBoxMesh === 'function')
+          ? this._helpers.createAmmoBoxMesh(weaponType)
+          : null;
+        if (customAmmo) {
+          g.add(customAmmo);
+        } else {
+          const box = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.34, 0.36), _sharedPickupMats.ammoBody);
+          const lid = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.08, 0.40), _sharedPickupMats.ammoTrim);
+          lid.position.y = 0.17;
+          const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.08, 0.38), _sharedPickupMats.medCross);
+          g.add(box, lid, stripe);
+        }
+      }
+
+      let ringMat = _sharedPickupMats.ringAmmo;
+      if (kind === 'medkit') {
+        ringMat = _sharedPickupMats.ringMed;
+      } else if (weaponType === 'pistol') {
+        ringMat = _sharedPickupMats.ringAmmoPistol;
+      } else if (weaponType === 'smg') {
+        ringMat = _sharedPickupMats.ringAmmoSmg;
+      } else if (weaponType === 'rifle') {
+        ringMat = _sharedPickupMats.ringAmmoRifle;
+      } else if (weaponType === 'shotgun') {
+        ringMat = _sharedPickupMats.ringAmmoShotgun;
+      } else if (weaponType === 'sniper') {
+        ringMat = _sharedPickupMats.ringAmmoSniper;
+      } else if (weaponType === 'plasma') {
+        ringMat = _sharedPickupMats.ringAmmoPlasma;
       }
 
       const ring = new THREE.Mesh(
         new THREE.RingGeometry(0.32, 0.42, 20),
-        kind === 'medkit' ? _sharedPickupMats.ringMed : _sharedPickupMats.ringAmmo
+        ringMat
       );
       ring.rotation.x = -Math.PI / 2;
       ring.position.y = -0.41;
@@ -1454,6 +1496,7 @@
       scene.add(g);
       this.pickups.push({
         kind,
+        weaponType: weaponType || null,
         group: g,
         x,
         baseY,
@@ -1527,7 +1570,7 @@
           if (distH < 1.45 && distY < 1.5) {
             let consumed = false;
             if (pk.kind === 'medkit') {
-              if (player.medkits < (player.maxMedkits || 5)) {
+              if (player.medkits < (player.maxMedkits || 4)) {
                 player.medkits++;
                 if (typeof player.syncMedkitSlot === 'function') player.syncMedkitSlot(false);
                 consumed = true;
@@ -1539,15 +1582,30 @@
                 this._helpers.onPickupMedkit();
               }
             } else if (pk.kind === 'ammo') {
-              const gun = (typeof player.getFirearmForAmmoShop === 'function') ? player.getFirearmForAmmoShop() : player.weapon;
-              if (gun && gun.kind === 'gun') {
-                const maxA = gun.maxAmmo || 15;
-                const maxR = Math.max(gun.maxReserve || 120, maxA * 5);
-                gun.ammo = maxA;
-                gun.reserveAmmo = Math.min(maxR, (gun.reserveAmmo || 0) + maxA * 2);
-                consumed = true;
-                if (this._helpers && this._helpers.onPickupAmmo) {
-                  this._helpers.onPickupAmmo(gun);
+              const targetCaliber = pk.weaponType || ((player.weapon && player.weapon.kind === 'gun') ? player.weapon.type : 'pistol');
+              if (typeof player.addAmmoToPool === 'function') {
+                const boxAmounts = { pistol: 30, smg: 45, rifle: 45, shotgun: 10, sniper: 8, plasma: 6 };
+                const amount = boxAmounts[targetCaliber] || 30;
+                const added = player.addAmmoToPool(targetCaliber, amount);
+                if (added > 0) {
+                  consumed = true;
+                  if (this._helpers && this._helpers.onPickupAmmo) {
+                    this._helpers.onPickupAmmo({ type: targetCaliber, added });
+                  }
+                }
+              } else {
+                const gun = (typeof player.getFirearmForAmmoShop === 'function') ? player.getFirearmForAmmoShop() : player.weapon;
+                if (gun && gun.kind === 'gun') {
+                  const maxA = gun.maxAmmo || 15;
+                  const maxR = Math.max(gun.maxReserve || 120, maxA * 5);
+                  if (gun.ammo < maxA || (gun.reserveAmmo || 0) < maxR) {
+                    gun.ammo = maxA;
+                    gun.reserveAmmo = Math.min(maxR, (gun.reserveAmmo || 0) + maxA * 2);
+                    consumed = true;
+                    if (this._helpers && this._helpers.onPickupAmmo) {
+                      this._helpers.onPickupAmmo(gun);
+                    }
+                  }
                 }
               }
             }

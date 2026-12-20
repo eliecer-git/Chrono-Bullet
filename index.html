@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#06080d">
   <title>CHRONO BULLET | Tactical 3D FPS Time-Dilation Shooter</title>
-  <link rel="stylesheet" href="style.css?v=20261220_3">
+  <link rel="stylesheet" href="style.css?v=20261220_8">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
@@ -116,7 +116,7 @@
         <p id="login-error-msg" class="login-error hidden"></p>
 
         <p class="login-note">
-          Como invitado, tu progreso (monedas, armas y skins) se guarda <strong>solo en este dispositivo</strong>.
+          Como invitado, tu progreso (monedas y skins) se guarda <strong>solo en este dispositivo</strong>.
           Con una cuenta, tu progreso te sigue a cualquier dispositivo.
         </p>
 
@@ -163,15 +163,18 @@
             <div class="rule-body">
               <h2>Armas, Apuntado y Controles en 3D</h2>
               <ul class="control-list">
-                <li><span class="key-badge">WASD</span> Moverte en el espacio 3D (acelera el tiempo al 100%).</li>
+                <li><span class="key-badge">WASD</span> <strong>CAMINAR</strong> en el espacio 3D a velocidad táctica (acelera el tiempo al 100%).</li>
+                <li><span class="key-badge">W + Shift Izq</span> <strong>CORRER (SPRINT)</strong>: Mantén <strong>W + Shift Izquierdo</strong> para desplazarte rápido (se desactiva al apuntar).</li>
                 <li><span class="key-badge">Ratón</span> Mirar y apuntar libremente en 3D (Haz clic en pantalla para activar la cámara).</li>
                 <li><span class="key-badge">Clic Der / Izq</span> <strong>APUNTAR CON MIRA 3D & BULLET-TIME</strong>: Alinea la mira 3D del arma y ralentiza el tiempo al máximo durante un máximo de <strong>2 segundos</strong> (se recarga automáticamente al soltarlo).</li>
-                <li><span class="key-badge">Clic Izq</span> <strong>DISPARAR</strong> el arma equipada (o golpear si estás desarmado).</li>
-                <li><span class="key-badge">Q</span> <strong>USAR BOTIQUÍN (MOCHILA)</strong>. Curación de +2 vidas.</li>
-                <li><span class="key-badge">Espacio</span> <strong>LANZAR ARMA</strong> como proyectil cinético 3D letal.</li>
-                <li><span class="key-badge">Mantén E</span> Abrir cofres cibernéticos con armas pesadas.</li>
-                <li><span class="key-badge">R</span> Reinicio rápido del mapa.</li>
-                <li class="mobile-tip"><span class="key-badge">📱 EN CELULAR</span> Joystick para caminar. mitad derecha para mirar. Botones: [🎯 APUNTAR], [🔥 DISPARAR], [✚ BOTIQUÍN], [👊 GOLPEAR], [🚀 LANZAR].</li>
+                <li><span class="key-badge">Clic Izq</span> <strong>DISPARAR / CURAR</strong>: Dispara tu arma equipada (o úsalo en la casilla de <strong>Botiquín</strong> para curarte +40 de vida; máx. 4 botiquines).</li>
+                <li><span class="key-badge">E</span> <strong>RECOGER ARMA</strong> (y <strong>Mantén E</strong> para abrir cofres cibernéticos).</li>
+                <li><span class="key-badge">R</span> <strong>RECARGAR ARMA</strong> equipada.</li>
+                <li><span class="key-badge">Q</span> <strong>SOLTAR ARMA</strong> equipada al suelo.</li>
+                <li><span class="key-badge">1–5 / Rueda</span> <strong>CAMBIAR CASILLA</strong> (armas, cuchillo y botiquín).</li>
+                <li><span class="key-badge">TAB / I</span> <strong>INVENTARIO</strong> (acomoda el orden de tus armas, revisa tu munición y equipa el cuchillo).</li>
+                <li><span class="key-badge">Espacio</span> <strong>SALTAR</strong>.</li>
+                <li class="mobile-tip"><span class="key-badge">📱 EN CELULAR</span> Joystick para caminar, mitad derecha para mirar. Acércate a un arma para tocar <strong>RECOGER ARMA</strong>, abre el <strong>Inventario</strong> arriba a la derecha, y selecciona el <strong>Botiquín</strong> para cambiar Disparar por <strong>CURAR</strong>.</li>
               </ul>
             </div>
           </article>
@@ -185,139 +188,250 @@
       </div>
     </section>
 
-    <!-- PANTALLA 2: PANTALLA DE INICIO (Menú Principal cinematográfico: fondo animado + botones + ajustes de audio) -->
-    <section id="screen-main-menu" class="screen">
+    <!-- PANTALLA 2: LOBBY PRINCIPAL CHRONO-BULLET (ESTILO BATTLE ROYALE CON SOLDADO 3D CENTRAL) -->
+    <section id="screen-main-menu" class="screen lobby-v2">
 
-      <!-- FONDO CINEMÁTICO ANIMADO (imagen + capas de luz, niebla, vapor y partículas) -->
-      <div class="menu-bg">
-        <div class="menu-bg-stage" id="menu-bg-stage">
-          <div class="menu-bg-cam">
-            <img class="menu-bg-img" src="imagenes/fondo_inicio_sin_arma.jpg" alt="" draggable="false">
-            <div class="fx fx-sky-sweep"></div>
-            <div class="fx fx-portal-glow"></div>
-            <div class="fx fx-portal-swirl"></div>
-            <div class="fx fx-portal-ring"></div>
-            <div class="fx fx-halo-left"></div>
-            <div class="fx fx-halo-right"></div>
-            <div class="fx fx-sign-glow"></div>
-            <div class="fx fx-shop-lights"></div>
-            <div class="fx fx-laptop-glow"></div>
-            <div class="fx fx-floor-shimmer"></div>
-            <div class="fx fx-fog fx-fog-1"></div>
-            <div class="fx fx-fog fx-fog-2"></div>
-            <div class="fx fx-fog fx-fog-3"></div>
-            <div class="fx fx-fog fx-fog-4"></div>
-            <div class="fx fx-steam fx-steam-1"></div>
-            <div class="fx fx-steam fx-steam-2"></div>
-            <div class="fx fx-steam fx-steam-3"></div>
+      <!-- FONDO DEL HANGAR CRONAL + PARTÍCULAS + SOLDADO 3D EN VIVO -->
+      <div class="lobby-bg-layer">
+        <img class="lobby-bg-img" src="imagenes/lobby/lobby_bg.jpg?v=20261220_1" alt="" draggable="false">
+        <div class="lobby-bg-vignette"></div>
+        <canvas id="menu-particles" class="menu-particles"></canvas>
+      </div>
 
-            <!-- CARTEL DE TIENDA DE LA ESCENA (abre la misma tienda que el botón TIENDA & ARSENAL) -->
-            <div class="menu-sign-layer" id="menu-sign-layer">
-              <button id="menu-shop-sign" class="menu-sign-hit" type="button" aria-label="Abrir la tienda"></button>
-              <div class="menu-sign-quad" id="menu-sign-quad" aria-hidden="true">
-                <svg class="sign-cart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.6"/><circle cx="18" cy="20" r="1.6"/><path d="M2 3h3l2.7 12.4a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6"/></svg>
-                <span class="sign-txt">TIENDA</span>
+      <!-- ESCENARIO 3D DEL SOLDADO EN EL CENTRO (ROTACIÓN CON ARRASTRE + ANIMACIÓN IDLE) -->
+      <div class="lobby-hero-stage" id="lobby-hero-stage" title="Arrastra para girar al operador 3D">
+        <div class="lobby-hero-floor-glow" aria-hidden="true"></div>
+        <canvas id="lobby-hero-canvas" class="lobby-hero-canvas"></canvas>
+      </div>
+
+      <!-- BARRA SUPERIOR DE NAVEGACIÓN + PERFIL + MONEDAS -->
+      <header class="lobby-topbar">
+        <div class="lobby-top-left-spacer"></div>
+
+        <nav class="lobby-nav-tabs" aria-label="Navegación principal">
+          <button type="button" class="lobby-nav-tab active" data-lobby-tab="lobby">LOBBY</button>
+          <button type="button" class="lobby-nav-tab" data-lobby-tab="armas">ARMAS</button>
+          <button type="button" id="btn-open-shop" class="lobby-nav-tab" data-lobby-tab="tienda">TIENDA</button>
+          <button type="button" class="lobby-nav-tab" data-lobby-tab="skins">SKINS</button>
+          <button type="button" class="lobby-nav-tab" data-lobby-tab="pases">PASES</button>
+          <button type="button" id="btn-menu-settings" class="lobby-nav-tab" data-lobby-tab="ajustes" aria-expanded="false" aria-controls="menu-settings-panel">AJUSTES</button>
+        </nav>
+
+        <div class="lobby-top-right">
+          <div class="lobby-profile-card" id="menu-session-chip" title="Perfil del operador">
+            <div class="lobby-avatar" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c1.2-4 4.2-6 7.5-6s6.3 2 7.5 6"/></svg>
+            </div>
+            <div class="lobby-profile-meta">
+              <div class="lobby-profile-name" id="menu-session-label">INVITADO</div>
+              <div class="lobby-profile-lvl-row">
+                <span class="lobby-lvl-txt">LVL 45</span>
+                <span class="lobby-xp-track"><span class="lobby-xp-fill"></span></span>
               </div>
             </div>
           </div>
-          <!-- CAPA INDEPENDIENTE DEL ARMA EN PRIMERA PERSONA (respiración + paralaje con el ratón) -->
-          <div class="menu-weapon-wrap" id="menu-weapon-wrap" aria-hidden="true">
-            <img class="menu-weapon-img" src="imagenes/arma_inicio.png" alt="" draggable="false">
-          </div>
-        </div>
-        <canvas id="menu-particles" class="menu-particles"></canvas>
-        <div class="menu-bg-shade"></div>
-      </div>
 
-      <!-- BARRA SUPERIOR: PERFIL + MONEDAS, AJUSTES Y CERRAR SESIÓN -->
-      <header class="menu-topbar">
-        <div class="menu-user-cluster">
-          <div class="session-chip" id="menu-session-chip" title="Sesión actual">
-            <span class="session-icon">👤</span>
-            <span class="session-label" id="menu-session-label">INVITADO</span>
+          <div class="lobby-currencies">
+            <div class="lobby-curr-row" title="Monedas ganadas en combate">
+              <span class="lobby-curr-ico coin">🪙</span>
+              <span class="lobby-curr-val" id="menu-coin-count">0</span>
+            </div>
+            <div class="lobby-curr-row" title="Crono-Gemas">
+              <span class="lobby-curr-ico gem">💎</span>
+              <span class="lobby-curr-val lobby-gem-val" id="menu-gem-count">350</span>
+            </div>
           </div>
-          <div class="coin-badge-display" title="Monedas ganadas en combate">
-            <span class="coin-icon">🪙</span>
-            <span class="coin-count-text" id="menu-coin-count">0</span>
-          </div>
+
+          <button id="btn-fullscreen-menu" class="lobby-mini-icon-btn" type="button" title="Pantalla completa" aria-label="Pantalla completa">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+          </button>
+          <button id="btn-menu-logout-open" class="lobby-mini-icon-btn lobby-logout-ico" type="button" title="Cerrar sesión" aria-label="Cerrar sesión" aria-haspopup="dialog" aria-controls="menu-logout-modal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          </button>
         </div>
-        <button id="btn-menu-settings" class="menu-icon-btn" type="button" title="Ajustes" aria-label="Ajustes" aria-expanded="false" aria-controls="menu-settings-panel">
-          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        </button>
-        <button id="btn-menu-logout-open" class="menu-logout-btn" type="button" title="Cerrar sesión" aria-label="Cerrar sesión" aria-haspopup="dialog" aria-controls="menu-logout-modal">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-          <span class="menu-logout-txt">CERRAR SESIÓN</span>
-        </button>
       </header>
 
-      <!-- LOGO -->
-      <div class="menu-logo">
-        <div class="menu-logo-emblem" aria-hidden="true">
-          <svg viewBox="0 0 120 120">
-            <circle class="em-ring" cx="60" cy="60" r="54"/>
-            <circle class="em-ring-in" cx="60" cy="60" r="45"/>
-            <g class="em-ticks">
-              <line x1="60" y1="8" x2="60" y2="16" transform="rotate(0 60 60)"/>
-              <line x1="60" y1="8" x2="60" y2="16" transform="rotate(30 60 60)"/>
-              <line x1="60" y1="8" x2="60" y2="16" transform="rotate(60 60 60)"/>
-              <line x1="60" y1="8" x2="60" y2="16" transform="rotate(90 60 60)"/>
-              <line x1="60" y1="8" x2="60" y2="16" transform="rotate(120 60 60)"/>
-              <line x1="60" y1="8" x2="60" y2="16" transform="rotate(150 60 60)"/>
-              <line x1="60" y1="8" x2="60" y2="16" transform="rotate(180 60 60)"/>
-              <line x1="60" y1="8" x2="60" y2="16" transform="rotate(210 60 60)"/>
-              <line x1="60" y1="8" x2="60" y2="16" transform="rotate(240 60 60)"/>
-              <line x1="60" y1="8" x2="60" y2="16" transform="rotate(270 60 60)"/>
-              <line x1="60" y1="8" x2="60" y2="16" transform="rotate(300 60 60)"/>
-              <line x1="60" y1="8" x2="60" y2="16" transform="rotate(330 60 60)"/>
-            </g>
-            <g class="em-hands">
-              <line x1="60" y1="60" x2="60" y2="30"/>
-              <line x1="60" y1="60" x2="82" y2="66"/>
-            </g>
-            <circle class="em-core" cx="60" cy="60" r="3.5"/>
-          </svg>
+      <!-- CUERPO CENTRAL DEL LOBBY: IZQUIERDA (LOGO + MODOS) · CENTRO (SOLDADO 3D) · DERECHA (GRUPO + AMIGOS) -->
+      <div class="lobby-main-grid">
+
+        <!-- COLUMNA IZQUIERDA: LOGO CHRONO-BULLET + SELECTOR DE MODOS -->
+        <aside class="lobby-left-col" aria-label="Selector de modos de juego">
+          <div class="lobby-brand">
+            <div class="lobby-brand-emblem" aria-hidden="true">
+              <svg viewBox="0 0 120 120">
+                <circle class="lb-ring-outer" cx="60" cy="60" r="50"/>
+                <circle class="lb-ring-inner" cx="60" cy="60" r="38"/>
+                <g class="lb-ticks">
+                  <line x1="60" y1="6" x2="60" y2="18"/>
+                  <line x1="60" y1="102" x2="60" y2="114"/>
+                  <line x1="6" y1="60" x2="18" y2="60"/>
+                  <line x1="102" y1="60" x2="114" y2="60"/>
+                  <line x1="22" y1="22" x2="30" y2="30"/>
+                  <line x1="90" y1="90" x2="98" y2="98"/>
+                  <line x1="98" y1="22" x2="90" y2="30"/>
+                  <line x1="30" y1="90" x2="22" y2="98"/>
+                </g>
+                <g class="lb-hands">
+                  <line x1="60" y1="60" x2="60" y2="30"/>
+                  <line x1="60" y1="60" x2="82" y2="66"/>
+                </g>
+                <circle class="lb-core" cx="60" cy="60" r="4"/>
+              </svg>
+            </div>
+            <h1 class="lobby-brand-title" aria-label="Chrono-Bullet">
+              <span>CHRONO</span><span class="lb-dash">-</span><span>BULLET</span>
+            </h1>
+          </div>
+
+          <div class="lobby-mode-list" id="lobby-mode-list">
+            <!-- MODO 1: BATTLE ROYALE -->
+            <button type="button" class="lobby-mode-card selected" data-mode="battle_royale" data-mode-title="BATTLE ROYALE" data-mode-sub="(SOLO / BOTS IA)">
+              <img class="mode-card-bg" src="imagenes/lobby/mode_br.jpg?v=20261220_1" alt="" draggable="false">
+              <div class="mode-card-scrim"></div>
+              <span class="mode-card-pill-top">🌐 REAL PLAYERS &amp; AI BOTS</span>
+              <div class="mode-card-bottom">
+                <div class="mode-card-info">
+                  <div class="mode-card-name">BATTLE ROYALE</div>
+                  <div class="mode-card-sub">SUPERVIVENCIA MULTIJUGADOR · 100 JUGADORES</div>
+                </div>
+                <span class="mode-card-state">SELECCIONADO</span>
+              </div>
+            </button>
+
+            <!-- MODO 2: SALAS -->
+            <button type="button" class="lobby-mode-card" data-mode="salas" data-mode-title="SALAS" data-mode-sub="(DESAFÍOS PvE)">
+              <img class="mode-card-bg" src="imagenes/lobby/mode_salas.jpg?v=20261220_1" alt="" draggable="false">
+              <div class="mode-card-scrim"></div>
+              <div class="mode-card-bottom">
+                <div class="mode-card-info">
+                  <div class="mode-card-name">SALAS</div>
+                  <div class="mode-card-sub">DESAFÍOS PvE · ENEMIGOS Y RECOMPENSAS</div>
+                </div>
+                <span class="mode-card-state">SELECCIONAR</span>
+              </div>
+            </button>
+
+            <!-- MODO 3: MAZMORRAS -->
+            <button type="button" class="lobby-mode-card" data-mode="mazmorras" data-mode-title="MAZMORRAS" data-mode-sub="(PRÓXIMAMENTE)">
+              <img class="mode-card-bg" src="imagenes/lobby/mode_mazmorras.jpg?v=20261220_1" alt="" draggable="false">
+              <div class="mode-card-scrim"></div>
+              <div class="mode-card-bottom">
+                <div class="mode-card-info">
+                  <div class="mode-card-name">MAZMORRAS</div>
+                  <div class="mode-card-sub">FANTASÍA Y JEFES · MAGIA ELEMENTAL</div>
+                </div>
+                <span class="mode-card-state">SELECCIONAR</span>
+              </div>
+            </button>
+          </div>
+        </aside>
+
+        <!-- ESPACIO CENTRAL LIBRE PARA VER AL SOLDADO 3D -->
+        <div class="lobby-center-spacer">
+          <button type="button" id="btn-lobby-swap-soldier" class="lobby-soldier-swap-pill" title="Cambiar operador 3D">
+            <span>↻ CAMBIAR SOLDADO</span>
+          </button>
         </div>
-        <h1 class="menu-logo-title" aria-label="Chrono-Bullet">
-          <span class="logo-chrono">CHRONO</span><span class="logo-dash">-</span><span class="logo-bullet">BULLET</span>
-        </h1>
+
+        <!-- COLUMNA DERECHA: GRUPO (1/4) + AMIGOS ONLINE + INVITACIONES/CHAT -->
+        <aside class="lobby-right-col" aria-label="Grupo y amigos en línea">
+          <div class="lobby-panel">
+            <div class="lobby-panel-head">GRUPO (1/4)</div>
+            <div class="lobby-party-list">
+              <div class="lobby-party-slot is-leader">
+                <span class="party-avatar">👤</span>
+                <span class="party-name" id="lobby-party-leader">INVITADO</span>
+                <span class="party-tag-leader">[LÍDER]</span>
+              </div>
+              <button type="button" class="lobby-party-slot is-invite" data-lobby-soon="Invitar amigos estará disponible en la fase Multijugador.">
+                <span class="party-plus">+</span>
+                <span>[+] INVITAR</span>
+              </button>
+              <button type="button" class="lobby-party-slot is-invite" data-lobby-soon="Invitar amigos estará disponible en la fase Multijugador.">
+                <span class="party-plus">+</span>
+                <span>[+] INVITAR</span>
+              </button>
+              <button type="button" class="lobby-party-slot is-invite" data-lobby-soon="Invitar amigos estará disponible en la fase Multijugador.">
+                <span class="party-plus">+</span>
+                <span>[+] INVITAR</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="lobby-panel lobby-friends-panel">
+            <div class="lobby-panel-head">AMIGOS ONLINE</div>
+            <div class="lobby-friends-list">
+              <div class="lobby-friend-row">
+                <span class="friend-avatar av-1">A</span>
+                <span class="friend-name">ANTIGRAVITY <em class="friend-tag">[EN LOBBY]</em></span>
+                <span class="friend-dot online"></span>
+              </div>
+              <div class="lobby-friend-row">
+                <span class="friend-avatar av-2">P</span>
+                <span class="friend-name">PRO_PLAYER</span>
+                <span class="friend-dot online"></span>
+              </div>
+              <div class="lobby-friend-row">
+                <span class="friend-avatar av-3">C</span>
+                <span class="friend-name">CHRONO_1</span>
+                <span class="friend-dot online"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="lobby-panel lobby-social-actions">
+            <button type="button" class="lobby-social-btn" data-lobby-soon="No tienes invitaciones pendientes ahora mismo.">
+              <span class="ls-ico">👥</span>
+              <span>INVITACIONES (1)</span>
+            </button>
+            <button type="button" class="lobby-social-btn" data-lobby-soon="El chat de grupo se activará con el multijugador híbrido.">
+              <span class="ls-ico">💬</span>
+              <span>CHAT DE GRUPO</span>
+            </button>
+          </div>
+        </aside>
       </div>
 
-      <!-- MENÚ PRINCIPAL (mismas funciones de siempre + selector de dificultad) -->
-      <nav class="menu-actions" aria-label="Menú principal">
-        <div id="menu-difficulty-selector" class="menu-diff-box" role="group" aria-label="Seleccionar dificultad">
-          <div class="menu-diff-pills">
-            <button type="button" class="diff-pill-btn diff-easy" data-diff="easy" aria-pressed="false">FÁCIL</button>
-            <button type="button" class="diff-pill-btn diff-normal active" data-diff="normal" aria-pressed="true">NORMAL</button>
-            <button type="button" class="diff-pill-btn diff-hard" data-diff="hard" aria-pressed="false">DIFÍCIL</button>
-            <button type="button" class="diff-pill-btn diff-extreme" data-diff="extreme" aria-pressed="false">EXTREMO</button>
+      <!-- BARRA INFERIOR: MISIONES/CHAT · ¡JUGAR! CENTRAL · DESAFÍOS/INVENTARIO -->
+      <footer class="lobby-bottombar">
+        <div class="lobby-bottom-left">
+          <button type="button" class="lobby-footer-btn" data-lobby-soon="Misiones diarias llegarán junto con el Pase de Batalla.">
+            <span>📋</span> MISIONES DIARIAS
+          </button>
+          <button type="button" id="btn-view-instructions" class="lobby-footer-btn" title="Ver controles e instrucciones">
+            <span>📖</span> INSTRUCCIONES
+          </button>
+        </div>
+
+        <div class="lobby-play-cluster">
+          <div class="lobby-play-meta left">
+            <span class="lpm-kicker">MODO:</span>
+            <strong class="lpm-val" id="lobby-mode-name">BATTLE ROYALE</strong>
+            <span class="lpm-sub" id="lobby-mode-sub">(SOLO / BOTS IA)</span>
           </div>
-          <div id="menu-difficulty-info" class="menu-diff-info">Botiquines: 2 · Daño enemigo: 100% · Monedas ×1.0</div>
+
+          <button id="btn-start-game" class="lobby-play-btn" type="button">
+            <span class="lobby-play-btn-inner">¡JUGAR!</span>
+          </button>
+
+          <div class="lobby-play-meta right">
+            <span class="lpm-kicker">SERVIDOR:</span>
+            <strong class="lpm-val">LATAM · GRUPO (1/4)</strong>
+          </div>
         </div>
-        <div class="menu-btn-wrap menu-btn-wrap-primary" style="--i:0">
-          <button id="btn-start-game" class="menu-btn menu-btn-primary" type="button">
-            <span class="menu-btn-ico"><svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="currentColor"/></svg></span>
-            <span class="menu-btn-label">JUGAR</span>
+
+        <div class="lobby-bottom-right">
+          <button type="button" class="lobby-footer-btn" data-lobby-soon="Desafíos de temporada próximamente.">
+            <span>🏆</span> DESAFÍOS
+          </button>
+          <button type="button" class="lobby-footer-btn" data-lobby-open-shop="1">
+            <span>🎒</span> INVENTARIO
           </button>
         </div>
-        <div class="menu-btn-wrap" style="--i:1">
-          <button id="btn-open-shop" class="menu-btn" type="button">
-            <span class="menu-btn-ico"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.6"/><circle cx="18" cy="20" r="1.6"/><path d="M2 3h3l2.7 12.4a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6"/></svg></span>
-            <span class="menu-btn-label">TIENDA &amp; ARSENAL</span>
-          </button>
-        </div>
-        <div class="menu-btn-wrap" style="--i:2">
-          <button id="btn-view-instructions" class="menu-btn" type="button">
-            <span class="menu-btn-ico"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5v16"/><path d="M9 8h7M9 12h7"/></svg></span>
-            <span class="menu-btn-label">INSTRUCCIONES</span>
-          </button>
-        </div>
-        <div class="menu-btn-wrap" style="--i:3">
-          <button id="btn-fullscreen-menu" class="menu-btn" type="button">
-            <span class="menu-btn-ico"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></span>
-            <span class="menu-btn-label">PANTALLA COMPLETA</span>
-          </button>
-        </div>
-      </nav>
+      </footer>
+
+      <!-- TOAST SUTIL DEL LOBBY -->
+      <div id="lobby-toast" class="lobby-toast hidden" role="status" aria-live="polite"></div>
 
       <!-- AJUSTES: AUDIO + COLOR DEL JUEGO -->
       <aside id="menu-settings-panel" class="menu-settings" role="dialog" aria-label="Ajustes" aria-hidden="true">
@@ -506,15 +620,26 @@
             </div>
           </div>
 
-          <!-- Tira compacta inferior junto a Vida/Escudo (Mochila + Cámara + Pausa) -->
+          <!-- Tira compacta inferior junto a Vida/Escudo (Botiquines + Inventario + Pausa) -->
           <div class="fps-bottom-strip">
-            <button id="hud-medkit-chip" class="fps-medkit-inline" type="button" title="Usar Botiquín (+40 Vida · Tecla Q)">
-              <span class="fps-medkit-lbl">MOCHILA:</span>
-              <strong id="hud-medkit-count" class="fps-medkit-val">+2</strong>
-              <span class="fps-key-tag desktop-only">[Q]</span>
+            <button id="hud-medkit-chip" class="fps-medkit-inline" type="button" title="Ir a la casilla de Botiquín (máx. 4 · Clic Izq para curarte)">
+              <span class="fps-medkit-lbl">BOTIQUINES:</span>
+              <strong id="hud-medkit-count" class="fps-medkit-val">2/4</strong>
+              <span class="fps-key-tag desktop-only">[5]</span>
+            </button>
+            <span class="strip-sep">·</span>
+            <button id="hud-inventory-btn" class="fps-inv-inline" type="button" title="Abrir Inventario táctico (Tecla TAB o I)">
+              <svg class="fps-inv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="7" height="7" rx="1.5"/>
+                <rect x="14" y="4" width="7" height="7" rx="1.5"/>
+                <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+                <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+              </svg>
+              <span>INVENTARIO</span>
+              <span class="fps-key-tag desktop-only">[TAB]</span>
             </button>
             <span class="strip-sep desktop-only">·</span>
-            <span class="strip-hint desktop-only"><kbd>ESC</kbd> MENÚ DE PAUSA</span>
+            <span class="strip-hint desktop-only"><kbd>ESC</kbd> PAUSA</span>
           </div>
         </div>
 
@@ -556,7 +681,10 @@
         <div id="hud-bottom-right" class="fps-hud-corner">
           <div id="hud-ammo-chip" class="fps-weapon-plate chrono-gold-frame">
             <div class="fps-weapon-top">
-              <div id="hud-weapon-name" class="fps-weapon-name">PISTOLA TÁCTICA 9MM</div>
+              <div class="fps-weapon-title-group">
+                <div id="hud-weapon-name" class="fps-weapon-name">PISTOLA TÁCTICA 9MM</div>
+                <span id="hud-weapon-rarity" class="fps-rarity-badge rarity-common">COMÚN</span>
+              </div>
               <span class="fps-weapon-crest" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
               </span>
@@ -567,12 +695,12 @@
               </div>
               <div class="fps-ammo-mid">
                 <div id="hud-ammo-pips" class="fps-ammo-pips"></div>
-                <button id="btn-hud-reload" class="fps-reload-btn ready-full" type="button" title="Recargar arma (Tecla F)">
+                <button id="btn-hud-reload" class="fps-reload-btn ready-full" type="button" title="Recargar arma (Tecla R)">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
                     <polyline points="21 3 21 9 15 9"/>
                   </svg>
-                  <span class="fps-reload-key desktop-only">[F]</span>
+                  <span class="fps-reload-key desktop-only">[R]</span>
                   <span id="btn-hud-reload-text">RECARGAR</span>
                 </button>
               </div>
@@ -598,7 +726,7 @@
             <div class="sz-modal-status-row" id="sz-status-row">
               <span>🛡 ESCUDO: <strong id="sz-stat-shield">100/100</strong></span>
               <span>❤ VIDA: <strong id="sz-stat-hp">100/100</strong></span>
-              <span>✚ MOCHILA: <strong id="sz-stat-medkits">2/5</strong></span>
+              <span>✚ MOCHILA: <strong id="sz-stat-medkits">2/4</strong></span>
               <span>🔫 <strong id="sz-stat-weapon">PISTOLA</strong> (<span id="sz-stat-ammo">15/60</span>)</span>
             </div>
             <div class="sz-items-grid">
@@ -614,7 +742,7 @@
                 <div class="sz-item-ico sz-ico-medkit">✚</div>
                 <div class="sz-item-info">
                   <div class="sz-item-name">BOTIQUÍN TÁCTICO</div>
-                  <div class="sz-item-desc">Añade +1 botiquín a tu mochila [Q] (+40 Vida al usarlo, máx. 5).</div>
+                  <div class="sz-item-desc">Añade +1 botiquín a tu casilla de Botiquín (+40 Vida al usarlo, máx. 4).</div>
                 </div>
                 <button id="btn-sz-buy-medkit" class="sz-buy-btn" type="button">🪙 120</button>
               </div>
@@ -643,6 +771,97 @@
           </div>
         </div>
 
+        <!-- MODAL DE INVENTARIO TÁCTICO (ARMAS REORDENABLES + MUNICIÓN Y CUCHILLO) -->
+        <div id="inventory-modal" class="inv-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="inv-modal-title">
+          <div class="inv-panel">
+            <div class="inv-top-flare" aria-hidden="true"></div>
+            <header class="inv-header">
+              <div class="inv-header-left">
+                <h2 id="inv-modal-title" class="inv-title">INVENTARIO</h2>
+                <span class="inv-header-sub">ORDEN DE ARMAS · MUNICIÓN Y CUCHILLO</span>
+              </div>
+              <div class="inv-header-right">
+                <span class="inv-shortcut-hint desktop-only"><kbd>TAB</kbd> / <kbd>I</kbd> · <kbd>ESC</kbd></span>
+                <button id="btn-inv-close" class="inv-close-btn" type="button" aria-label="Cerrar inventario" title="Cerrar inventario (ESC / TAB)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18"/>
+                    <line x1="6" y1="6" x2="18" y2="18"/>
+                  </svg>
+                </button>
+              </div>
+            </header>
+
+            <div class="inv-body">
+              <!-- COLUMNA IZQUIERDA: ARMAS (ACOMODAR 1ª, 2ª, 3ª...) -->
+              <section class="inv-weapons-col" aria-label="Armas equipables">
+                <div class="inv-col-head">
+                  <span class="inv-col-label">ARMAS</span>
+                  <span class="inv-col-tip">Arrastra o usa ▲▼ para elegir 1ª, 2ª, 3ª</span>
+                </div>
+                <div id="inv-weapons-list" class="inv-weapons-list"></div>
+              </section>
+
+              <!-- COLUMNA DERECHA: CUCHILLO, BOTIQUÍN Y MUNICIÓN -->
+              <section class="inv-gear-col" aria-label="Cuchillo, botiquín y munición">
+                <div class="inv-top-gear-grid">
+                  <div class="inv-gear-block">
+                    <div class="inv-col-head">
+                      <span class="inv-col-label">CUCHILLO</span>
+                      <span class="inv-col-tip">Melee</span>
+                    </div>
+                    <div id="inv-knife-slot" class="inv-knife-container"></div>
+                  </div>
+
+                  <div class="inv-gear-block">
+                    <div class="inv-col-head">
+                      <span class="inv-col-label">BOTIQUÍN</span>
+                      <span id="inv-medkit-cap-tip" class="inv-col-tip">Máx. 4</span>
+                    </div>
+                    <div id="inv-medkit-slot" class="inv-medkit-container"></div>
+                  </div>
+                </div>
+
+                <div class="inv-gear-block inv-ammo-block">
+                  <div class="inv-col-head">
+                    <span class="inv-col-label">MUNICIÓN</span>
+                    <span id="inv-ammo-total-badge" class="inv-ammo-total-badge">RESERVA</span>
+                  </div>
+                  <div id="inv-ammo-grid" class="inv-ammo-grid"></div>
+                </div>
+              </section>
+            </div>
+
+            <footer class="inv-footer">
+              <div class="inv-detail-box">
+                <div class="inv-detail-top">
+                  <strong id="inv-detail-name" class="inv-detail-name">PISTOLA TÁCTICA 9MM</strong>
+                  <span id="inv-detail-badge" class="inv-detail-badge rarity-common">COMÚN</span>
+                </div>
+                <p id="inv-detail-desc" class="inv-detail-desc">Selecciona un arma para equiparla, reordenarla o ver sus estadísticas.</p>
+                <div id="inv-detail-stats" class="inv-detail-stats"></div>
+              </div>
+              <div class="inv-footer-actions">
+                <button id="btn-inv-discard" class="inv-action-btn inv-btn-discard" type="button">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                    <path d="M10 11v6M14 11v6"/>
+                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                  </svg>
+                  <span>Descartar</span>
+                </button>
+                <button id="btn-inv-equip" class="inv-action-btn inv-btn-equip" type="button">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="15 10 20 15 15 20"/>
+                    <path d="M4 4v7a4 4 0 0 0 4 4h12"/>
+                  </svg>
+                  <span id="btn-inv-equip-text">Equipar</span>
+                </button>
+              </div>
+            </footer>
+          </div>
+        </div>
+
         <!-- AVISO CONTEXTUAL DE COFRE (SOLO VISIBLE AL APUNTAR A UN COFRE DE CERCA) -->
         <div id="chest-interact-prompt" class="chest-prompt hidden">
           <div class="chest-prompt-row">
@@ -654,14 +873,21 @@
           </div>
         </div>
 
+        <!-- AVISO CONTEXTUAL PARA RECOGER ARMA DEL SUELO (TECLA E EN PC / TOCAR EN CELULAR) -->
+        <button id="weapon-pickup-prompt" class="weapon-pickup-prompt hidden" type="button">
+          <span class="pickup-key-badge desktop-only">E</span>
+          <span id="weapon-pickup-rarity" class="pickup-rarity-pill rarity-common">COMÚN</span>
+          <span id="weapon-pickup-text" class="pickup-prompt-text">RECOGER ARMA</span>
+        </button>
+
         <!-- AVISO TÁCTICO DE ARMA SIN MUNICIÓN (EL ARMA PERMANECE EN MANOS CON HUMO AL DISPARAR) -->
         <div id="hud-no-ammo-alert" class="no-ammo-alert hidden" role="status" aria-live="polite">
           <div class="no-ammo-alert-top">
             <span class="no-ammo-dot" aria-hidden="true"></span>
             <span class="no-ammo-title">SIN MUNICIÓN</span>
           </div>
-          <div class="no-ammo-sub desktop-only">Lanza el arma <strong>[G]</strong> o recoge otra</div>
-          <div class="no-ammo-sub mobile-only">Lanza el arma o recoge otra</div>
+          <div class="no-ammo-sub desktop-only">Suelta el arma <strong>[Q]</strong> o recoge otra <strong>[E]</strong></div>
+          <div class="no-ammo-sub mobile-only">Suelta el arma o recoge otra</div>
         </div>
 
         <!-- PANEL DE DEPURACIÓN (STATS DE RENDIMIENTO - F3 o desde Ajustes) -->
@@ -1165,7 +1391,7 @@
                 </button>
               </div>
               <div class="pause-controls-mini desktop-only">
-                <span><strong>WASD</strong> Mover</span> · <span><strong>ESPACIO</strong> Saltar</span> · <span><strong>R</strong> Recargar</span> · <span><strong>E</strong> Cofre / Lanzar</span> · <span><strong>Q</strong> Curar</span>
+                <span><strong>WASD</strong> Caminar</span> · <span><strong>W + SHIFT IZQ</strong> Correr</span> · <span><strong>ESPACIO</strong> Saltar</span> · <span><strong>R</strong> Recargar</span> · <span><strong>E</strong> Recoger / Cofre</span> · <span><strong>Q</strong> Soltar arma</span> · <span><strong>TAB / I</strong> Inventario</span> · <span><strong>1-5</strong> Casillas</span>
               </div>
               <div class="pause-footer">Partida pausada · Presiona ESC para volver</div>
             </div>
@@ -1213,6 +1439,16 @@
             <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
           </button>
 
+          <!-- Botón de Inventario para celular -->
+          <button id="btn-mobile-inventory" class="mobile-inv-btn" type="button" aria-label="Inventario" title="Inventario">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="7" height="7" rx="1.5"/>
+              <rect x="14" y="4" width="7" height="7" rx="1.5"/>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+            </svg>
+          </button>
+
           <!-- Botiquín en esquina superior derecha (acceso rápido) -->
           <button id="btn-touch-medkit" class="mobile-action-btn medkit-btn" type="button" aria-label="Usar Botiquín">
             <img src="imagenes/ui_mobile/btn_medkit.png?v=20261215_9" alt="Botiquín" draggable="false">
@@ -1234,20 +1470,23 @@
             <button id="btn-touch-chest" class="mobile-action-btn chest-btn chest-hidden" type="button" aria-label="Abrir Cofre">
               <img src="imagenes/ui_mobile/btn_chest.png?v=20261215_9" alt="Cofre" draggable="false">
             </button>
+            <button id="btn-touch-pickup" class="mobile-action-btn pickup-btn pickup-hidden" type="button" aria-label="Recoger Arma">
+              <img src="imagenes/ui_mobile/btn_pickup.png?v=20261220_1" alt="Recoger Arma" draggable="false">
+            </button>
             <button id="btn-touch-punch" class="mobile-action-btn punch-btn" type="button" aria-label="Golpear">
               <img src="imagenes/ui_mobile/btn_punch.png?v=20261215_9" alt="Golpear" draggable="false">
             </button>
             <button id="btn-touch-aim" class="mobile-action-btn aim-btn" type="button" aria-label="Apuntar">
               <img src="imagenes/ui_mobile/btn_aim.png?v=20261215_9" alt="Apuntar" draggable="false">
             </button>
-            <button id="btn-touch-throw" class="mobile-action-btn throw-btn" type="button" aria-label="Lanzar Arma">
-              <img src="imagenes/ui_mobile/btn_throw.png?v=20261215_9" alt="Lanzar" draggable="false">
+            <button id="btn-touch-throw" class="mobile-action-btn throw-btn" type="button" aria-label="Soltar Arma">
+              <img src="imagenes/ui_mobile/btn_throw.png?v=20261215_9" alt="Soltar" draggable="false">
             </button>
             <button id="btn-touch-reload" class="mobile-action-btn reload-btn" type="button" aria-label="Recargar">
               <img src="imagenes/ui_mobile/btn_reload.png?v=20261215_9" alt="Recargar" draggable="false">
             </button>
             <button id="btn-touch-shoot" class="mobile-action-btn shoot-btn" type="button" aria-label="Disparar">
-              <img src="imagenes/ui_mobile/btn_shoot.png?v=20261215_9" alt="Disparar" draggable="false">
+              <img id="btn-touch-shoot-img" src="imagenes/ui_mobile/btn_shoot.png?v=20261215_9" alt="Disparar" draggable="false">
             </button>
             <button id="btn-touch-jump" class="mobile-action-btn jump-btn" type="button" aria-label="Saltar">
               <img src="imagenes/ui_mobile/btn_jump.png?v=20261215_9" alt="Saltar" draggable="false">
@@ -1303,7 +1542,7 @@
       </div>
     </section>
 
-    <!-- PANTALLA 5: TIENDA CIBERNÉTICA (VITRINA 3D: ARSENAL, SKINS Y SUMINISTROS) -->
+    <!-- PANTALLA 5: TIENDA CIBERNÉTICA (VITRINA 3D: SKINS POR ARMA) -->
     <section id="screen-shop" class="screen">
       <!-- FONDO DEL TALLER CIBERNÉTICO + DESTELLOS SUTILES -->
       <div class="shop-bg" aria-hidden="true">
@@ -1315,29 +1554,21 @@
 
       <div class="shop-container">
 
-        <!-- BARRA SUPERIOR: TÍTULO ESTILO CHRONO BULLET, PESTAÑAS Y MONEDAS -->
+        <!-- BARRA SUPERIOR: TÍTULO ESTILO CHRONO BULLET, SKINS Y MONEDAS -->
         <header class="shop-top-bar">
           <div class="shop-title-block">
             <div class="shop-title-text">
-              <h1 class="shop-title" id="shop-main-heading">ARSENAL</h1>
-              <div class="shop-subtitle-tag" id="shop-sub-heading">SELECCIÓN CIBERNÉTICA</div>
+              <h1 class="shop-title" id="shop-main-heading">SKINS</h1>
+              <div class="shop-subtitle-tag" id="shop-sub-heading">ACABADOS CIBERNÉTICOS</div>
             </div>
             <span class="shop-title-accent" aria-hidden="true"></span>
           </div>
 
-          <!-- PESTAÑAS DE CATEGORÍA -->
-          <nav class="shop-tabs" aria-label="Categorías de tienda">
-            <button class="shop-tab-btn active" type="button" data-tab="arsenal">
-              <span class="tab-icon">🔫</span>
-              <span>ARSENAL</span>
-            </button>
-            <button class="shop-tab-btn" type="button" data-tab="skins">
+          <!-- PESTAÑA ÚNICA: SKINS POR ARMA -->
+          <nav class="shop-tabs" aria-label="Categoría de tienda">
+            <button class="shop-tab-btn active" type="button" data-tab="skins">
               <span class="tab-icon">🎨</span>
               <span>SKINS</span>
-            </button>
-            <button class="shop-tab-btn" type="button" data-tab="tactical">
-              <span class="tab-icon">🎒</span>
-              <span>SUMINISTROS</span>
             </button>
           </nav>
 
@@ -1354,8 +1585,8 @@
           <div class="shop-stage">
             <div class="shop-spotlight" aria-hidden="true"></div>
 
-            <!-- SELECTOR DE ARMA A PERSONALIZAR (SOLO VISIBLE EN PESTAÑA SKINS) -->
-            <div class="shop-skin-weapon-bar hidden" id="shop-skin-weapon-bar" role="tablist" aria-label="Elegir arma a personalizar">
+            <!-- SELECTOR DE ARMA A PERSONALIZAR -->
+            <div class="shop-skin-weapon-bar" id="shop-skin-weapon-bar" role="tablist" aria-label="Elegir arma a personalizar">
               <button type="button" class="shop-w-pill active" data-wtype="pistol">Pistola</button>
               <button type="button" class="shop-w-pill" data-wtype="shotgun">Escopeta</button>
               <button type="button" class="shop-w-pill" data-wtype="smg">Vector</button>
@@ -1403,11 +1634,11 @@
           <aside class="shop-spec-panel" id="shop-spec-panel">
             <div class="shop-spec-header">
               <span class="shop-spec-kicker">ESPECIFICACIONES</span>
-              <span class="shop-item-badge" id="shop-item-badge">INICIAL</span>
+              <span class="shop-item-badge" id="shop-item-badge">BÁSICA</span>
             </div>
 
-            <h2 class="shop-item-name" id="shop-item-name">Pistola Táctica 9mm</h2>
-            <p class="shop-item-desc" id="shop-item-desc">Arma de mano estándar de alta precisión.</p>
+            <h2 class="shop-item-name" id="shop-item-name">Cyber Clásica</h2>
+            <p class="shop-item-desc" id="shop-item-desc">Acabado estándar reactivo al color del sistema cibernético seleccionado.</p>
             <div class="shop-item-meta" id="shop-item-meta"></div>
 
             <!-- BARRAS DE ESTADÍSTICAS -->
@@ -1476,6 +1707,8 @@
   <script src="armas/canon_plasma.js?v=20261108_3"></script>
   <script src="modelos/armas_glb_bundle.js?v=20261218_m13"></script>
   <script src="modelos/cuchillo.b64.js?v=20261220_1"></script>
+  <script src="modelos/botiquin.b64.js?v=20261220_1"></script>
+  <script src="modelos/cajas_municion.b64.js?v=20261220_2"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -1483,8 +1716,8 @@
   <script src="imagenes/armas_2d/armas_2d_world_bundle.js?v=20261216_4"></script>
   <script src="enemigos/enemigos_glb_bundle.js?v=20261215_16"></script>
   <script src="armas-2d.js?v=20261216_6"></script>
-  <script src="map-chrono.js?v=20261220_2"></script>
-  <script src="game.js?v=20261220_4"></script>
-  <script src="menu-inicio.js?v=20261204_1"></script>
+  <script src="map-chrono.js?v=20261220_7"></script>
+  <script src="game.js?v=20261220_15"></script>
+  <script src="menu-inicio.js?v=20261220_2"></script>
 </body>
 </html>

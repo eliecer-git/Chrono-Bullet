@@ -92,14 +92,30 @@
   }
 
   // ========================================================
-  // 2. DIFICULTADES Y 8 SALAS CONECTADAS + JEFE FINAL + SECTORES INFINITOS
+  // 2. DIFICULTAD PROGRESIVA Y 8 SALAS CONECTADAS + JEFE FINAL + SECTORES INFINITOS
   // ========================================================
-  const DIFFICULTY_PRESETS = {
-    easy:    { id: 'easy',    name: 'FÁCIL',   hp: 100, shield: 100, medkits: 3, enemySpeedMod: 0.85, enemyHpMod: 0.80, enemyDmgMod: 0.72, coinMult: 0.75, finalBonus: 25  },
-    normal:  { id: 'normal',  name: 'NORMAL',  hp: 100, shield: 100, medkits: 2, enemySpeedMod: 1.00, enemyHpMod: 1.00, enemyDmgMod: 1.00, coinMult: 1.00, finalBonus: 45  },
-    hard:    { id: 'hard',    name: 'DIFÍCIL', hp: 100, shield: 75,  medkits: 2, enemySpeedMod: 1.18, enemyHpMod: 1.20, enemyDmgMod: 1.28, coinMult: 1.25, finalBonus: 70  },
-    extreme: { id: 'extreme', name: 'EXTREMO', hp: 100, shield: 50,  medkits: 1, enemySpeedMod: 1.32, enemyHpMod: 1.40, enemyDmgMod: 1.55, coinMult: 1.55, finalBonus: 105 }
+  const PROGRESSIVE_DIFFICULTY_BASE = {
+    hp: 100,
+    shield: 100,
+    medkits: 2,
+    finalBonus: 45
   };
+
+  function getProgressiveDifficultyConfig(roomIndex = 0) {
+    const r = Math.max(0, roomIndex | 0);
+    return {
+      id: 'progressive',
+      name: `SALA ${r + 1}`,
+      hp: PROGRESSIVE_DIFFICULTY_BASE.hp,
+      shield: PROGRESSIVE_DIFFICULTY_BASE.shield,
+      medkits: PROGRESSIVE_DIFFICULTY_BASE.medkits,
+      enemySpeedMod: 1.0, // La velocidad/cadencia ya escala por sala con roomCfg.difficultyMod y por sector
+      enemyHpMod: +(1.0 + r * 0.08).toFixed(2),
+      enemyDmgMod: +(1.0 + r * 0.07).toFixed(2),
+      coinMult: +(1.0 + r * 0.05).toFixed(2),
+      finalBonus: PROGRESSIVE_DIFFICULTY_BASE.finalBonus
+    };
+  }
 
   const CAMPAIGN_ROOMS = [
     {
@@ -329,13 +345,13 @@
   let isCritHitmarker = false;
   let floatingDamageTexts = [];
 
-  function triggerHitmarker(dmgAmount = 1, worldPos = null, isCrit = false, isShield = false) {
+  function triggerHitmarker(dmgAmount = 1, worldPos = null, isCrit = false, isShield = false, hitZone = 'body') {
     hitmarkerTimer = 0.28;
     isCritHitmarker = isCrit;
-    addFloatingDamageText(dmgAmount, worldPos, isCrit, isShield);
+    addFloatingDamageText(dmgAmount, worldPos, isCrit, isShield, hitZone);
   }
 
-  function addFloatingDamageText(dmgAmount, worldPos = null, isCrit = false, isShield = false) {
+  function addFloatingDamageText(dmgAmount, worldPos = null, isCrit = false, isShield = false, hitZone = 'body') {
     if (!crosshairCanvas) return;
     let scrX = crosshairCanvas.width / 2;
     let scrY = crosshairCanvas.height / 2 - 20;
@@ -348,23 +364,34 @@
       }
     }
 
-    scrX += (Math.random() - 0.5) * 28;
-    scrY += (Math.random() - 0.5) * 14;
+    scrX += (Math.random() - 0.5) * 24;
+    scrY += (Math.random() - 0.5) * 12;
 
     let color = '#ffffff';
     let labelText = `-${dmgAmount}`;
     let scale = 1.1;
 
-    if (isCrit) {
+    if (isCrit || hitZone === 'head') {
       color = '#ffd700';
-      labelText = `-${dmgAmount} CRIT!`;
-      scale = 1.6;
+      labelText = `-${dmgAmount} CABEZA!`;
+      scale = 1.48;
+    } else if (hitZone === 'plasma_direct') {
+      color = '#38f2ff';
+      labelText = `-${dmgAmount} PLASMA!`;
+      scale = 1.52;
+    } else if (hitZone === 'plasma_splash') {
+      color = '#7dd3fc';
+      labelText = `-${dmgAmount}`;
+      scale = 1.22;
     } else if (isShield) {
       color = '#38bdf8';
       scale = 1.25;
-    } else if (dmgAmount >= 3) {
-      color = '#ff2052';
-      scale = 1.35;
+    } else if (hitZone === 'legs') {
+      color = '#cbd5e1';
+      scale = 0.96;
+    } else {
+      color = '#ffffff';
+      scale = 1.15;
     }
 
     floatingDamageTexts.push({
@@ -1143,15 +1170,196 @@
   let isPointerLocked = false;
 
   // ========================================================
-  // 4.1 SISTEMA DE ECONOMÍA, MONEDAS, ARSENAL Y SKINS
+  // 4.1 SISTEMA DE RAREZAS DE ARMAS (COMÚN · RARO · ÉPICO · LEGENDARIO), ECONOMÍA Y SKINS
   // ========================================================
+  const WEAPON_RARITIES = {
+    common: {
+      id: 'common',
+      name: 'COMÚN',
+      color: '#9ca3af',
+      hex: 0x9ca3af,
+      damageMult: 1.00,
+      reloadMult: 1.00,
+      fireRateMult: 1.00,
+      magMult: 1.00,
+      beamHeight: 0,
+      beamOpacity: 0
+    },
+    rare: {
+      id: 'rare',
+      name: 'RARO',
+      color: '#3b82f6',
+      hex: 0x3b82f6,
+      damageMult: 1.22,
+      reloadMult: 0.90,
+      fireRateMult: 0.94,
+      magMult: 1.15,
+      beamHeight: 1.35,
+      beamOpacity: 0.16
+    },
+    epic: {
+      id: 'epic',
+      name: 'ÉPICO',
+      color: '#a855f7',
+      hex: 0xa855f7,
+      damageMult: 1.48,
+      reloadMult: 0.80,
+      fireRateMult: 0.88,
+      magMult: 1.30,
+      beamHeight: 1.95,
+      beamOpacity: 0.24
+    },
+    legendary: {
+      id: 'legendary',
+      name: 'LEGENDARIO',
+      color: '#f59e0b',
+      hex: 0xf59e0b,
+      damageMult: 1.80,
+      reloadMult: 0.68,
+      fireRateMult: 0.82,
+      magMult: 1.50,
+      beamHeight: 2.65,
+      beamOpacity: 0.34
+    }
+  };
+
+  const WEAPON_DAMAGE_TABLE = {
+    pistol: {
+      common:    { head: 20,  body: 12,  legs: 8  },
+      rare:      { head: 26,  body: 16,  legs: 11 },
+      epic:      { head: 32,  body: 20,  legs: 14 },
+      legendary: { head: 40,  body: 25,  legs: 18 }
+    },
+    smg: {
+      common:    { head: 14,  body: 9,   legs: 6  },
+      rare:      { head: 18,  body: 12,  legs: 8  },
+      epic:      { head: 22,  body: 15,  legs: 10 },
+      legendary: { head: 28,  body: 19,  legs: 13 }
+    },
+    rifle: {
+      common:    { head: 32,  body: 20,  legs: 14 },
+      rare:      { head: 40,  body: 25,  legs: 18 },
+      epic:      { head: 48,  body: 30,  legs: 21 },
+      legendary: { head: 56,  body: 35,  legs: 25 }
+    },
+    shotgun: {
+      common:    { head: 75,  body: 50,  legs: 35 },
+      rare:      { head: 90,  body: 60,  legs: 42 },
+      epic:      { head: 105, body: 70,  legs: 50 },
+      legendary: { head: 120, body: 80,  legs: 56 }
+    },
+    sniper: {
+      common:    { head: 110, body: 75,  legs: 50 },
+      rare:      { head: 135, body: 90,  legs: 60 },
+      epic:      { head: 160, body: 105, legs: 70 },
+      legendary: { head: 190, body: 125, legs: 85 }
+    },
+    plasma: {
+      common:    { head: 85,  body: 55,  legs: 20 },
+      rare:      { head: 105, body: 70,  legs: 26 },
+      epic:      { head: 130, body: 88,  legs: 34 },
+      legendary: { head: 165, body: 115, legs: 45 }
+    }
+  };
+
+  // Tabla explosiva específica del Cañón de Plasma: impacto directo + daño en área con caída por distancia
+  const PLASMA_EXPLOSION_TABLE = {
+    common:    { direct: 85,  splashMax: 55,  splashMin: 20, radius: 3.6 },
+    rare:      { direct: 105, splashMax: 70,  splashMin: 26, radius: 4.2 },
+    epic:      { direct: 130, splashMax: 88,  splashMin: 34, radius: 4.8 },
+    legendary: { direct: 165, splashMax: 115, splashMin: 45, radius: 5.5 }
+  };
+
+  function getWeaponZoneDamage(weaponType, rarityId = 'common', hitZone = 'body', pelletIdx = -1, pelletCount = 1) {
+    const byWeapon = WEAPON_DAMAGE_TABLE[weaponType] || WEAPON_DAMAGE_TABLE.pistol;
+    const byRarity = byWeapon[rarityId] || byWeapon.common;
+    const totalDmg = (byRarity && byRarity[hitZone] !== undefined) ? byRarity[hitZone] : (byRarity ? byRarity.body : 12);
+    if (pelletCount > 1 && pelletIdx >= 0) {
+      // Repartir el daño exacto entre perdigones sin perder ni 1 HP por redondeo
+      const base = Math.floor(totalDmg / pelletCount);
+      const rem = totalDmg % pelletCount;
+      return base + (pelletIdx < rem ? 1 : 0);
+    }
+    return totalDmg;
+  }
+
+  function getRarityDef(rarityId) {
+    return WEAPON_RARITIES[rarityId] || WEAPON_RARITIES.common;
+  }
+
+  function rollWeaponRarity(source = 'enemy', roomIdx = currentRoomIndex, sector = currentSector) {
+    const progress = Math.min(1, ((Math.max(0, roomIdx || 0) + Math.max(0, (sector || 1) - 1) * 5) / 10));
+    let wCommon, wRare, wEpic, wLeg;
+    if (source === 'legendary_chest') {
+      wCommon = 0;
+      wRare = 0;
+      wEpic = Math.max(18, Math.round(35 - progress * 17));
+      wLeg = Math.round(65 + progress * 17);
+    } else if (source === 'boss') {
+      wCommon = 0;
+      wRare = 0;
+      wEpic = 40;
+      wLeg = 60;
+    } else if (source === 'chest') {
+      wCommon = Math.max(0, Math.round(22 - progress * 22));
+      wRare = Math.round(48 - progress * 18);
+      wEpic = Math.round(22 + progress * 23);
+      wLeg = Math.round(8 + progress * 17);
+    } else {
+      // Drop de enemigos: empieza mayormente Común/Raro y escala hacia Épico/Legendario al progresar
+      wCommon = Math.max(16, Math.round(62 - progress * 44));
+      wRare = Math.round(28 + progress * 6);
+      wEpic = Math.round(8 + progress * 24);
+      wLeg = Math.round(2 + progress * 14);
+    }
+    const total = wCommon + wRare + wEpic + wLeg;
+    let r = Math.random() * total;
+    if (r < wCommon) return 'common';
+    r -= wCommon;
+    if (r < wRare) return 'rare';
+    r -= wRare;
+    if (r < wEpic) return 'epic';
+    return 'legendary';
+  }
+
+  function createWeaponInstance(weaponType, rarityId = 'common', overrides = null) {
+    const wBase = WEAPONS_BASE[weaponType] || WEAPONS_BASE.pistol;
+    const rDef = getRarityDef(rarityId);
+    const scaledMaxAmmo = Math.max(wBase.maxAmmo, Math.round(wBase.maxAmmo * rDef.magMult));
+    const scaledReserve = Math.max(wBase.reserveAmmo, Math.round(wBase.reserveAmmo * rDef.magMult));
+    const scaledMaxReserve = Math.max(wBase.maxReserve, Math.round(wBase.maxReserve * rDef.magMult));
+    const scaledReload = +(wBase.reloadTime * rDef.reloadMult).toFixed(2);
+    const scaledFireRate = +(wBase.fireRate * rDef.fireRateMult).toFixed(3);
+    const inst = {
+      kind: 'gun',
+      type: wBase.type,
+      name: wBase.name,
+      rarity: rDef.id,
+      rarityName: rDef.name,
+      rarityColor: rDef.color,
+      rarityHex: rDef.hex,
+      damageMult: rDef.damageMult,
+      ammo: scaledMaxAmmo,
+      maxAmmo: scaledMaxAmmo,
+      reserveAmmo: scaledReserve,
+      maxReserve: scaledMaxReserve,
+      reloadTime: scaledReload,
+      fireRate: scaledFireRate
+    };
+    if (overrides && typeof overrides === 'object') {
+      if (overrides.ammo !== undefined) inst.ammo = Math.max(0, Math.min(inst.maxAmmo, overrides.ammo));
+      if (overrides.reserveAmmo !== undefined) inst.reserveAmmo = Math.max(0, overrides.reserveAmmo);
+    }
+    return inst;
+  }
+
   const WEAPONS_BASE = {
-    pistol:  { type: 'pistol',  name: 'PISTOLA TÁCTICA 9MM',   ammo: 15, maxAmmo: 15, reserveAmmo: 60,  maxReserve: 120, rarity: 'common',    rarityName: 'COMÚN',       rarityColor: '#9e9e9e', rarityHex: 0x9e9e9e, reloadTime: 1.2, fireRate: 0.22 },
-    shotgun: { type: 'shotgun', name: 'ESCOPETA DE COMBATE',   ammo: 6,  maxAmmo: 6,  reserveAmmo: 24,  maxReserve: 48,  rarity: 'rare',      rarityName: 'RARA',        rarityColor: '#3b82f6', rarityHex: 0x3b82f6, reloadTime: 1.8, fireRate: 0.58 },
-    smg:     { type: 'smg',     name: 'SUBFUSIL VECTOR',       ammo: 30, maxAmmo: 30, reserveAmmo: 120, maxReserve: 240, rarity: 'uncommon',  rarityName: 'POCO COMÚN',  rarityColor: '#22c55e', rarityHex: 0x22c55e, reloadTime: 1.4, fireRate: 0.095 },
-    rifle:   { type: 'rifle',   name: 'FUSIL DE ASALTO M4',    ammo: 30, maxAmmo: 30, reserveAmmo: 120, maxReserve: 240, rarity: 'epic',      rarityName: 'ÉPICA',       rarityColor: '#a855f7', rarityHex: 0xa855f7, reloadTime: 1.6, fireRate: 0.135 },
-    sniper:  { type: 'sniper',  name: 'FRANCOTIRADOR PESADO',  ammo: 5,  maxAmmo: 5,  reserveAmmo: 15,  maxReserve: 30,  rarity: 'legendary', rarityName: 'LEGENDARIA',  rarityColor: '#eab308', rarityHex: 0xeab308, reloadTime: 2.2, fireRate: 0.85 },
-    plasma:  { type: 'plasma',  name: 'CAÑÓN DE PLASMA HEAVY', ammo: 5,  maxAmmo: 5,  reserveAmmo: 15,  maxReserve: 30,  rarity: 'legendary', rarityName: 'LEGENDARIA',  rarityColor: '#ff0a85', rarityHex: 0xff0a85, reloadTime: 2.2, fireRate: 0.62 }
+    pistol:  { type: 'pistol',  name: 'PISTOLA TÁCTICA 9MM',   ammo: 15, maxAmmo: 15, reserveAmmo: 60,  maxReserve: 120, rarity: 'common', rarityName: 'COMÚN', rarityColor: '#9ca3af', rarityHex: 0x9ca3af, reloadTime: 1.2, fireRate: 0.22 },
+    shotgun: { type: 'shotgun', name: 'ESCOPETA DE COMBATE',   ammo: 6,  maxAmmo: 6,  reserveAmmo: 24,  maxReserve: 48,  rarity: 'common', rarityName: 'COMÚN', rarityColor: '#9ca3af', rarityHex: 0x9ca3af, reloadTime: 1.8, fireRate: 0.58 },
+    smg:     { type: 'smg',     name: 'SUBFUSIL VECTOR',       ammo: 30, maxAmmo: 30, reserveAmmo: 120, maxReserve: 240, rarity: 'common', rarityName: 'COMÚN', rarityColor: '#9ca3af', rarityHex: 0x9ca3af, reloadTime: 1.4, fireRate: 0.095 },
+    rifle:   { type: 'rifle',   name: 'FUSIL DE ASALTO M4',    ammo: 30, maxAmmo: 30, reserveAmmo: 120, maxReserve: 240, rarity: 'common', rarityName: 'COMÚN', rarityColor: '#9ca3af', rarityHex: 0x9ca3af, reloadTime: 1.6, fireRate: 0.135 },
+    sniper:  { type: 'sniper',  name: 'FRANCOTIRADOR PESADO',  ammo: 5,  maxAmmo: 5,  reserveAmmo: 15,  maxReserve: 30,  rarity: 'common', rarityName: 'COMÚN', rarityColor: '#9ca3af', rarityHex: 0x9ca3af, reloadTime: 2.2, fireRate: 0.85 },
+    plasma:  { type: 'plasma',  name: 'CAÑÓN DE PLASMA HEAVY', ammo: 5,  maxAmmo: 5,  reserveAmmo: 15,  maxReserve: 30,  rarity: 'common', rarityName: 'COMÚN', rarityColor: '#9ca3af', rarityHex: 0x9ca3af, reloadTime: 2.2, fireRate: 0.62 }
   };
 
   const HOTBAR_SLOT_COUNT = 5;
@@ -1740,12 +1948,26 @@
   let currentMapDifficultyMod = 1.0; // Multiplicador de agresividad enemiga por mapa (1.0 = normal, >1 = más difícil)
   let matchElapsedSec = 0; // Reloj limpio de partida (mm:ss)
   let aimedChestTarget = null; // Cofre cercano al que el jugador apunta directamente
+  let aimedGroundWeapon = null; // Arma en el suelo lista para recoger con [E] (o toque en móvil)
+  const MAX_MEDKITS = 4;
+  const AMMO_POOL_CAPS = {
+    pistol: 180,
+    smg: 300,
+    rifle: 300,
+    shotgun: 60,
+    sniper: 40,
+    plasma: 30
+  };
+  const MOBILE_SHOOT_ICON_URL = 'imagenes/ui_mobile/btn_shoot.png?v=20261215_9';
+  const MOBILE_HEAL_ICON_URL = 'imagenes/ui_mobile/btn_heal.png?v=20261220_1';
+  // Precarga silenciosa del botón móvil CURAR para que el cambio sea instantáneo
+  try { const _preHealImg = new Image(); _preHealImg.src = MOBILE_HEAL_ICON_URL; } catch (_) {}
 
   // Teclado y Controles
   const keys = {
     KeyW: false, KeyA: false, KeyS: false, KeyD: false,
     ArrowUp: false, ArrowLeft: false, ArrowDown: false, ArrowRight: false,
-    Space: false, KeyE: false, KeyQ: false
+    Space: false, KeyE: false, KeyQ: false, ShiftLeft: false
   };
 
   // Joystick Virtual y Toques Móviles
@@ -1999,10 +2221,122 @@
       offsetX: 0.014,
       offsetY: -0.066,
       offsetZ: -0.055
+    },
+    medkit: {
+      url: 'modelos/botiquin.glb',
+      targetLength: 0.24,
+      rotX: 0.04,
+      rotY: -0.22,
+      rotZ: 0.0,
+      offsetX: 0.0,
+      offsetY: -0.02,
+      offsetZ: -0.04
     }
   };
 
   const weaponGLBCache = new Map();
+  const ammoPackCache = new Map();
+  let ammoPackLoadPromise = null;
+
+  const AMMO_BOX_NODE_BY_WEAPON = {
+    pistol: 'Caja_Pistola',
+    smg: 'Caja_Vector',
+    rifle: 'Caja_Fusil',
+    shotgun: 'Caja_Escopeta',
+    sniper: 'Caja_Francotirador',
+    plasma: 'Caja_Plasma'
+  };
+  const BULLET_NODE_BY_WEAPON = {
+    pistol: 'Bala_Pistola',
+    smg: 'Bala_Vector',
+    rifle: 'Bala_Fusil',
+    shotgun: 'Bala_Escopeta',
+    sniper: 'Bala_Francotirador',
+    plasma: 'Bala_Plasma'
+  };
+
+  function preloadAmmoPackGLB() {
+    if (ammoPackLoadPromise) return ammoPackLoadPromise;
+    if (typeof THREE.GLTFLoader === 'undefined') {
+      ammoPackLoadPromise = Promise.resolve(false);
+      return ammoPackLoadPromise;
+    }
+    const loader = getSharedGLBLoader();
+    ammoPackLoadPromise = new Promise((resolve) => {
+      const onSuccess = (gltf) => {
+        try {
+          const root = gltf.scene || (gltf.scenes && gltf.scenes[0]);
+          if (!root) { resolve(false); return; }
+          root.updateMatrixWorld(true);
+          root.children.forEach((node) => {
+            if (!node || !node.name) return;
+            node.traverse((ch) => {
+              if (!ch.isMesh) return;
+              if (ch.geometry) {
+                ch.geometry.userData = ch.geometry.userData || {};
+                ch.geometry.userData.isSharedGLBAsset = true;
+              }
+              const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
+              mats.forEach((m) => {
+                if (!m) return;
+                m.userData = m.userData || {};
+                m.userData.isSharedGLBAsset = true;
+                if (m.envMapIntensity !== undefined) m.envMapIntensity = 0.72;
+                m.needsUpdate = true;
+              });
+            });
+            ammoPackCache.set(node.name, node);
+          });
+          resolve(ammoPackCache.size > 0);
+        } catch (err) {
+          console.warn('Error preparando cajas_municion.glb:', err);
+          resolve(false);
+        }
+      };
+      const onErr = (err) => {
+        console.warn('No se pudo cargar cajas_municion.glb:', err);
+        resolve(false);
+      };
+      if (window.CHRONO_GLB_BASE64 && window.CHRONO_GLB_BASE64.ammo_pack) {
+        decodeBase64Fast(window.CHRONO_GLB_BASE64.ammo_pack)
+          .then((buf) => loader.parse(buf, '', onSuccess, onErr))
+          .catch(onErr);
+      } else {
+        loader.load('modelos/cajas_municion.glb', onSuccess, undefined, onErr);
+      }
+    });
+    return ammoPackLoadPromise;
+  }
+
+  function createAmmoBoxMesh3D(weaponType) {
+    const nodeName = AMMO_BOX_NODE_BY_WEAPON[weaponType] || 'Caja_Pistola';
+    const src = ammoPackCache.get(nodeName);
+    if (!src) return null;
+    const clone = src.clone(true);
+    clone.position.set(0, 0, 0);
+    clone.rotation.set(0, 0, 0);
+    clone.scale.setScalar(1.68);
+    return clone;
+  }
+
+  function createBulletModel3D(weaponType) {
+    const nodeName = BULLET_NODE_BY_WEAPON[weaponType];
+    if (!nodeName) return null;
+    const src = ammoPackCache.get(nodeName);
+    if (!src) return null;
+    const clone = src.clone(true);
+    clone.position.set(0, 0, 0);
+    clone.rotation.set(0, 0, 0);
+    const scaleByType = {
+      pistol: 0.72,
+      smg: 0.68,
+      rifle: 0.78,
+      shotgun: 0.56,
+      sniper: 0.92
+    };
+    clone.scale.setScalar(scaleByType[weaponType] || 0.72);
+    return clone;
+  }
   const customSkinGLBCache = new Map();
   const customSkinGLBLoading = new Map();
   const weaponGLBSkinMatCache = new Map();
@@ -2379,6 +2713,8 @@
 
             const mobileMat = new THREE.MeshLambertMaterial({
               color: (baseMat && baseMat.color) ? baseMat.color.clone() : new THREE.Color(0xffffff),
+              emissive: (baseMat && baseMat.emissive) ? baseMat.emissive.clone() : new THREE.Color(0x000000),
+              emissiveIntensity: (baseMat && baseMat.emissiveIntensity !== undefined) ? baseMat.emissiveIntensity : 1.0,
               map: (baseMat && baseMat.map) ? baseMat.map : null
             });
             mobileMat.userData = { isSharedGLBAsset: true };
@@ -2642,8 +2978,8 @@
       return weaponModelsPreloadPromise;
     }
 
-    // Carga prioritaria: pistola + cuchillo + arma equipada/dev para arrancar Sala 1 al instante
-    const essential = ['pistol', 'knife'];
+    // Carga prioritaria: pistola + cuchillo + botiquín para arrancar Sala 1 al instante
+    const essential = ['pistol', 'knife', 'medkit'];
     if (equippedStartWeapon && equippedStartWeapon !== 'default' && WEAPON_GLB_CONFIG[equippedStartWeapon] && !essential.includes(equippedStartWeapon)) {
       essential.unshift(equippedStartWeapon);
     }
@@ -2663,6 +2999,7 @@
     }
 
     const preloadTasks = essential.map(loadSingleWeaponGLB);
+    preloadTasks.push(preloadAmmoPackGLB());
     // Si el arma inicial (o devWeapon) tiene equipada una skin 3D exclusiva (.glb), precargarla junto al arranque
     essential.forEach((wt) => {
       const eqSkin = getWeaponSkin(wt);
@@ -2814,8 +3151,8 @@
       const baseKey = weaponType.split('_')[0];
       if (typeof weaponShopPreviewCache !== 'undefined' && weaponShopPreviewCache.has(baseKey)) {
         weaponShopPreviewCache.delete(baseKey);
-        if (typeof gameState !== 'undefined' && gameState === 'shop' && typeof currentShopTab !== 'undefined' && currentShopTab === 'arsenal' && typeof renderShop === 'function') {
-          renderShop('arsenal');
+        if (typeof gameState !== 'undefined' && gameState === 'shop' && typeof renderShop === 'function') {
+          renderShop('skins');
         }
       }
     };
@@ -4668,31 +5005,35 @@
         group.add(knifeHolder);
       }
     } else if (weaponType === 'medkit') {
-      // Botiquín Táctico Chrono 3D en primera persona
-      usedGLB = true;
-      const medHolder = new THREE.Group();
-      const bodyMat = createStylizedPBR(0xe8eef6, 0x0a1929, 0.08, 0.36, 0.22);
-      const trimMat = createStylizedPBR(0x1a2433, 0x000000, 0, 0.48, 0.55);
-      const goldMat = createStylizedPBR(0xd4af5f, 0x3b2c0c, 0.15, 0.30, 0.75);
-      const crossMat = createStylizedPBR(0x10b981, 0x10b981, 1.15, 0.20, 0.10);
+      // Botiquín Táctico Chrono 3D (.glb pintado v2, con respaldo procedural si aún carga)
+      if (instantiateCachedGLBWeapon('medkit', group, 'skin_default', isViewModel || force3D)) {
+        usedGLB = true;
+      } else {
+        usedGLB = true;
+        const medHolder = new THREE.Group();
+        const bodyMat = createStylizedPBR(0xe8eef6, 0x0a1929, 0.08, 0.36, 0.22);
+        const trimMat = createStylizedPBR(0x1a2433, 0x000000, 0, 0.48, 0.55);
+        const goldMat = createStylizedPBR(0xd4af5f, 0x3b2c0c, 0.15, 0.30, 0.75);
+        const crossMat = createStylizedPBR(0x10b981, 0x10b981, 1.15, 0.20, 0.10);
 
-      const boxBody = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.13, 0.075), bodyMat);
-      const band = new THREE.Mesh(new THREE.BoxGeometry(0.186, 0.028, 0.080), trimMat);
-      band.position.y = -0.042;
-      const handleTop = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.018, 0.024), trimMat);
-      handleTop.position.set(0, 0.074, 0);
-      const latchL = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.028, 0.082), goldMat);
-      latchL.position.set(-0.056, 0.046, 0);
-      const latchR = latchL.clone();
-      latchR.position.x = 0.056;
-      const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.064, 0.080), crossMat);
-      crossV.position.set(0, 0.006, 0);
-      const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.064, 0.022, 0.080), crossMat);
-      crossH.position.set(0, 0.006, 0);
+        const boxBody = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.13, 0.075), bodyMat);
+        const band = new THREE.Mesh(new THREE.BoxGeometry(0.186, 0.028, 0.080), trimMat);
+        band.position.y = -0.042;
+        const handleTop = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.018, 0.024), trimMat);
+        handleTop.position.set(0, 0.074, 0);
+        const latchL = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.028, 0.082), goldMat);
+        latchL.position.set(-0.056, 0.046, 0);
+        const latchR = latchL.clone();
+        latchR.position.x = 0.056;
+        const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.064, 0.080), crossMat);
+        crossV.position.set(0, 0.006, 0);
+        const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.064, 0.022, 0.080), crossMat);
+        crossH.position.set(0, 0.006, 0);
 
-      medHolder.add(boxBody, band, handleTop, latchL, latchR, crossV, crossH);
-      medHolder.position.set(0.0, -0.02, -0.06);
-      group.add(medHolder);
+        medHolder.add(boxBody, band, handleTop, latchL, latchR, crossV, crossH);
+        medHolder.position.set(0.0, -0.02, -0.06);
+        group.add(medHolder);
+      }
     }
 
     if (isViewModel && weaponType && weaponType !== 'fist' && weaponType !== 'medkit') {
@@ -5571,19 +5912,31 @@
   // 5. CLASE FPS PLAYER (CONTROLADOR DE PRIMERA PERSONA)
   // ========================================================
   class FPSPlayer {
-    constructor(spawnX, spawnZ, startRotY, weaponData, initialHp = 100, initialMedkits = 2, initialShield = 100, initialSlots = null, initialActiveSlot = -1) {
+    constructor(spawnX, spawnZ, startRotY, weaponData, initialHp = 100, initialMedkits = 2, initialShield = 100, initialSlots = null, initialActiveSlot = -1, initialAmmoPool = null) {
       this.position = new THREE.Vector3(spawnX, PLAYER_HEIGHT, spawnZ);
       this.yaw = startRotY || 0;
       this.pitch = 0;
-      this.speed = 10.5; // m/s en tiempo real
+      this.walkSpeed = 6.0; // m/s al caminar (solo WASD)
+      this.sprintSpeed = 10.8; // m/s al correr (W + Shift Izquierdo)
+      this.speed = this.walkSpeed;
+      this.isSprinting = false;
       this.radius = PLAYER_RADIUS;
       this.hp = initialHp;
       this.maxHp = 100;
       this.shield = Math.max(0, Math.min(100, initialShield !== undefined ? initialShield : 100));
       this.maxShield = 100;
-      this.medkits = Math.max(0, Math.min(5, initialMedkits || 0)); // Según dificultad seleccionada
-      this.maxMedkits = 5;
+      this.maxMedkits = MAX_MEDKITS;
+      this.medkits = Math.max(0, Math.min(this.maxMedkits, initialMedkits || 0));
       this.invulnTimer = 0;
+
+      // Reserva de munición compartida en mochila por calibre (funciona incluso antes de recoger el arma)
+      this.ammoPool = { pistol: 0, smg: 0, rifle: 0, shotgun: 0, sniper: 0, plasma: 0 };
+      if (initialAmmoPool && typeof initialAmmoPool === 'object') {
+        for (const k of Object.keys(this.ammoPool)) {
+          const cap = AMMO_POOL_CAPS[k] || 180;
+          this.ammoPool[k] = Math.max(0, Math.min(cap, Math.round(initialAmmoPool[k] || 0)));
+        }
+      }
 
       // Inventario táctico de 5 casillas (armas, cuchillo, botiquín)
       this.slots = new Array(HOTBAR_SLOT_COUNT).fill(null);
@@ -5606,13 +5959,19 @@
         // Distribución inicial: [1] Cuchillo, [2] Arma principal, [3-4] Libres para armas, [5] Botiquín
         this.slots[0] = { ...KNIFE_ITEM_BASE };
         if (weaponData) {
-          this.slots[1] = this._normalizeGunItem(weaponData);
+          const startGun = this._normalizeGunItem(weaponData);
+          this.slots[1] = startGun;
+          if (!initialAmmoPool && startGun && this.ammoPool[startGun.type] !== undefined) {
+            const cap = AMMO_POOL_CAPS[startGun.type] || 180;
+            this.ammoPool[startGun.type] = Math.max(0, Math.min(cap, startGun.reserveAmmo || 0));
+          }
         }
         if (this.medkits > 0) {
           this.slots[4] = { ...MEDKIT_ITEM_BASE, count: this.medkits };
         }
         this.activeSlot = this.slots[1] ? 1 : 0;
       }
+      this.syncGunReservesFromPool();
       this.weapon = this.slots[this.activeSlot] || null;
       this.fireCooldown = 0;
 
@@ -5670,22 +6029,69 @@
 
     _normalizeGunItem(raw) {
       if (!raw) return null;
-      const wBase = WEAPONS_BASE[raw.type] || WEAPONS_BASE.pistol;
+      const wType = (raw.type && WEAPONS_BASE[raw.type]) ? raw.type : 'pistol';
+      const rId = (raw.rarity && WEAPON_RARITIES[raw.rarity]) ? raw.rarity : 'common';
+      const baseInst = createWeaponInstance(wType, rId);
       return {
         kind: 'gun',
-        type: raw.type || wBase.type,
-        name: raw.name || wBase.name,
-        ammo: raw.ammo !== undefined ? raw.ammo : wBase.maxAmmo,
-        maxAmmo: raw.maxAmmo || wBase.maxAmmo,
-        reserveAmmo: raw.reserveAmmo !== undefined ? raw.reserveAmmo : wBase.reserveAmmo,
-        maxReserve: raw.maxReserve || wBase.maxReserve,
-        reloadTime: raw.reloadTime || wBase.reloadTime || 1.4,
-        fireRate: raw.fireRate || wBase.fireRate || 0.20
+        type: baseInst.type,
+        name: raw.name || baseInst.name,
+        rarity: baseInst.rarity,
+        rarityName: baseInst.rarityName,
+        rarityColor: baseInst.rarityColor,
+        rarityHex: baseInst.rarityHex,
+        damageMult: raw.damageMult !== undefined ? raw.damageMult : baseInst.damageMult,
+        ammo: raw.ammo !== undefined ? raw.ammo : baseInst.maxAmmo,
+        maxAmmo: raw.maxAmmo || baseInst.maxAmmo,
+        reserveAmmo: raw.reserveAmmo !== undefined ? raw.reserveAmmo : baseInst.reserveAmmo,
+        maxReserve: raw.maxReserve || baseInst.maxReserve,
+        reloadTime: raw.reloadTime || baseInst.reloadTime,
+        fireRate: raw.fireRate || baseInst.fireRate
       };
     }
 
     serializeSlots() {
+      this.syncGunReservesFromPool();
       return this.slots.map((it) => (it ? { ...it } : null));
+    }
+
+    serializeAmmoPool() {
+      return Object.assign({ pistol: 0, smg: 0, rifle: 0, shotgun: 0, sniper: 0, plasma: 0 }, this.ammoPool || {});
+    }
+
+    syncGunReservesFromPool() {
+      if (!this.ammoPool || !Array.isArray(this.slots)) return;
+      for (let i = 0; i < this.slots.length; i++) {
+        const it = this.slots[i];
+        if (it && it.kind === 'gun' && this.ammoPool[it.type] !== undefined) {
+          it.reserveAmmo = this.ammoPool[it.type];
+          it.maxReserve = AMMO_POOL_CAPS[it.type] || it.maxReserve || 180;
+        }
+      }
+    }
+
+    addAmmoToPool(weaponType, amount) {
+      if (!this.ammoPool || this.ammoPool[weaponType] === undefined || !amount || amount <= 0) return 0;
+      const cap = AMMO_POOL_CAPS[weaponType] || 180;
+      const before = this.ammoPool[weaponType] || 0;
+      const after = Math.min(cap, before + Math.round(amount));
+      const added = after - before;
+      if (added > 0) {
+        this.ammoPool[weaponType] = after;
+        this.syncGunReservesFromPool();
+        updateHUD(true);
+        if (isInventoryModalOpen) renderInventoryModal();
+      }
+      return added;
+    }
+
+    consumeAmmoFromPool(weaponType, amount) {
+      if (!this.ammoPool || this.ammoPool[weaponType] === undefined || !amount || amount <= 0) return 0;
+      const avail = this.ammoPool[weaponType] || 0;
+      const used = Math.min(avail, Math.round(amount));
+      this.ammoPool[weaponType] = Math.max(0, avail - used);
+      this.syncGunReservesFromPool();
+      return used;
     }
 
     getFirearmForAmmoShop() {
@@ -5735,6 +6141,16 @@
       }
     }
 
+    selectMedkitSlot() {
+      const medIdx = this.slots.findIndex((s) => s && s.type === 'medkit');
+      if (medIdx >= 0) {
+        this.selectSlot(medIdx, true);
+        return true;
+      }
+      window.chronoAudio.playEmptyClick();
+      return false;
+    }
+
     selectSlot(slotIdx, playSound = true) {
       if (slotIdx < 0 || slotIdx >= HOTBAR_SLOT_COUNT) return false;
       if (slotIdx === this.activeSlot) return false;
@@ -5747,6 +6163,25 @@
       this.isKnifeSlashing = false;
       this.knifeSlashProgress = 0;
       this.fireCooldown = Math.min(this.fireCooldown, 0.12);
+      if (playSound && window.chronoAudio && typeof window.chronoAudio.playSlotSwitch === 'function') {
+        window.chronoAudio.playSlotSwitch();
+      }
+      this.updateViewWeaponModel();
+      updateHUD(true);
+      return true;
+    }
+
+    swapSlots(idxA, idxB, playSound = true) {
+      if (idxA === idxB || idxA < 0 || idxB < 0 || idxA >= HOTBAR_SLOT_COUNT || idxB >= HOTBAR_SLOT_COUNT) return false;
+      const tmp = this.slots[idxA];
+      this.slots[idxA] = this.slots[idxB];
+      this.slots[idxB] = tmp;
+      if (this.activeSlot === idxA) {
+        this.activeSlot = idxB;
+      } else if (this.activeSlot === idxB) {
+        this.activeSlot = idxA;
+      }
+      this.weapon = this.slots[this.activeSlot] || null;
       if (playSound && window.chronoAudio && typeof window.chronoAudio.playSlotSwitch === 'function') {
         window.chronoAudio.playSlotSwitch();
       }
@@ -5787,28 +6222,7 @@
       const gun = this._normalizeGunItem(rawWeapon);
       if (!gun) return { added: false };
 
-      // 1. Si ya tenemos esa misma arma en alguna casilla, sumar munición
-      const existingIdx = this.slots.findIndex((s) => s && s.kind === 'gun' && s.type === gun.type);
-      if (existingIdx >= 0) {
-        const slotGun = this.slots[existingIdx];
-        const maxRes = Math.max(slotGun.maxReserve || 120, (slotGun.maxAmmo || 10) * 5);
-        const incomingTotal = Math.max(0, (gun.ammo || 0) + (gun.reserveAmmo || 0));
-        if (incomingTotal <= 0) return { added: false };
-        if (slotGun.ammo >= slotGun.maxAmmo && (slotGun.reserveAmmo || 0) >= maxRes) {
-          return { added: false };
-        }
-        let pool = incomingTotal;
-        if (slotGun.ammo <= 0 && (slotGun.reserveAmmo || 0) <= 0) {
-          const loadMag = Math.min(slotGun.maxAmmo, pool);
-          slotGun.ammo = loadMag;
-          pool -= loadMag;
-        }
-        slotGun.reserveAmmo = Math.min(maxRes, (slotGun.reserveAmmo || 0) + pool);
-        updateHUD(true);
-        return { added: true, stacked: true, slotIdx: existingIdx };
-      }
-
-      // 2. Buscar primera casilla vacía
+      // 1. Buscar primera casilla vacía (se permiten armas repetidas en casillas distintas)
       const emptyIdx = this.slots.findIndex((s) => s === null);
       if (emptyIdx >= 0) {
         this.slots[emptyIdx] = gun;
@@ -5823,7 +6237,7 @@
         return { added: true, slotIdx: emptyIdx };
       }
 
-      // 3. Si todas las casillas están llenas, solo reemplazar si el arma activa está totalmente seca (0/0)
+      // 2. Si todas las casillas están llenas, solo reemplazar automáticamente si el arma activa está totalmente seca (0/0)
       const cur = this.slots[this.activeSlot];
       const curDry = !!(cur && cur.kind === 'gun' && cur.ammo <= 0 && (cur.reserveAmmo || 0) <= 0 && !this.isReloading);
       const hasBullets = (gun.ammo > 0 || (gun.reserveAmmo || 0) > 0);
@@ -5983,11 +6397,9 @@
           if (this.weapon) {
             const wBase = WEAPONS_BASE[this.weapon.type] || {};
             const max = this.weapon.maxAmmo || wBase.maxAmmo || 6;
-            const needed = max - this.weapon.ammo;
-            if (this.weapon.reserveAmmo === undefined) this.weapon.reserveAmmo = wBase.reserveAmmo || 60;
-            const fill = Math.min(needed, this.weapon.reserveAmmo);
+            const needed = Math.max(0, max - this.weapon.ammo);
+            const fill = this.consumeAmmoFromPool(this.weapon.type, needed);
             this.weapon.ammo += fill;
-            this.weapon.reserveAmmo -= fill;
           }
           this.updateViewWeaponModel();
           updateHUD();
@@ -6047,6 +6459,8 @@
       let targetFOV = 75;
       if (wantAds) {
         targetFOV = prof.adsFov || 48;
+      } else if (this.isSprinting) {
+        targetFOV = 80;
       }
       if (Math.abs(camera.fov - targetFOV) > 0.01) {
         camera.fov = THREE.MathUtils.lerp(camera.fov, targetFOV, dt * 14);
@@ -6108,12 +6522,20 @@
       }
 
       const inputLen = Math.hypot(moveX, moveZ);
+      // Caminar con W solo; correr rápido únicamente al mantener W + Shift Izquierdo (o joystick a fondo en móvil) sin apuntar
+      const desktopSprint = !!((keys.KeyW || keys.ArrowUp) && keys.ShiftLeft && moveZ > 0.1 && !this.isAiming);
+      const touchSprint = !!(joystick.active && !this.isAiming && (-joystick.dirY > 0.82));
+      this.isSprinting = desktopSprint || touchSprint;
+
+      const targetMoveSpeed = this.isSprinting ? this.sprintSpeed : this.walkSpeed;
+      this.speed = THREE.MathUtils.lerp(this.speed, targetMoveSpeed, Math.min(1, dt * 10));
+
       if (inputLen > 0.01) {
         const norm = Math.min(1.0, inputLen) / inputLen;
         moveX *= norm;
         moveZ *= norm;
         if (this.isGrounded) {
-          this.bobTimer += dt * 8.5;
+          this.bobTimer += dt * (this.isSprinting ? 11.0 : 6.8);
         }
       } else {
         this.bobTimer = THREE.MathUtils.lerp(this.bobTimer, 0, dt * 6);
@@ -6206,8 +6628,6 @@
 
       this.position.copy(newPos);
       this.updateCameraTransform();
-
-      this.checkWeaponPickup();
     }
 
     updateCameraTransform() {
@@ -6470,9 +6890,12 @@
           }
         }
 
+        const dmgMult = this.weapon.damageMult || 1.0;
+        const wRarity = this.weapon.rarity || 'common';
+
         if (this.weapon.type === 'pistol') {
           const col = bulletColor || pal.bulletHex;
-          bullets.push(new Bullet3D(spawnPos, shootDir, 48, false, 'pistol', col));
+          bullets.push(new Bullet3D(spawnPos, shootDir, 48, false, 'pistol', col, dmgMult, wRarity));
           window.chronoAudio.playPistol();
           triggerMuzzleLight(col);
 
@@ -6485,7 +6908,7 @@
             spreadDir.y += (Math.random() - 0.5) * 0.09;
             spreadDir.z += (Math.random() - 0.5) * 0.09;
             spreadDir.normalize();
-            bullets.push(new Bullet3D(spawnPos, spreadDir, 44 + Math.random() * 6, false, 'shotgun', col));
+            bullets.push(new Bullet3D(spawnPos, spreadDir, 44 + Math.random() * 6, false, 'shotgun', col, dmgMult, wRarity, i, count));
           }
           window.chronoAudio.playShotgun();
           triggerMuzzleLight(col);
@@ -6497,7 +6920,7 @@
           spreadDir.y += (Math.random() - 0.5) * 0.045;
           spreadDir.z += (Math.random() - 0.5) * 0.045;
           spreadDir.normalize();
-          bullets.push(new Bullet3D(spawnPos, spreadDir, 58, false, 'smg', col));
+          bullets.push(new Bullet3D(spawnPos, spreadDir, 58, false, 'smg', col, dmgMult, wRarity));
           window.chronoAudio.playRifle();
           triggerMuzzleLight(col);
 
@@ -6508,19 +6931,19 @@
           spreadDir.y += (Math.random() - 0.5) * 0.035;
           spreadDir.z += (Math.random() - 0.5) * 0.035;
           spreadDir.normalize();
-          bullets.push(new Bullet3D(spawnPos, spreadDir, 62, false, 'rifle', col));
+          bullets.push(new Bullet3D(spawnPos, spreadDir, 62, false, 'rifle', col, dmgMult, wRarity));
           window.chronoAudio.playRifle();
           triggerMuzzleLight(col);
 
         } else if (this.weapon.type === 'sniper') {
           const col = bulletColor || 0xa855f7;
-          bullets.push(new Bullet3D(spawnPos, shootDir, 95, false, 'sniper', col));
+          bullets.push(new Bullet3D(spawnPos, shootDir, 95, false, 'sniper', col, dmgMult, wRarity));
           window.chronoAudio.playSniper();
           triggerMuzzleLight(col);
 
         } else if (this.weapon.type === 'plasma') {
           const col = bulletColor || 0x2fe0d0; // cian cronal (combina con el cañón de plasma nuevo)
-          bullets.push(new Bullet3D(spawnPos, shootDir, 34, false, 'plasma', col));
+          bullets.push(new Bullet3D(spawnPos, shootDir, 34, false, 'plasma', col, dmgMult, wRarity));
           window.chronoAudio.playPlasma();
           triggerMuzzleLight(col);
         }
@@ -6737,6 +7160,70 @@
       }
     }
 
+    dropWeaponAtSlot(slotIdx = this.activeSlot) {
+      if (slotIdx < 0 || slotIdx >= HOTBAR_SLOT_COUNT) return false;
+      const gun = this.slots[slotIdx];
+      // Solo se sueltan armas de fuego (nunca el cuchillo ni el botiquín)
+      if (!gun || gun.kind !== 'gun') return false;
+
+      const lookDir = new THREE.Vector3();
+      camera.getWorldDirection(lookDir);
+      let fwdX = lookDir.x;
+      let fwdZ = lookDir.z;
+      const hLen = Math.hypot(fwdX, fwdZ);
+      if (hLen > 0.001) {
+        fwdX /= hLen;
+        fwdZ /= hLen;
+      } else {
+        fwdX = 0;
+        fwdZ = -1;
+      }
+
+      let sx = this.position.x + fwdX * 1.15;
+      let sz = this.position.z + fwdZ * 1.15;
+      if (currentRoomBounds) {
+        const margin = 0.65;
+        sx = Math.max(currentRoomBounds.minX + margin, Math.min(currentRoomBounds.maxX - margin, sx));
+        sz = Math.max(currentRoomBounds.minZ + margin, Math.min(currentRoomBounds.maxZ - margin, sz));
+      }
+      const floorY = getSupportHeightAt(sx, sz, 0.35, Math.max(0, this.feetY));
+      const dropped = new GroundWeapon3D(
+        sx,
+        sz,
+        gun.type,
+        gun.name,
+        gun.ammo,
+        gun.maxAmmo,
+        0.55,
+        0, // La munición de reserva se conserva en la mochila por calibre (evita perder o duplicar balas)
+        floorY,
+        gun.rarity || 'common'
+      );
+      dropped.hopAnim = 0.42;
+      groundWeapons.push(dropped);
+
+      if (window.chronoAudio && typeof window.chronoAudio.playSlotSwitch === 'function') {
+        window.chronoAudio.playSlotSwitch();
+      } else {
+        window.chronoAudio.playThrow();
+      }
+      this.slots[slotIdx] = null;
+      if (slotIdx === this.activeSlot) {
+        this.isAiming = false;
+        this.adsBlend = 0;
+        this.isReloading = false;
+        this.reloadTimer = 0;
+        this.weapon = null; // La casilla queda libre hasta recoger otra arma o cambiar de casilla
+        this.updateViewWeaponModel();
+      }
+      updateHUD(true);
+      return true;
+    }
+
+    dropWeapon() {
+      return this.dropWeaponAtSlot(this.activeSlot);
+    }
+
     throwWeapon() {
       // Solo se lanzan armas de fuego (nunca el cuchillo ni el botiquín)
       if (!this.weapon || this.weapon.kind !== 'gun') return;
@@ -6763,34 +7250,70 @@
       updateHUD(true);
     }
 
-    checkWeaponPickup() {
-      for (let i = groundWeapons.length - 1; i >= 0; i--) {
-        const gw = groundWeapons[i];
-        if (gw.pickupDelay > 0) continue;
-        const dist = this.position.distanceTo(gw.position);
-        if (dist < 1.8) {
-          const wBase = WEAPONS_BASE[gw.type] || {};
-          const incoming = {
-            kind: 'gun',
-            type: gw.type,
-            name: gw.name,
-            ammo: gw.ammo,
-            maxAmmo: gw.maxAmmo,
-            reserveAmmo: (gw.reserveAmmo !== undefined) ? gw.reserveAmmo : (wBase.reserveAmmo || 0),
-            maxReserve: wBase.maxReserve || 120,
-            reloadTime: wBase.reloadTime || 1.4,
-            fireRate: wBase.fireRate || 0.20
-          };
-          const res = this.addWeaponToInventory(incoming, { autoEquip: false });
-          if (res.added) {
-            gw.destroy();
-            groundWeapons.splice(i, 1);
-            window.chronoAudio.playPickup();
-            updateHUD(true);
-            break;
-          }
-        }
+    pickupGroundWeapon(gw) {
+      if (!gw || gw.pickupDelay > 0) return false;
+      const idx = groundWeapons.indexOf(gw);
+      if (idx < 0) return false;
+
+      const bonusReserve = Math.max(0, gw.reserveAmmo || 0);
+      const incoming = createWeaponInstance(gw.type, gw.rarity || 'common', {
+        ammo: gw.ammo,
+        reserveAmmo: (this.ammoPool && this.ammoPool[gw.type] !== undefined) ? this.ammoPool[gw.type] : 0
+      });
+
+      const res = this.addWeaponToInventory(incoming, { autoEquip: false });
+      if (res.added) {
+        if (bonusReserve > 0) this.addAmmoToPool(gw.type, bonusReserve);
+        this.syncGunReservesFromPool();
+        gw.destroy();
+        groundWeapons.splice(idx, 1);
+        window.chronoAudio.playPickup();
+        updateHUD(true);
+        return true;
       }
+
+      // Si todas las casillas están llenas y el jugador sostiene un arma de fuego, intercambiarla limpiamente
+      if (this.weapon && this.weapon.kind === 'gun') {
+        const oldGun = this.weapon;
+        const dropX = gw.position.x;
+        const dropZ = gw.position.z;
+        const dropY = gw.baseY || 0;
+        const swapped = this._normalizeGunItem(incoming);
+        this.slots[this.activeSlot] = swapped;
+        this.weapon = swapped;
+        if (bonusReserve > 0) this.addAmmoToPool(gw.type, bonusReserve);
+        this.syncGunReservesFromPool();
+        this.isReloading = false;
+        this.reloadTimer = 0;
+        this.isAiming = false;
+        this.adsBlend = 0;
+
+        gw.destroy();
+        groundWeapons.splice(idx, 1);
+
+        const droppedOld = new GroundWeapon3D(
+          dropX,
+          dropZ,
+          oldGun.type,
+          oldGun.name,
+          oldGun.ammo,
+          oldGun.maxAmmo,
+          0.55,
+          0,
+          dropY,
+          oldGun.rarity || 'common'
+        );
+        droppedOld.hopAnim = 0.35;
+        groundWeapons.push(droppedOld);
+
+        this.updateViewWeaponModel();
+        window.chronoAudio.playPickup();
+        updateHUD(true);
+        return true;
+      }
+
+      window.chronoAudio.playEmptyClick();
+      return false;
     }
   }
 
@@ -6990,6 +7513,7 @@
 
       this.speed = (this.isBoss ? 3.55 : (isHeavy ? 3.85 : 4.25)) * totalMod;
       this.radius = this.isBoss ? 0.72 : (isHeavy ? 0.58 : 0.52);
+      this.hitboxHeight = (isHeavy ? 1.94 : 1.82) * (this.isBoss ? 1.28 : 1.0);
 
       // Salud en escala porcentual: 100 Negro, 120 Gris Heavy, 420 Jefe Comandante Cronal
       const baseHp = this.isBoss ? 420 : (isHeavy ? 120 : 100);
@@ -7324,10 +7848,10 @@
       }
     }
 
-    takeDamage(amount = 22, impactDir = null) {
+    takeDamage(amount = 22, impactDir = null, hitZone = 'body', hitWorldPos = null) {
       if (this.isDying) return false;
-      const isCrit = (Math.random() < 0.22 || amount >= 55);
-      const actualDmg = isCrit ? Math.round(amount * 1.5) : Math.round(amount);
+      const isHeadshot = (hitZone === 'head');
+      const actualDmg = Math.max(1, Math.round(amount));
       this.hp = Math.max(0, this.hp - actualDmg);
       this.hitFlashTimer = 0.18;
       this.setHitFlash(true);
@@ -7345,13 +7869,15 @@
           this.position.x = Math.max(currentRoomBounds.minX, Math.min(currentRoomBounds.maxX, this.position.x));
           this.position.z = Math.max(currentRoomBounds.minZ, Math.min(currentRoomBounds.maxZ, this.position.z));
         }
+        const debrisOrigin = hitWorldPos ? hitWorldPos.clone() : this.position.clone().add(new THREE.Vector3(0, 1.2, 0));
         for (let d = 0; d < 5; d++) {
-          debrisParticles.push(new DebrisParticle3D(this.position.clone().add(new THREE.Vector3(0, 1.2, 0)), impactDir.clone().negate()));
+          debrisParticles.push(new DebrisParticle3D(debrisOrigin, impactDir.clone().negate()));
         }
       }
 
       window.chronoAudio.playEnemyHurt();
-      triggerHitmarker(actualDmg, this.position.clone().add(new THREE.Vector3(0, 1.4, 0)), isCrit, false);
+      const markerPos = hitWorldPos ? hitWorldPos.clone() : this.position.clone().add(new THREE.Vector3(0, isHeadshot ? (this.hitboxHeight || 1.82) * 0.92 : 1.35, 0));
+      triggerHitmarker(actualDmg, markerPos, isHeadshot, false, hitZone);
 
       // Actualizar barra 3D porcentual de salud sobre el enemigo y barra superior de Jefe si aplica
       if (this.hpFillMesh && this.hpFillMat) {
@@ -8029,13 +8555,17 @@
   }
 
   class Bullet3D {
-    constructor(pos, dir, speed, isEnemy, weaponType = 'pistol', hexColor = 0x00f0ff) {
+    constructor(pos, dir, speed, isEnemy, weaponType = 'pistol', hexColor = 0x00f0ff, damageMult = 1.0, rarity = 'common', pelletIdx = -1, pelletCount = 1) {
       this.position = pos.clone();
       this.velocity = dir.clone().multiplyScalar(speed);
       this.speed = speed;
       this.isEnemy = isEnemy;
       this.weaponType = weaponType;
       this.hexColor = hexColor;
+      this.damageMult = damageMult || 1.0;
+      this.rarity = rarity || 'common';
+      this.pelletIdx = pelletIdx;
+      this.pelletCount = pelletCount || 1;
       this.radius = weaponType === 'plasma' ? 0.35 : (weaponType === 'shotgun' ? 0.12 : 0.16);
       this.lifeTime = weaponType === 'sniper' ? 1.8 : 2.5;
       this.damage = (weaponType === 'sniper' || weaponType === 'plasma') ? 2 : 1;
@@ -8047,45 +8577,55 @@
       const geos = getBulletSharedGeos();
       const whiteMat = getBulletSharedMat(0xffffff, 1.0);
 
-      // Malla 3D de la bala (sin luces por bala; comparte geometrías y materiales)
+      // Malla 3D de la bala (usa los modelos 3D reales de balas_mejorado / cajas_municion.glb + estela y fantasmas cronales)
       this.mesh = new THREE.Group();
 
-      if (!isEnemy && (weaponType === 'pistol' || weaponType === 'rifle')) {
-        const isRifle = (weaponType === 'rifle');
-        const coreGeo = isRifle ? geos.rifleCore : geos.pistolCore;
-        const haloGeo = isRifle ? geos.rifleHalo : geos.pistolHalo;
-        const trailGeo = isRifle ? geos.rifleTrail : geos.pistolTrail;
-        const ghostGeo = isRifle ? geos.rifleGhost : geos.pistolGhost;
-
-        // 1. Núcleo brillante blanco + recubrimiento energético del color de la skin/tema
-        const coreMesh = new THREE.Mesh(coreGeo, whiteMat);
-        const haloMesh = new THREE.Mesh(haloGeo, getBulletSharedMat(hexColor, 0.58));
-        // 2. Estela detrás de la bala (corta en pistol, media en rifle)
-        const trailMesh = new THREE.Mesh(trailGeo, getBulletSharedMat(hexColor, 0.32));
-        this.mesh.add(coreMesh, haloMesh, trailMesh);
-
-        // 3. Estela de "fantasmas" cronales (2 copias transparentes detrás, solo visuales)
-        const ghost1 = new THREE.Mesh(ghostGeo, getBulletSharedMat(hexColor, 0.40));
-        const ghost2 = new THREE.Mesh(ghostGeo, getBulletSharedMat(hexColor, 0.20));
-        ghost1.scale.setScalar(0.92);
-        ghost2.scale.setScalar(0.80);
-        ghost1.position.set(0, -0.01, 0);
-        ghost2.position.set(0, -0.02, 0);
-        this.mesh.add(ghost1, ghost2);
-
-        this.ghostMeshes = [ghost1, ghost2];
-        this.ghostBaseSpacing = isRifle ? 0.34 : 0.22;
-        this.mesh.quaternion.setFromUnitVectors(_bulletUpAxis, dir);
-
-      } else if (weaponType === 'plasma') {
+      if (weaponType === 'plasma') {
         const coreMesh = new THREE.Mesh(geos.legacyPlasmaCore, whiteMat);
-        const haloMesh = new THREE.Mesh(geos.legacyPlasmaHalo, getBulletSharedMat(hexColor, 0.55));
-        this.mesh.add(coreMesh, haloMesh);
+        const haloMesh = new THREE.Mesh(geos.legacyPlasmaHalo, getBulletSharedMat(hexColor, 0.58));
+        const ringGeo = new THREE.TorusGeometry(0.42, 0.032, 6, 18);
+        const ringMat = getBulletSharedMat(hexColor, 0.85);
+        const ring1 = new THREE.Mesh(ringGeo, ringMat);
+        const ring2 = new THREE.Mesh(ringGeo, ringMat);
+        ring1.rotation.x = Math.PI * 0.35;
+        ring2.rotation.y = Math.PI * 0.45;
+        ring2.rotation.x = -Math.PI * 0.25;
+        this.plasmaRings = [ring1, ring2];
+        this.mesh.add(coreMesh, haloMesh, ring1, ring2);
       } else {
-        const isShotgun = (weaponType === 'shotgun');
-        const coreMesh = new THREE.Mesh(isShotgun ? geos.legacyShotgunCore : geos.legacyStdCore, whiteMat);
-        const haloMesh = new THREE.Mesh(isShotgun ? geos.legacyShotgunHalo : geos.legacyStdHalo, getBulletSharedMat(hexColor, 0.50));
-        this.mesh.add(coreMesh, haloMesh);
+        const model3D = createBulletModel3D(weaponType);
+        const isLong = (weaponType === 'rifle' || weaponType === 'sniper');
+        const trailGeo = isLong ? geos.rifleTrail : geos.pistolTrail;
+        const ghostGeo = isLong ? geos.rifleGhost : geos.pistolGhost;
+
+        if (model3D) {
+          this.mesh.add(model3D);
+          // Halo energético sutil (más visible en balas enemigas rojas para poder esquivarlas en Bullet-Time)
+          const haloGeo = isLong ? geos.rifleHalo : geos.pistolHalo;
+          const haloMesh = new THREE.Mesh(haloGeo, getBulletSharedMat(hexColor, isEnemy ? 0.52 : 0.28));
+          haloMesh.scale.setScalar(isEnemy ? 1.25 : 1.05);
+          const trailMesh = new THREE.Mesh(trailGeo, getBulletSharedMat(hexColor, isEnemy ? 0.40 : 0.30));
+          this.mesh.add(haloMesh, trailMesh);
+        } else {
+          const coreGeo = isLong ? geos.rifleCore : geos.pistolCore;
+          const haloGeo = isLong ? geos.rifleHalo : geos.pistolHalo;
+          const coreMesh = new THREE.Mesh(coreGeo, whiteMat);
+          const haloMesh = new THREE.Mesh(haloGeo, getBulletSharedMat(hexColor, 0.56));
+          const trailMesh = new THREE.Mesh(trailGeo, getBulletSharedMat(hexColor, 0.32));
+          this.mesh.add(coreMesh, haloMesh, trailMesh);
+        }
+
+        if (!isEnemy) {
+          const ghost1 = new THREE.Mesh(ghostGeo, getBulletSharedMat(hexColor, 0.38));
+          const ghost2 = new THREE.Mesh(ghostGeo, getBulletSharedMat(hexColor, 0.18));
+          ghost1.scale.setScalar(0.92);
+          ghost2.scale.setScalar(0.80);
+          ghost1.position.set(0, -0.01, 0);
+          ghost2.position.set(0, -0.02, 0);
+          this.mesh.add(ghost1, ghost2);
+          this.ghostMeshes = [ghost1, ghost2];
+          this.ghostBaseSpacing = isLong ? 0.34 : 0.22;
+        }
         this.mesh.quaternion.setFromUnitVectors(_bulletUpAxis, dir);
       }
 
@@ -8099,9 +8639,21 @@
       const scaledDt = dt * timeScale;
       this.lifeTime -= scaledDt;
 
+      const prevX = this.position.x;
+      const prevY = this.position.y;
+      const prevZ = this.position.z;
+
       this.position.addScaledVector(this.velocity, scaledDt);
       this.travelDist += this.speed * scaledDt;
       this.mesh.position.copy(this.position);
+
+      // Giro energético de los anillos de contención del orbe de plasma en vuelo
+      if (this.plasmaRings) {
+        this.plasmaRings[0].rotation.z += scaledDt * 9.0;
+        this.plasmaRings[0].rotation.y += scaledDt * 5.0;
+        this.plasmaRings[1].rotation.x += scaledDt * 8.0;
+        this.plasmaRings[1].rotation.z -= scaledDt * 6.5;
+      }
 
       // Actualizar estela de fantasmas cronales (solo visuales, siempre detrás en -Y local = dirección contraria a velocity)
       if (this.ghostMeshes) {
@@ -8120,8 +8672,15 @@
         }
       }
 
-      // Colisión de bala contra muros 3D y cuñas sólidas bajo rampas
+      // Colisión de bala contra muros 3D, cuñas sólidas bajo rampas y suelo (para detonar el Plasma al impactar piso)
       let hitWallOrRamp = isPointInsideRampWedge(this.position);
+      if (!hitWallOrRamp && this.weaponType === 'plasma') {
+        const floorY = getSupportHeightAt(this.position.x, this.position.z, 0.22, Math.max(0, this.position.y + 0.5));
+        if (this.position.y <= floorY + 0.14) {
+          this.position.y = floorY + 0.14;
+          hitWallOrRamp = true;
+        }
+      }
       if (!hitWallOrRamp) {
         for (const box of mapColliders) {
           if (box.containsPoint(this.position)) {
@@ -8175,27 +8734,65 @@
           return true;
         }
       } else {
-        // Bala del jugador contra Enemigos (escala 100% realista por arma)
-        const playerDmgMap = { pistol: 22, smg: 16, rifle: 24, shotgun: 16, sniper: 65, plasma: 55 };
-        const shotDmg = playerDmgMap[this.weaponType] || 22;
+        // Bala del jugador contra Enemigos: hitbox real de 3 zonas (CABEZA / CUERPO / PIERNAS) + daño exacto por arma y rareza
+        const dxSeg = this.position.x - prevX;
+        const dySeg = this.position.y - prevY;
+        const dzSeg = this.position.z - prevZ;
+        const segXZLenSq = dxSeg * dxSeg + dzSeg * dzSeg;
         for (let i = enemies.length - 1; i >= 0; i--) {
           const en = enemies[i];
-          const dist = this.position.distanceTo(en.position.clone().add(new THREE.Vector3(0, 1.1, 0)));
-          if (dist < (en.radius + this.radius + 0.5)) {
+          const enH = en.hitboxHeight || ((en.modelType === 'soldadoGris' ? 1.94 : 1.82) * (en.isBoss ? 1.28 : 1.0));
+          let tClosest = 1.0;
+          if (segXZLenSq > 1e-6) {
+            tClosest = ((en.position.x - prevX) * dxSeg + (en.position.z - prevZ) * dzSeg) / segXZLenSq;
+            tClosest = Math.max(0, Math.min(1, tClosest));
+          }
+          const hitX = prevX + dxSeg * tClosest;
+          const hitY = prevY + dySeg * tClosest;
+          const hitZ = prevZ + dzSeg * tClosest;
+          const relY = hitY - en.position.y;
+          if (relY < -0.10 || relY > enH + 0.14) continue;
+
+          const normY = relY / Math.max(0.1, enH);
+          const horizDist = Math.hypot(hitX - en.position.x, hitZ - en.position.z);
+
+          let hitZone = null;
+          if (normY >= 0.80) {
+            // Zona CABEZA (cuello a casco)
+            if (horizDist <= en.radius * 0.72 + this.radius) {
+              hitZone = 'head';
+            }
+          } else if (normY >= 0.46) {
+            // Zona CUERPO (cintura a hombros)
+            if (horizDist <= en.radius * 1.08 + this.radius) {
+              hitZone = 'body';
+            }
+          } else {
+            // Zona PIERNAS (pies a cintura)
+            if (horizDist <= en.radius * 0.94 + this.radius) {
+              hitZone = 'legs';
+            }
+          }
+
+          if (hitZone) {
             if (this.weaponType === 'plasma') {
-              this.detonatePlasma();
+              this.position.set(hitX, hitY, hitZ);
+              this.detonatePlasma(en);
               this.destroy();
               return true;
-            } else if (this.weaponType === 'sniper') {
+            }
+            const shotDmg = getWeaponZoneDamage(this.weaponType, this.rarity, hitZone, this.pelletIdx, this.pelletCount);
+            const hitWorldPos = new THREE.Vector3(hitX, hitY, hitZ);
+            if (this.weaponType === 'sniper') {
               if (!this.hitEnemies.includes(en)) {
                 this.hitEnemies.push(en);
-                if (en.takeDamage(shotDmg, this.velocity.clone().normalize())) {
+                if (en.takeDamage(shotDmg, this.velocity.clone().normalize(), hitZone, hitWorldPos)) {
                   enemies.splice(i, 1);
                   checkVictory();
                 }
               }
             } else {
-              if (en.takeDamage(shotDmg, this.velocity.clone().normalize())) {
+              if (en.takeDamage(shotDmg, this.velocity.clone().normalize(), hitZone, hitWorldPos)) {
                 enemies.splice(i, 1);
                 checkVictory();
               }
@@ -8213,18 +8810,38 @@
       return false;
     }
 
-    detonatePlasma() {
+    detonatePlasma(directEnemy = null) {
+      const cfg = PLASMA_EXPLOSION_TABLE[this.rarity] || PLASMA_EXPLOSION_TABLE.common;
+      const blastRadius = cfg.radius;
       window.chronoAudio.playPlasma();
-      triggerScreenRedFlash(0.35);
-      // Estallido de chispas del color del disparo (cian en el cañón del jugador)
-      for (let sp = 0; sp < 22; sp++) {
+      triggerScreenRedFlash(0.30);
+
+      // Onda expansiva 3D de Plasma + domo energético + chispas
+      plasmaExplosions.push(new PlasmaExplosion3D(this.position, blastRadius, this.hexColor));
+      for (let sp = 0; sp < 28; sp++) {
         sparkParticles.push(new SparkParticle3D(this.position, null, this.hexColor));
       }
 
       for (let j = enemies.length - 1; j >= 0; j--) {
         const en = enemies[j];
-        if (this.position.distanceTo(en.position.clone().add(new THREE.Vector3(0, 1.1, 0))) <= 4.2) {
-          if (en.takeDamage(55, en.position.clone().sub(this.position).normalize())) {
+        const enemyCenter = en.position.clone().add(new THREE.Vector3(0, 1.05, 0));
+        const dist = this.position.distanceTo(enemyCenter);
+        const isDirect = (en === directEnemy);
+        if (isDirect || dist <= blastRadius) {
+          let dmg;
+          let zoneTag;
+          if (isDirect) {
+            dmg = cfg.direct;
+            zoneTag = 'plasma_direct';
+          } else {
+            const falloff = Math.max(0, Math.min(1, 1 - (dist / Math.max(0.1, blastRadius))));
+            dmg = Math.round(cfg.splashMin + (cfg.splashMax - cfg.splashMin) * falloff);
+            zoneTag = 'plasma_splash';
+          }
+          const pushDir = enemyCenter.clone().sub(this.position);
+          if (pushDir.lengthSq() < 0.0001) pushDir.set(0, 0.2, 1);
+          pushDir.normalize();
+          if (en.takeDamage(dmg, pushDir, zoneTag, enemyCenter)) {
             enemies.splice(j, 1);
             checkVictory();
           }
@@ -8233,8 +8850,96 @@
     }
 
     destroy() {
+      if (this.plasmaRings) {
+        this.plasmaRings[0].geometry.dispose();
+        this.plasmaRings = null;
+      }
       if (this.light) scene.remove(this.light);
       if (this.mesh) scene.remove(this.mesh);
+    }
+  }
+
+  class PlasmaExplosion3D {
+    constructor(pos, maxRadius = 4.2, hexColor = 0x2fe0d0) {
+      this.position = pos.clone();
+      this.maxRadius = maxRadius;
+      this.age = 0;
+      this.duration = 0.42;
+
+      this.group = new THREE.Group();
+      this.group.position.copy(this.position);
+
+      // Núcleo incandescente blanco-cian
+      this.coreGeo = new THREE.SphereGeometry(0.45, 14, 10);
+      this.coreMat = new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.95,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      this.coreMesh = new THREE.Mesh(this.coreGeo, this.coreMat);
+
+      // Domo energético expansivo hasta el radio exacto de explosión
+      this.domeGeo = new THREE.SphereGeometry(1.0, 18, 12);
+      this.domeMat = new THREE.MeshBasicMaterial({
+        color: hexColor,
+        transparent: true,
+        opacity: 0.48,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      this.domeMesh = new THREE.Mesh(this.domeGeo, this.domeMat);
+
+      // Anillo horizontal de onda de choque
+      this.ringGeo = new THREE.RingGeometry(0.76, 1.0, 28);
+      this.ringMat = new THREE.MeshBasicMaterial({
+        color: hexColor,
+        transparent: true,
+        opacity: 0.85,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      this.ringMesh = new THREE.Mesh(this.ringGeo, this.ringMat);
+      this.ringMesh.rotation.x = -Math.PI / 2;
+
+      this.group.add(this.coreMesh, this.domeMesh, this.ringMesh);
+      scene.add(this.group);
+    }
+
+    update(dt, timeScale) {
+      this.age += dt * Math.max(0.18, timeScale);
+      const t = Math.min(1, this.age / this.duration);
+      const easeOut = 1 - Math.pow(1 - t, 3);
+
+      const curRadius = 0.35 + (this.maxRadius - 0.35) * easeOut;
+      this.domeMesh.scale.setScalar(curRadius);
+      this.domeMat.opacity = 0.46 * (1 - t);
+
+      const coreScale = 0.6 + easeOut * (this.maxRadius * 0.42);
+      this.coreMesh.scale.setScalar(coreScale);
+      this.coreMat.opacity = Math.max(0, 0.95 * (1 - t * 1.45));
+
+      this.ringMesh.scale.setScalar(curRadius * 1.08);
+      this.ringMat.opacity = 0.88 * (1 - t);
+
+      if (t >= 1) {
+        this.destroy();
+        return true;
+      }
+      return false;
+    }
+
+    destroy() {
+      if (this.group) scene.remove(this.group);
+      if (this.coreGeo) this.coreGeo.dispose();
+      if (this.coreMat) this.coreMat.dispose();
+      if (this.domeGeo) this.domeGeo.dispose();
+      if (this.domeMat) this.domeMat.dispose();
+      if (this.ringGeo) this.ringGeo.dispose();
+      if (this.ringMat) this.ringMat.dispose();
     }
   }
 
@@ -8351,7 +9056,8 @@
         this.weapon.maxAmmo,
         0.45,
         this.weapon.reserveAmmo,
-        floorY
+        floorY,
+        this.weapon.rarity || 'common'
       );
       groundWeapons.push(gw);
       this.destroy();
@@ -8369,25 +9075,29 @@
   // 9. CLASE GROUND WEAPON 3D (ARMAS RECOGIBLES EN EL SUELO)
   // ========================================================
   class GroundWeapon3D {
-    constructor(x, z, type, name, ammo, maxAmmo, pickupDelay = 0, reserveAmmo = undefined, baseY = 0) {
+    constructor(x, z, type, name, ammo, maxAmmo, pickupDelay = 0, reserveAmmo = undefined, baseY = 0, rarity = 'common') {
+      const rDef = getRarityDef(rarity);
+      const scaledInst = createWeaponInstance(type, rDef.id, {
+        ammo: ammo !== undefined ? ammo : undefined,
+        reserveAmmo: reserveAmmo !== undefined ? reserveAmmo : undefined
+      });
       this.baseY = baseY || 0;
       this.position = new THREE.Vector3(x, this.baseY + 0.50, z);
-      this.type = type;
-      this.name = name;
-      this.ammo = ammo;
-      this.maxAmmo = maxAmmo;
-      this.reserveAmmo = reserveAmmo;
+      this.type = scaledInst.type;
+      this.name = name || scaledInst.name;
+      this.rarity = rDef.id;
+      this.rarityName = rDef.name;
+      this.rarityColor = rDef.color;
+      this.rarityHex = rDef.hex;
+      this.ammo = ammo !== undefined ? ammo : scaledInst.ammo;
+      this.maxAmmo = maxAmmo || scaledInst.maxAmmo;
+      this.reserveAmmo = reserveAmmo !== undefined ? reserveAmmo : scaledInst.reserveAmmo;
       this.pickupDelay = pickupDelay || 0;
       this.rotY = Math.random() * Math.PI * 2;
       this.bobTimer = Math.random() * Math.PI * 2;
       this.hopAnim = 0; // Para animación de salto al salir del cofre
 
-      let hexColor = 0x00f0ff;
-      if (type === 'shotgun') hexColor = 0xf59e0b;
-      else if (type === 'smg') hexColor = 0x38bdf8;
-      else if (type === 'rifle') hexColor = 0x10b981;
-      else if (type === 'sniper') hexColor = 0xa855f7;
-      else if (type === 'plasma') hexColor = 0x2fe0d0;
+      const hexColor = rDef.hex;
 
       this.mesh = new THREE.Group();
       // Mismo modelo rígido 3D que el enemigo y el resto de armas (rotación limpia centrada sobre el aro)
@@ -8410,12 +9120,12 @@
       this.mesh.add(model);
       this.mesh.position.copy(this.position);
 
-      // Halo sutil en el suelo para distinguir al instante cualquier arma caída
-      const ringGeo = new THREE.RingGeometry(0.24, 0.31, 24);
+      // Halo en el suelo coloreado según la rareza (Común / Raro / Épico / Legendario)
+      const ringGeo = new THREE.RingGeometry(0.24, 0.34, 24);
       const ringMat = new THREE.MeshBasicMaterial({
         color: hexColor,
         transparent: true,
-        opacity: 0.62,
+        opacity: rDef.id === 'common' ? 0.56 : 0.78,
         side: THREE.DoubleSide
       });
       this.floorRing = new THREE.Mesh(ringGeo, ringMat);
@@ -8423,7 +9133,24 @@
       this.floorRing.position.set(x, this.baseY + 0.035, z);
       scene.add(this.floorRing);
 
-      // Sin PointLight dinámico en armas caídas (el aro emisivo en el suelo ya destaca el arma y evita tirones por recompilación WebGL)
+      // Haz vertical de botín para armas Raras, Épicas y Legendarias
+      this.rarityBeam = null;
+      if (rDef.beamHeight > 0) {
+        const beamGeo = new THREE.CylinderGeometry(0.035, 0.16, rDef.beamHeight, 12, 1, true);
+        const beamMat = new THREE.MeshBasicMaterial({
+          color: hexColor,
+          transparent: true,
+          opacity: rDef.beamOpacity,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        });
+        this.rarityBeam = new THREE.Mesh(beamGeo, beamMat);
+        this.rarityBeam.position.set(x, this.baseY + rDef.beamHeight * 0.5 + 0.04, z);
+        scene.add(this.rarityBeam);
+      }
+
+      // Sin PointLight dinámico en armas caídas (el aro + haz de rareza destacan el arma sin recompilar shaders WebGL)
       this.light = null;
 
       scene.add(this.mesh);
@@ -8458,6 +9185,10 @@
         const s = 0.94 + Math.sin(this.bobTimer * 1.2) * 0.08;
         this.floorRing.scale.set(s, s, 1);
       }
+      if (this.rarityBeam && this.rarityBeam.material) {
+        const rDef = getRarityDef(this.rarity);
+        this.rarityBeam.material.opacity = rDef.beamOpacity * (0.82 + Math.sin(this.bobTimer * 1.6) * 0.22);
+      }
       if (this.light) this.light.position.y = this.mesh.position.y + 0.15;
       if (this.mesh && this.mesh.children[0]) {
         const model = this.mesh.children[0];
@@ -8473,6 +9204,11 @@
         scene.remove(this.floorRing);
         this.floorRing.geometry.dispose();
         this.floorRing.material.dispose();
+      }
+      if (this.rarityBeam) {
+        scene.remove(this.rarityBeam);
+        this.rarityBeam.geometry.dispose();
+        this.rarityBeam.material.dispose();
       }
       if (this.worldSprite && this.worldSprite.material) {
         this.worldSprite.material.dispose();
@@ -8857,7 +9593,8 @@
         rand -= item.weight;
       }
 
-      const wBase = WEAPONS_BASE[chosenLoot.type] || {};
+      const chestRarity = rollWeaponRarity(this.isLegendary ? 'legendary_chest' : 'chest', currentRoomIndex, currentSector);
+      const chestInst = createWeaponInstance(chosenLoot.type, chestRarity);
       // Siempre hacer saltar el arma 3D fuera del cofre hacia el jugador para que se vea claramente antes de recogerla
       let dropX = this.position.x;
       let dropZ = this.position.z + 1.15;
@@ -8879,20 +9616,22 @@
       const groundW = new GroundWeapon3D(
         dropX,
         dropZ,
-        chosenLoot.type,
-        chosenLoot.name,
-        chosenLoot.ammo,
-        chosenLoot.maxAmmo,
+        chestInst.type,
+        chestInst.name,
+        chestInst.ammo,
+        chestInst.maxAmmo,
         0.65,
-        wBase.reserveAmmo !== undefined ? wBase.reserveAmmo : 60,
-        dropFloorY
+        chestInst.reserveAmmo,
+        dropFloorY,
+        chestInst.rarity
       );
       groundW.hopAnim = 1.0;
       groundWeapons.push(groundW);
 
-      // Si es el Cofre Legendario central, además suelta 2 Botiquines verdes + 1 Caja de Munición dorada
+      // Si es el Cofre Legendario central, además suelta 2 Botiquines 3D + 1 Caja de Munición 3D acorde al arma
       if (this.isLegendary && window.ChronoMapEngine && window.ChronoMapEngine.portalWaveSystem) {
-        window.ChronoMapEngine.portalWaveSystem.spawnLegendaryRewards(scene, this.position);
+        const refGun = (player && typeof player.getFirearmForAmmoShop === 'function') ? player.getFirearmForAmmoShop() : null;
+        window.ChronoMapEngine.portalWaveSystem.spawnLegendaryRewards(scene, this.position, (refGun && refGun.type) || chestInst.type);
       }
     }
 
@@ -8999,6 +9738,7 @@
   let smokeParticles = [];
   let muzzleFlashes = [];
   let debrisParticles = [];
+  let plasmaExplosions = [];
 
   class MuzzleFlashStar3D {
     constructor(spawnPos, shootDir, colorHex = 0xffd700) {
@@ -9454,43 +10194,36 @@
   }
 
   function dropEnemyWeapon3D(enemy) {
-    let dropType = (enemy.weaponType === 'boss') ? 'plasma' : enemy.weaponType;
-    let name = 'PISTOLA TÁCTICA 9MM';
-    let ammo = 15;
-    let maxAmmo = 15;
-    if (dropType === 'shotgun') {
-      name = 'ESCOPETA DE COMBATE';
-      ammo = 6;
-      maxAmmo = 6;
-    } else if (dropType === 'smg') {
-      name = 'SUBFUSIL VECTOR';
-      ammo = 30;
-      maxAmmo = 30;
-    } else if (dropType === 'rifle') {
-      name = 'FUSIL DE ASALTO M4';
-      ammo = 30;
-      maxAmmo = 30;
-    } else if (dropType === 'sniper') {
-      name = 'FRANCOTIRADOR PESADO';
-      ammo = 5;
-      maxAmmo = 5;
-    } else if (dropType === 'plasma') {
-      name = 'CAÑÓN DE PLASMA HEAVY';
-      ammo = 5;
-      maxAmmo = 5;
-    }
+    const dropType = (enemy.weaponType === 'boss') ? 'plasma' : (WEAPONS_BASE[enemy.weaponType] ? enemy.weaponType : 'pistol');
+    const rolledRarity = rollWeaponRarity(enemy.isBoss ? 'boss' : 'enemy', currentRoomIndex, currentSector);
+    const dropInst = createWeaponInstance(dropType, rolledRarity);
 
     groundWeapons.push(new GroundWeapon3D(
       enemy.position.x,
       enemy.position.z,
-      dropType,
-      name,
-      ammo,
-      maxAmmo,
+      dropInst.type,
+      dropInst.name,
+      dropInst.ammo,
+      dropInst.maxAmmo,
       0.15,
-      undefined,
-      enemy.position.y || 0
+      dropInst.reserveAmmo,
+      enemy.position.y || 0,
+      dropInst.rarity
     ));
+
+    // Soltar también una Caja de Munición 3D del calibre correspondiente junto al arma caída
+    if (window.ChronoMapEngine && window.ChronoMapEngine.portalWaveSystem && typeof window.ChronoMapEngine.portalWaveSystem.spawnAmmoDrop === 'function') {
+      const ang = Math.random() * Math.PI * 2;
+      let ax = enemy.position.x + Math.cos(ang) * 0.92;
+      let az = enemy.position.z + Math.sin(ang) * 0.92;
+      if (currentRoomBounds) {
+        const m = 0.75;
+        ax = Math.max(currentRoomBounds.minX + m, Math.min(currentRoomBounds.maxX - m, ax));
+        az = Math.max(currentRoomBounds.minZ + m, Math.min(currentRoomBounds.maxZ - m, az));
+      }
+      const ay = getSupportHeightAt(ax, az, 0.35, Math.max(0, enemy.position.y || 0));
+      window.ChronoMapEngine.portalWaveSystem.spawnAmmoDrop(scene, ax, ay, az, dropInst.type);
+    }
   }
 
   function triggerMuzzleLight(hexColor) {
@@ -10408,7 +11141,7 @@
     const stAmmo = document.getElementById('sz-stat-ammo');
     if (stShield) stShield.textContent = `${Math.round(player.shield)}/${player.maxShield}`;
     if (stHp) stHp.textContent = `${Math.round(player.hp)}/${player.maxHp}`;
-    if (stMed) stMed.textContent = `${player.medkits}/5`;
+    if (stMed) stMed.textContent = `${player.medkits}/${MAX_MEDKITS}`;
 
     const w = (typeof player.getFirearmForAmmoShop === 'function') ? player.getFirearmForAmmoShop() : player.weapon;
     const wBase = w ? (WEAPONS_BASE[w.type] || {}) : null;
@@ -10424,7 +11157,7 @@
     const ammoDesc = document.getElementById('sz-ammo-desc');
 
     if (ammoTitle) ammoTitle.textContent = w ? `MUNICIÓN · ${w.name.split('(')[0].trim()}` : 'CAJA DE MUNICIÓN';
-    const maxCap = wBase ? Math.max((wBase.maxReserve || 60), (w.maxAmmo || 10) * 5) : 0;
+    const maxCap = w ? (AMMO_POOL_CAPS[w.type] || (wBase ? Math.max((wBase.maxReserve || 60), (w.maxAmmo || 10) * 5) : 0)) : 0;
     const ammoFull = !w || (w.ammo >= (w.maxAmmo || 6) && (w.reserveAmmo || 0) >= maxCap);
     if (ammoDesc) {
       ammoDesc.textContent = w
@@ -10436,7 +11169,7 @@
       btnAmmo.disabled = ammoFull || playerCoins < ammoPrice;
     }
 
-    const medFull = player.medkits >= 5;
+    const medFull = player.medkits >= MAX_MEDKITS;
     if (btnMed) {
       btnMed.textContent = medFull ? 'MOCHILA LLENA' : `🪙 ${SAFE_ZONE_PRICES.medkit}`;
       btnMed.disabled = medFull || playerCoins < SAFE_ZONE_PRICES.medkit;
@@ -10463,6 +11196,7 @@
 
   function openSafeZoneShop() {
     if (!isInSafeZone || !player || gameState !== 'playing') return;
+    if (isInventoryModalOpen) closeInventoryModal(false);
     isSafeZoneModalOpen = true;
     isMouseFireHeld = false;
     isTouchFireHeld = false;
@@ -10491,6 +11225,726 @@
     }
   }
 
+  // ========================================================
+  // INVENTARIO TÁCTICO (ARMAS REORDENABLES + MUNICIÓN Y CUCHILLO)
+  // ========================================================
+  let isInventoryModalOpen = false;
+  let invSelectedTarget = null; // { kind: 'slot', slotIdx: number } | { kind: 'ammo', ammoType: string }
+  let invDragSourceSlot = null;
+
+  const INVENTORY_WEAPON_IMAGES = {
+    pistol:  'imagenes/armas_2d/pistola_suelo.png',
+    shotgun: 'imagenes/armas_2d/escopeta_suelo.png',
+    smg:     'imagenes/armas_2d/subfusil_suelo.png',
+    rifle:   'imagenes/armas_2d/fusil_suelo.png',
+    sniper:  'imagenes/armas_2d/franco_suelo.png'
+  };
+
+  const INVENTORY_PLASMA_SVG = `
+    <svg viewBox="0 0 180 62" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <linearGradient id="inv-pl-body" x1="12" y1="12" x2="164" y2="52" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#94a3b8"/>
+          <stop offset="45%" stop-color="#334155"/>
+          <stop offset="100%" stop-color="#0f172a"/>
+        </linearGradient>
+        <linearGradient id="inv-pl-glow" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#38e8ff"/>
+          <stop offset="55%" stop-color="#c084fc"/>
+          <stop offset="100%" stop-color="#f43f5e"/>
+        </linearGradient>
+      </defs>
+      <path d="M12 22h24l10-6h68l14 4h28v6h12v10h-12v6h-28l-14 4H82l-10 12H54l8-14H36l-10 6H12V22z" fill="url(#inv-pl-body)" stroke="#cbd5e1" stroke-opacity="0.45" stroke-width="1.6"/>
+      <rect x="64" y="13" width="44" height="5" rx="2.5" fill="url(#inv-pl-glow)"/>
+      <rect x="92" y="25" width="32" height="10" rx="4" fill="#081326" stroke="#38e8ff" stroke-width="1.6"/>
+      <rect x="96" y="28" width="24" height="4" rx="2" fill="url(#inv-pl-glow)"/>
+      <circle cx="56" cy="30" r="10.5" fill="#1e293b" stroke="#f59e0b" stroke-width="2.2"/>
+      <circle cx="56" cy="30" r="7" fill="#0f172a" stroke="#38e8ff" stroke-width="1.1"/>
+      <line x1="56" y1="30" x2="56" y2="25" stroke="#fde68a" stroke-width="1.7" stroke-linecap="round"/>
+      <line x1="56" y1="30" x2="60" y2="32" stroke="#38e8ff" stroke-width="1.5" stroke-linecap="round"/>
+      <rect x="148" y="22" width="6" height="18" rx="2" fill="#f59e0b"/>
+    </svg>`;
+
+  const INVENTORY_KNIFE_SVG = `
+    <svg viewBox="0 0 110 56" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <linearGradient id="inv-kn-blade" x1="36" y1="28" x2="104" y2="8" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#94a3b8"/>
+          <stop offset="48%" stop-color="#f1f5f9"/>
+          <stop offset="100%" stop-color="#cbd5e1"/>
+        </linearGradient>
+        <linearGradient id="inv-kn-grip" x1="8" y1="42" x2="40" y2="26" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#1e293b"/>
+          <stop offset="100%" stop-color="#475569"/>
+        </linearGradient>
+      </defs>
+      <path d="M40 27 L98 9 C103 7.5 104 11 97 18 C85 29 66 36 45 36 L40 27 Z" fill="url(#inv-kn-blade)" stroke="#e2e8f0" stroke-width="1.2"/>
+      <path d="M48 29 L86 16" stroke="#38e8ff" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+      <rect x="35" y="22" width="7" height="19" rx="2.5" transform="rotate(-18 38.5 31.5)" fill="#d4a74b" stroke="#fef08a" stroke-width="0.9"/>
+      <path d="M12 37 L36 28 L41 38 L17 48 C13 49.5 9.5 47 9.5 43 C9.5 40 10.5 38 12 37 Z" fill="url(#inv-kn-grip)" stroke="#94a3b8" stroke-opacity="0.5" stroke-width="1.2"/>
+      <line x1="18" y1="36" x2="22" y2="44" stroke="#0f172a" stroke-width="2"/>
+      <line x1="25" y1="33" x2="29" y2="41" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="14" cy="43" r="2.2" fill="#38e8ff"/>
+    </svg>`;
+
+  const INVENTORY_AMMO_DEFS = [
+    {
+      type: 'pistol',
+      label: 'Munición 9mm',
+      weaponName: 'Pistola Táctica',
+      desc: 'Cartuchos 9mm de alta velocidad para pistolas tácticas.',
+      svg: `<svg viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="6" y="15" width="32" height="22" rx="4" fill="#1e293b" stroke="#60a5fa" stroke-width="1.6"/><rect x="6" y="15" width="32" height="7" rx="3" fill="#2563eb"/><rect x="12" y="8" width="5" height="10" rx="2" fill="#f59e0b"/><rect x="19.5" y="7" width="5" height="11" rx="2" fill="#fbbf24"/><rect x="27" y="8" width="5" height="10" rx="2" fill="#f59e0b"/><text x="22" y="32" text-anchor="middle" fill="#bae6fd" font-family="Orbitron,sans-serif" font-size="8.5" font-weight="900">9MM</text></svg>`
+    },
+    {
+      type: 'smg',
+      label: 'Munición SMG',
+      weaponName: 'Subfusil Vector',
+      desc: 'Cajas de munición ligera de recarga rápida diseñadas para cadencia extrema.',
+      svg: `<svg viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="5" y="14" width="34" height="23" rx="4" fill="#2b1b18" stroke="#f97316" stroke-width="1.6"/><rect x="5" y="14" width="34" height="7" rx="3" fill="#b91c1c"/><rect x="11" y="7" width="4" height="9" rx="1.6" fill="#fcd34d"/><rect x="17" y="7" width="4" height="9" rx="1.6" fill="#fbbf24"/><rect x="23" y="7" width="4" height="9" rx="1.6" fill="#fcd34d"/><rect x="29" y="7" width="4" height="9" rx="1.6" fill="#fbbf24"/><text x="22" y="32" text-anchor="middle" fill="#fed7aa" font-family="Orbitron,sans-serif" font-size="8.2" font-weight="900">SMG</text></svg>`
+    },
+    {
+      type: 'rifle',
+      label: 'Munición de Fusil',
+      weaponName: 'Fusil de Asalto M4',
+      desc: 'Proyectiles 5.56mm equilibrados con gran penetración a media distancia.',
+      svg: `<svg viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 16 L15 7 L18 16 V36 H12 Z" fill="#d97706" stroke="#fde68a" stroke-width="1"/><path d="M19 14 L22 5 L25 14 V36 H19 Z" fill="#f59e0b" stroke="#fef3c7" stroke-width="1.1"/><path d="M26 16 L29 7 L32 16 V36 H26 Z" fill="#d97706" stroke="#fde68a" stroke-width="1"/><rect x="10" y="34" width="24" height="4" rx="1.5" fill="#475569"/><rect x="19" y="14" width="6" height="4" fill="#34d399"/></svg>`
+    },
+    {
+      type: 'shotgun',
+      label: 'Munición Escopeta',
+      weaponName: 'Escopeta de Combate',
+      desc: 'Cartuchos calibre 12 cargados con perdigones de impacto masivo a corta distancia.',
+      svg: `<svg viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="9" width="10" height="20" rx="2" fill="#dc2626" stroke="#fca5a5" stroke-width="1.1"/><rect x="10" y="29" width="10" height="8" rx="1.5" fill="#eab308"/><rect x="24" y="12" width="10" height="17" rx="2" fill="#b91c1c" stroke="#fca5a5" stroke-width="1.1"/><rect x="24" y="29" width="10" height="8" rx="1.5" fill="#ca8a04"/><line x1="13" y1="13" x2="13" y2="25" stroke="#fecaca" stroke-width="1.4" opacity="0.65"/><line x1="27" y1="16" x2="27" y2="25" stroke="#fecaca" stroke-width="1.4" opacity="0.65"/></svg>`
+    },
+    {
+      type: 'sniper',
+      label: 'Munición Franco',
+      weaponName: 'Francotirador Pesado',
+      desc: 'Munición cinética de gran calibre capaz de atravesar blindajes a larga distancia.',
+      svg: `<svg viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M15 15 L18 4 L21 15 V37 H15 Z" fill="#a855f7" stroke="#e9d5ff" stroke-width="1.1"/><path d="M23 17 L26 6 L29 17 V37 H23 Z" fill="#7c3aed" stroke="#d8b4fe" stroke-width="1.1"/><rect x="14" y="34" width="16" height="4.5" rx="1.5" fill="#f59e0b"/><circle cx="18" cy="21" r="1.8" fill="#38e8ff"/></svg>`
+    },
+    {
+      type: 'plasma',
+      label: 'Células Plasma',
+      weaponName: 'Cañón de Plasma',
+      desc: 'Núcleos de energía cronal comprimida que detonan en ondas explosivas.',
+      svg: `<svg viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="12" y="8" width="20" height="28" rx="5" fill="#0f172a" stroke="#38e8ff" stroke-width="1.8"/><rect x="16" y="5" width="12" height="4" rx="1.5" fill="#94a3b8"/><rect x="16" y="35" width="12" height="4" rx="1.5" fill="#94a3b8"/><rect x="16" y="13" width="12" height="18" rx="3" fill="#06b6d4" fill-opacity="0.35" stroke="#67e8f9" stroke-width="1"/><path d="M23 15 L18 23 H22 L21 29 L26 21 H22 Z" fill="#f43f5e"/></svg>`
+    }
+  ];
+
+  const INVENTORY_WEAPON_DESCS = {
+    pistol:  'Pistola táctica precisa y ágil con recarga rápida. Excelente respaldo en cualquier situación.',
+    smg:     'Subfusil compacto de altísima cadencia de fuego. Ideal para combates frenéticos a corta y media distancia.',
+    rifle:   'Rifle equilibrado con gran precisión y daño constante. Ideal para todo tipo de combates.',
+    shotgun: 'Escopeta de combate devastadora de cerca con abanico de perdigones de alto impacto.',
+    sniper:  'Rifle de precisión de largo alcance con daño crítico masivo a la cabeza.',
+    plasma:  'Cañón pesado que dispara esferas de plasma con impacto directo y onda expansiva explosiva.',
+    knife:   'Cuchillo de combate cuerpo a cuerpo. Silencioso, letal de cerca y nunca consume munición.',
+    medkit:  'Botiquín táctico (+40 Vida). Equipa su casilla y presiona disparar (o CURAR en celular) para usarlo. Máximo 4.'
+  };
+
+  function getInventoryWeaponSlotIndices(p) {
+    if (!p || !Array.isArray(p.slots)) return [1, 2, 3];
+    const indices = [];
+    for (let i = 0; i < HOTBAR_SLOT_COUNT; i++) {
+      const it = p.slots[i];
+      if (it && (it.type === 'knife' || it.type === 'medkit')) continue;
+      if (i === 4 && (!it || it.kind !== 'gun')) continue;
+      indices.push(i);
+    }
+    return indices;
+  }
+
+  function getInventoryKnifeSlotIndex(p) {
+    if (!p || !Array.isArray(p.slots)) return 0;
+    const idx = p.slots.findIndex((s) => s && s.type === 'knife');
+    return idx >= 0 ? idx : 0;
+  }
+
+  function getInventoryAmmoTotals(p) {
+    const totals = {};
+    for (const def of INVENTORY_AMMO_DEFS) {
+      const poolRes = (p && p.ammoPool && p.ammoPool[def.type] !== undefined) ? Math.max(0, p.ammoPool[def.type]) : 0;
+      totals[def.type] = { reserve: poolRes, loaded: 0, count: 0, firstSlotIdx: -1 };
+    }
+    if (!p || !Array.isArray(p.slots)) return totals;
+    for (let i = 0; i < p.slots.length; i++) {
+      const it = p.slots[i];
+      if (!it || it.kind !== 'gun') continue;
+      const entry = totals[it.type];
+      if (!entry) continue;
+      entry.loaded += Math.max(0, it.ammo || 0);
+      entry.count++;
+      if (entry.firstSlotIdx < 0) entry.firstSlotIdx = i;
+    }
+    return totals;
+  }
+
+  function buildInventoryWeaponArtHTML(weaponType) {
+    const imgSrc = INVENTORY_WEAPON_IMAGES[weaponType];
+    if (imgSrc) {
+      return `<img src="${imgSrc}" alt="${weaponType}" draggable="false">`;
+    }
+    if (weaponType === 'plasma') return INVENTORY_PLASMA_SVG;
+    return WEAPON_SILHOUETTE_SVGS[weaponType] || WEAPON_SILHOUETTE_SVGS.pistol;
+  }
+
+  function reorderInventoryWeaponSlot(slotIdx, direction) {
+    if (!player) return;
+    const wSlots = getInventoryWeaponSlotIndices(player);
+    const pos = wSlots.indexOf(slotIdx);
+    const targetPos = pos + direction;
+    if (pos < 0 || targetPos < 0 || targetPos >= wSlots.length) return;
+    const targetSlotIdx = wSlots[targetPos];
+    if (player.swapSlots(slotIdx, targetSlotIdx, true)) {
+      if (invSelectedTarget && invSelectedTarget.kind === 'slot') {
+        if (invSelectedTarget.slotIdx === slotIdx) invSelectedTarget.slotIdx = targetSlotIdx;
+        else if (invSelectedTarget.slotIdx === targetSlotIdx) invSelectedTarget.slotIdx = slotIdx;
+      }
+      renderInventoryModal();
+    }
+  }
+
+  function renderInventoryModal() {
+    if (!player) return;
+    const weaponsListEl = document.getElementById('inv-weapons-list');
+    const knifeSlotEl = document.getElementById('inv-knife-slot');
+    const medkitSlotEl = document.getElementById('inv-medkit-slot');
+    const ammoGridEl = document.getElementById('inv-ammo-grid');
+    const ammoTotalBadge = document.getElementById('inv-ammo-total-badge');
+    const detailNameEl = document.getElementById('inv-detail-name');
+    const detailBadgeEl = document.getElementById('inv-detail-badge');
+    const detailDescEl = document.getElementById('inv-detail-desc');
+    const detailStatsEl = document.getElementById('inv-detail-stats');
+    const btnDiscard = document.getElementById('btn-inv-discard');
+    const btnEquip = document.getElementById('btn-inv-equip');
+    const btnEquipText = document.getElementById('btn-inv-equip-text');
+
+    const weaponSlots = getInventoryWeaponSlotIndices(player);
+    const knifeSlotIdx = getInventoryKnifeSlotIndex(player);
+    const ammoTotals = getInventoryAmmoTotals(player);
+
+    // Asegurar que la selección actual sea válida
+    if (!invSelectedTarget) {
+      if (weaponSlots.includes(player.activeSlot) || player.activeSlot === knifeSlotIdx) {
+        invSelectedTarget = { kind: 'slot', slotIdx: player.activeSlot };
+      } else {
+        const firstGun = weaponSlots.find((idx) => player.slots[idx] && player.slots[idx].kind === 'gun');
+        invSelectedTarget = { kind: 'slot', slotIdx: firstGun !== undefined ? firstGun : knifeSlotIdx };
+      }
+    }
+
+    // 1. Renderizar columna izquierda: Armas (1ª, 2ª, 3ª...)
+    if (weaponsListEl) {
+      weaponsListEl.innerHTML = '';
+      weaponSlots.forEach((slotIdx, orderPos) => {
+        const it = player.slots[slotIdx];
+        const isEquipped = (slotIdx === player.activeSlot);
+        const isSelected = !!(invSelectedTarget && invSelectedTarget.kind === 'slot' && invSelectedTarget.slotIdx === slotIdx);
+        const orderLabel = `${orderPos + 1}ª`;
+        const keyNum = slotIdx + 1;
+
+        const card = document.createElement('div');
+        card.className = 'inv-weapon-card';
+        card.setAttribute('data-slot', String(slotIdx));
+        card.setAttribute('draggable', 'true');
+        if (it && it.kind === 'gun') {
+          const rDef = getRarityDef(it.rarity);
+          card.classList.add(`inv-rarity-${rDef.id}`);
+        } else {
+          card.classList.add('is-empty');
+        }
+        if (isSelected) card.classList.add('is-selected');
+
+        const canMoveUp = orderPos > 0;
+        const canMoveDown = orderPos < weaponSlots.length - 1;
+
+        if (it && it.kind === 'gun') {
+          const rDef = getRarityDef(it.rarity);
+          const isDry = (it.ammo <= 0 && (it.reserveAmmo || 0) <= 0);
+          card.innerHTML = `
+            <div class="inv-weapon-main">
+              <div class="inv-weapon-top">
+                <div class="inv-slot-tags">
+                  <span class="inv-order-pill">${orderLabel} <span class="inv-key-mini">[${keyNum}]</span></span>
+                  ${isEquipped ? '<span class="inv-equipped-tag">EQUIPADA</span>' : ''}
+                </div>
+                <div class="inv-weapon-ammo ${isDry ? 'is-dry' : ''}">
+                  <span>${it.ammo}</span><span class="inv-ammo-sep">/</span><span>${it.reserveAmmo || 0}</span>
+                </div>
+              </div>
+              <div class="inv-weapon-art-row">
+                <div class="inv-weapon-art">${buildInventoryWeaponArtHTML(it.type)}</div>
+                <div class="inv-weapon-meta">
+                  <div class="inv-weapon-name">${it.name}</div>
+                  <div class="inv-weapon-sub">
+                    <span class="inv-detail-badge rarity-${rDef.id}">${rDef.name}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="inv-order-controls">
+              <button type="button" class="inv-move-btn inv-move-up" title="Subir a ${orderPos}ª posición" ${canMoveUp ? '' : 'disabled'}>▲</button>
+              <span class="inv-drag-grip" title="Arrastra para reordenar">⋮⋮</span>
+              <button type="button" class="inv-move-btn inv-move-down" title="Bajar a ${orderPos + 2}ª posición" ${canMoveDown ? '' : 'disabled'}>▼</button>
+            </div>
+          `;
+        } else {
+          card.innerHTML = `
+            <div class="inv-weapon-main">
+              <div class="inv-weapon-top">
+                <div class="inv-slot-tags">
+                  <span class="inv-order-pill">${orderLabel} <span class="inv-key-mini">[${keyNum}]</span></span>
+                </div>
+              </div>
+              <div class="inv-empty-label">RANURA VACÍA · ARRASTRA UN ARMA AQUÍ</div>
+            </div>
+            <div class="inv-order-controls">
+              <button type="button" class="inv-move-btn inv-move-up" title="Subir posición" ${canMoveUp ? '' : 'disabled'}>▲</button>
+              <span class="inv-drag-grip">⋮⋮</span>
+              <button type="button" class="inv-move-btn inv-move-down" title="Bajar posición" ${canMoveDown ? '' : 'disabled'}>▼</button>
+            </div>
+          `;
+        }
+
+        // Selección al hacer clic y equipar con doble clic
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('.inv-move-btn')) return;
+          invSelectedTarget = { kind: 'slot', slotIdx };
+          renderInventoryModal();
+        });
+        card.addEventListener('dblclick', (e) => {
+          if (e.target.closest('.inv-move-btn')) return;
+          if (player && player.slots[slotIdx] && player.slots[slotIdx].kind === 'gun') {
+            player.selectSlot(slotIdx, true);
+            invSelectedTarget = { kind: 'slot', slotIdx };
+            renderInventoryModal();
+          }
+        });
+
+        // Botones ▲ / ▼ para acomodar 1ª, 2ª, 3ª (PC y móvil)
+        const btnUp = card.querySelector('.inv-move-up');
+        const btnDown = card.querySelector('.inv-move-down');
+        if (btnUp) {
+          btnUp.addEventListener('click', (e) => {
+            e.stopPropagation();
+            reorderInventoryWeaponSlot(slotIdx, -1);
+          });
+        }
+        if (btnDown) {
+          btnDown.addEventListener('click', (e) => {
+            e.stopPropagation();
+            reorderInventoryWeaponSlot(slotIdx, 1);
+          });
+        }
+
+        // Drag & Drop entre ranuras de armas
+        card.addEventListener('dragstart', (e) => {
+          invDragSourceSlot = slotIdx;
+          card.classList.add('is-dragging');
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', String(slotIdx));
+          }
+        });
+        card.addEventListener('dragover', (e) => {
+          if (invDragSourceSlot === null || invDragSourceSlot === slotIdx) return;
+          e.preventDefault();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+          card.classList.add('is-drag-over');
+        });
+        card.addEventListener('dragleave', () => {
+          card.classList.remove('is-drag-over');
+        });
+        card.addEventListener('drop', (e) => {
+          e.preventDefault();
+          card.classList.remove('is-drag-over');
+          const src = invDragSourceSlot;
+          invDragSourceSlot = null;
+          if (src !== null && src !== slotIdx && player) {
+            if (player.swapSlots(src, slotIdx, true)) {
+              invSelectedTarget = { kind: 'slot', slotIdx };
+              renderInventoryModal();
+            }
+          }
+        });
+        card.addEventListener('dragend', () => {
+          invDragSourceSlot = null;
+          card.classList.remove('is-dragging');
+          weaponsListEl.querySelectorAll('.is-drag-over').forEach((el) => el.classList.remove('is-drag-over'));
+        });
+
+        weaponsListEl.appendChild(card);
+      });
+    }
+
+    // 2. Renderizar Cuchillo (lado derecho arriba)
+    if (knifeSlotEl) {
+      const isKnifeEquipped = (player.activeSlot === knifeSlotIdx);
+      const isKnifeSelected = !!(invSelectedTarget && invSelectedTarget.kind === 'slot' && invSelectedTarget.slotIdx === knifeSlotIdx);
+      const knifeKeyNum = knifeSlotIdx + 1;
+      knifeSlotEl.innerHTML = `
+        <div class="inv-knife-card ${isKnifeSelected ? 'is-selected' : ''}" role="button" tabindex="0">
+          <div class="inv-knife-art">${INVENTORY_KNIFE_SVG}</div>
+          <div class="inv-knife-info">
+            <div class="inv-knife-top">
+              <div class="inv-slot-tags">
+                <span class="inv-order-pill">MELEE <span class="inv-key-mini">[${knifeKeyNum}]</span></span>
+                ${isKnifeEquipped ? '<span class="inv-equipped-tag">EQUIPADO</span>' : ''}
+              </div>
+              <span class="inv-knife-infinity" title="Usos infinitos">∞</span>
+            </div>
+            <div class="inv-knife-name">CUCHILLO TÁCTICO</div>
+            <div class="inv-knife-sub">Corte rápido cuerpo a cuerpo · Daño 75</div>
+          </div>
+        </div>
+      `;
+      const knifeCard = knifeSlotEl.querySelector('.inv-knife-card');
+      if (knifeCard) {
+        knifeCard.addEventListener('click', () => {
+          invSelectedTarget = { kind: 'slot', slotIdx: knifeSlotIdx };
+          renderInventoryModal();
+        });
+        knifeCard.addEventListener('dblclick', () => {
+          player.selectSlot(knifeSlotIdx, true);
+          invSelectedTarget = { kind: 'slot', slotIdx: knifeSlotIdx };
+          renderInventoryModal();
+        });
+      }
+    }
+
+    // 2B. Renderizar Botiquines (lado derecho arriba junto al cuchillo)
+    if (medkitSlotEl) {
+      const medSlotIdx = player.slots.findIndex((s) => s && s.type === 'medkit');
+      const isMedEquipped = (medSlotIdx >= 0 && player.activeSlot === medSlotIdx);
+      const isMedSelected = !!(invSelectedTarget && invSelectedTarget.kind === 'medkit');
+      const medCount = Math.max(0, player.medkits || 0);
+      const medCap = player.maxMedkits || MAX_MEDKITS;
+      medkitSlotEl.innerHTML = `
+        <div class="inv-medkit-card ${isMedSelected ? 'is-selected' : ''} ${medCount <= 0 ? 'is-empty' : ''}" role="button" tabindex="0">
+          <div class="inv-medkit-art">${WEAPON_SILHOUETTE_SVGS.medkit}</div>
+          <div class="inv-knife-info">
+            <div class="inv-knife-top">
+              <div class="inv-slot-tags">
+                <span class="inv-order-pill">CURA <span class="inv-key-mini">[${medSlotIdx >= 0 ? medSlotIdx + 1 : 5}]</span></span>
+                ${isMedEquipped ? '<span class="inv-equipped-tag">ACTIVO</span>' : ''}
+              </div>
+              <span class="inv-medkit-count">${medCount}/${medCap}</span>
+            </div>
+            <div class="inv-knife-name">BOTIQUÍN</div>
+            <div class="inv-knife-sub">+40 Vida · Disparar para usar</div>
+          </div>
+        </div>
+      `;
+      const medCard = medkitSlotEl.querySelector('.inv-medkit-card');
+      if (medCard) {
+        medCard.addEventListener('click', () => {
+          invSelectedTarget = { kind: 'medkit' };
+          renderInventoryModal();
+        });
+        medCard.addEventListener('dblclick', () => {
+          if (player.selectMedkitSlot()) {
+            invSelectedTarget = { kind: 'medkit' };
+            renderInventoryModal();
+          }
+        });
+      }
+    }
+
+    // 3. Renderizar cuadrícula de Munición (lado derecho abajo)
+    let grandTotalReserve = 0;
+    if (ammoGridEl) {
+      ammoGridEl.innerHTML = '';
+      for (const def of INVENTORY_AMMO_DEFS) {
+        const info = ammoTotals[def.type] || { reserve: 0, loaded: 0, count: 0, firstSlotIdx: -1 };
+        grandTotalReserve += info.reserve;
+        const hasWeapon = info.count > 0;
+        const isAmmoSelected = !!(invSelectedTarget && invSelectedTarget.kind === 'ammo' && invSelectedTarget.ammoType === def.type);
+
+        const card = document.createElement('div');
+        card.className = 'inv-ammo-card';
+        if (hasWeapon) card.classList.add('is-carried');
+        if (info.reserve <= 0 && info.loaded <= 0) card.classList.add('is-empty-ammo');
+        if (isAmmoSelected) card.classList.add('is-selected');
+
+        card.innerHTML = `
+          <div class="inv-ammo-ico">${def.svg}</div>
+          <div class="inv-ammo-text">
+            <span class="inv-ammo-name">${def.label}</span>
+            <span class="inv-ammo-mag-hint">${hasWeapon ? `+${info.loaded} en cargador` : 'Sin arma'}</span>
+          </div>
+          <span class="inv-ammo-count">${info.reserve}</span>
+        `;
+        card.addEventListener('click', () => {
+          invSelectedTarget = { kind: 'ammo', ammoType: def.type };
+          renderInventoryModal();
+        });
+        ammoGridEl.appendChild(card);
+      }
+    }
+    if (ammoTotalBadge) {
+      ammoTotalBadge.textContent = `TOTAL RESERVA: ${grandTotalReserve}`;
+    }
+
+    // 4. Renderizar pie de detalles + botones Descartar / Equipar
+    if (invSelectedTarget && invSelectedTarget.kind === 'medkit') {
+      const medSlotIdx = player.slots.findIndex((s) => s && s.type === 'medkit');
+      const isMedEquipped = (medSlotIdx >= 0 && player.activeSlot === medSlotIdx);
+      const medCount = Math.max(0, player.medkits || 0);
+      const medCap = player.maxMedkits || MAX_MEDKITS;
+      if (detailNameEl) detailNameEl.textContent = 'BOTIQUÍN TÁCTICO';
+      if (detailBadgeEl) {
+        detailBadgeEl.textContent = `${medCount} / ${medCap}`;
+        detailBadgeEl.className = 'inv-detail-badge badge-medkit';
+      }
+      if (detailDescEl) detailDescEl.textContent = INVENTORY_WEAPON_DESCS.medkit;
+      if (detailStatsEl) {
+        detailStatsEl.innerHTML = `
+          <span>CURACIÓN: +40 VIDA</span>
+          <span>CANTIDAD: ${medCount}/${medCap}</span>
+          <span>CASILLA: [${medSlotIdx >= 0 ? medSlotIdx + 1 : 5}]</span>
+        `;
+      }
+      if (btnDiscard) btnDiscard.disabled = true;
+      if (btnEquip) {
+        btnEquip.disabled = medCount <= 0 || isMedEquipped;
+        btnEquip.classList.toggle('is-equipped', isMedEquipped);
+        if (btnEquipText) btnEquipText.textContent = isMedEquipped ? 'Equipado' : (medCount > 0 ? 'Equipar' : 'Sin botiquines');
+      }
+    } else if (invSelectedTarget && invSelectedTarget.kind === 'ammo') {
+      const def = INVENTORY_AMMO_DEFS.find((d) => d.type === invSelectedTarget.ammoType) || INVENTORY_AMMO_DEFS[0];
+      const info = ammoTotals[def.type] || { reserve: 0, loaded: 0, count: 0, firstSlotIdx: -1 };
+      if (detailNameEl) detailNameEl.textContent = def.label.toUpperCase();
+      if (detailBadgeEl) {
+        detailBadgeEl.textContent = 'MUNICIÓN';
+        detailBadgeEl.className = 'inv-detail-badge badge-ammo';
+      }
+      if (detailDescEl) detailDescEl.textContent = def.desc;
+      if (detailStatsEl) {
+        detailStatsEl.innerHTML = `
+          <span>ARMA: ${def.weaponName}</span>
+          <span>EN CARGADOR: ${info.loaded}</span>
+          <span>EN RESERVA: ${info.reserve}</span>
+        `;
+      }
+      if (btnDiscard) btnDiscard.disabled = true;
+      if (btnEquip) {
+        const hasCompatibleWeapon = info.firstSlotIdx >= 0;
+        const alreadyEquipped = hasCompatibleWeapon && player.activeSlot === info.firstSlotIdx;
+        btnEquip.disabled = !hasCompatibleWeapon || alreadyEquipped;
+        btnEquip.classList.toggle('is-equipped', alreadyEquipped);
+        if (btnEquipText) {
+          btnEquipText.textContent = alreadyEquipped ? 'Equipada' : (hasCompatibleWeapon ? 'Equipar arma' : 'Sin arma');
+        }
+      }
+    } else {
+      const selIdx = (invSelectedTarget && invSelectedTarget.kind === 'slot') ? invSelectedTarget.slotIdx : player.activeSlot;
+      const selItem = (selIdx >= 0 && selIdx < HOTBAR_SLOT_COUNT) ? player.slots[selIdx] : null;
+      const isAlreadyEquipped = (selIdx === player.activeSlot);
+
+      if (selItem && selItem.type === 'knife') {
+        if (detailNameEl) detailNameEl.textContent = selItem.name || 'CUCHILLO TÁCTICO';
+        if (detailBadgeEl) {
+          detailBadgeEl.textContent = 'MELEE';
+          detailBadgeEl.className = 'inv-detail-badge badge-melee';
+        }
+        if (detailDescEl) detailDescEl.textContent = INVENTORY_WEAPON_DESCS.knife;
+        if (detailStatsEl) {
+          detailStatsEl.innerHTML = `<span>DAÑO: ${selItem.damage || 75}</span><span>ALCANCE: ${(selItem.range || 3.25).toFixed(1)}m</span><span>CASILLA: [${selIdx + 1}]</span>`;
+        }
+        if (btnDiscard) btnDiscard.disabled = true;
+        if (btnEquip) {
+          btnEquip.disabled = isAlreadyEquipped;
+          btnEquip.classList.toggle('is-equipped', isAlreadyEquipped);
+          if (btnEquipText) btnEquipText.textContent = isAlreadyEquipped ? 'Equipado' : 'Equipar';
+        }
+      } else if (selItem && selItem.kind === 'gun') {
+        const rDef = getRarityDef(selItem.rarity);
+        const orderPos = weaponSlots.indexOf(selIdx);
+        const orderTxt = orderPos >= 0 ? `${orderPos + 1}ª ARMA` : `CASILLA ${selIdx + 1}`;
+        let dmgStatHtml = '';
+        if (selItem.type === 'plasma') {
+          const pCfg = PLASMA_EXPLOSION_TABLE[rDef.id] || PLASMA_EXPLOSION_TABLE.common;
+          dmgStatHtml = `<span>DIRECTO: ${pCfg.direct} · EXPLOSIÓN: ${pCfg.splashMax} (${pCfg.radius}m)</span>`;
+        } else {
+          const dmgHead = getWeaponZoneDamage(selItem.type, rDef.id, 'head');
+          const dmgBody = getWeaponZoneDamage(selItem.type, rDef.id, 'body');
+          const dmgLegs = getWeaponZoneDamage(selItem.type, rDef.id, 'legs');
+          dmgStatHtml = `<span>CABEZA: ${dmgHead} · CUERPO: ${dmgBody} · PIERNAS: ${dmgLegs}</span>`;
+        }
+
+        if (detailNameEl) detailNameEl.textContent = selItem.name;
+        if (detailBadgeEl) {
+          detailBadgeEl.textContent = rDef.name;
+          detailBadgeEl.className = `inv-detail-badge rarity-${rDef.id}`;
+        }
+        if (detailDescEl) detailDescEl.textContent = INVENTORY_WEAPON_DESCS[selItem.type] || 'Arma táctica de combate.';
+        if (detailStatsEl) {
+          detailStatsEl.innerHTML = `
+            <span>POSICIÓN: ${orderTxt} [${selIdx + 1}]</span>
+            <span>CARGADOR: ${selItem.ammo}/${selItem.maxAmmo}</span>
+            <span>MOCHILA: ${selItem.reserveAmmo || 0}</span>
+            ${dmgStatHtml}
+          `;
+        }
+        if (btnDiscard) btnDiscard.disabled = false;
+        if (btnEquip) {
+          btnEquip.disabled = isAlreadyEquipped;
+          btnEquip.classList.toggle('is-equipped', isAlreadyEquipped);
+          if (btnEquipText) btnEquipText.textContent = isAlreadyEquipped ? 'Equipada' : 'Equipar';
+        }
+      } else {
+        const orderPos = weaponSlots.indexOf(selIdx);
+        const orderTxt = orderPos >= 0 ? `${orderPos + 1}ª RANURA` : `CASILLA ${selIdx + 1}`;
+        if (detailNameEl) detailNameEl.textContent = `${orderTxt} VACÍA`;
+        if (detailBadgeEl) {
+          detailBadgeEl.textContent = 'LIBRE';
+          detailBadgeEl.className = 'inv-detail-badge rarity-common';
+        }
+        if (detailDescEl) detailDescEl.textContent = 'Arrastra cualquiera de tus armas hacia esta ranura o recoge un arma del suelo con [E].';
+        if (detailStatsEl) detailStatsEl.innerHTML = `<span>TECLA RÁPIDA: [${selIdx + 1}]</span>`;
+        if (btnDiscard) btnDiscard.disabled = true;
+        if (btnEquip) {
+          btnEquip.disabled = true;
+          btnEquip.classList.remove('is-equipped');
+          if (btnEquipText) btnEquipText.textContent = 'Equipar';
+        }
+      }
+    }
+  }
+
+  function openInventoryModal() {
+    if (!player || gameState !== 'playing' || isSafeZoneModalOpen) return;
+    isInventoryModalOpen = true;
+    isMouseFireHeld = false;
+    isTouchFireHeld = false;
+    isHoldingTouchChest = false;
+    for (const k in keys) keys[k] = false;
+    if (player.isAiming) player.stopAiming();
+    hideWeaponOpticOverlay();
+    resetJoystick();
+    if (document.pointerLockElement && document.exitPointerLock) {
+      try { document.exitPointerLock(); } catch (_) {}
+    }
+    if (pointerLockPrompt) pointerLockPrompt.classList.add('hidden');
+    if (hudPickupPrompt) hudPickupPrompt.classList.add('hidden');
+    if (hudChestPrompt) hudChestPrompt.classList.add('hidden');
+
+    const weaponSlots = getInventoryWeaponSlotIndices(player);
+    const knifeSlotIdx = getInventoryKnifeSlotIndex(player);
+    if (weaponSlots.includes(player.activeSlot) || player.activeSlot === knifeSlotIdx) {
+      invSelectedTarget = { kind: 'slot', slotIdx: player.activeSlot };
+    } else {
+      const firstGun = weaponSlots.find((idx) => player.slots[idx] && player.slots[idx].kind === 'gun');
+      invSelectedTarget = { kind: 'slot', slotIdx: firstGun !== undefined ? firstGun : knifeSlotIdx };
+    }
+
+    renderInventoryModal();
+    const modal = document.getElementById('inventory-modal');
+    if (modal) modal.classList.remove('hidden');
+    if (window.chronoAudio && typeof window.chronoAudio.playSlotSwitch === 'function') {
+      window.chronoAudio.playSlotSwitch();
+    }
+  }
+
+  function closeInventoryModal(lockPointer = true) {
+    if (!isInventoryModalOpen) return;
+    isInventoryModalOpen = false;
+    invDragSourceSlot = null;
+    const modal = document.getElementById('inventory-modal');
+    if (modal) modal.classList.add('hidden');
+    if (lockPointer && gameState === 'playing' && !isTouchActive) {
+      requestPointerLock();
+    }
+  }
+
+  function toggleInventoryModal() {
+    if (isInventoryModalOpen) {
+      closeInventoryModal(true);
+    } else {
+      openInventoryModal();
+    }
+  }
+
+  (function bindInventoryControls() {
+    const invModalEl = document.getElementById('inventory-modal');
+    const btnClose = document.getElementById('btn-inv-close');
+    const btnDiscard = document.getElementById('btn-inv-discard');
+    const btnEquip = document.getElementById('btn-inv-equip');
+    const btnHudInv = document.getElementById('hud-inventory-btn');
+    const btnMobInv = document.getElementById('btn-mobile-inventory');
+
+    if (btnHudInv) {
+      btnHudInv.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        window.chronoAudio.init();
+        toggleInventoryModal();
+      });
+    }
+    if (btnMobInv) {
+      const onMobInv = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        window.chronoAudio.init();
+        toggleInventoryModal();
+      };
+      btnMobInv.addEventListener('touchstart', onMobInv, { passive: false });
+      btnMobInv.addEventListener('click', onMobInv);
+    }
+    if (btnClose) {
+      btnClose.addEventListener('click', (e) => {
+        e.stopPropagation();
+        window.chronoAudio.init();
+        closeInventoryModal(true);
+      });
+    }
+    if (invModalEl) {
+      invModalEl.addEventListener('click', (e) => {
+        if (e.target === invModalEl) {
+          window.chronoAudio.init();
+          closeInventoryModal(true);
+        }
+      });
+    }
+    if (btnDiscard) {
+      btnDiscard.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!player || !invSelectedTarget || invSelectedTarget.kind !== 'slot') return;
+        const idx = invSelectedTarget.slotIdx;
+        if (player.dropWeaponAtSlot(idx)) {
+          renderInventoryModal();
+        }
+      });
+    }
+    if (btnEquip) {
+      btnEquip.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!player || !invSelectedTarget) return;
+        if (invSelectedTarget.kind === 'medkit') {
+          if (player.selectMedkitSlot()) {
+            renderInventoryModal();
+          }
+        } else if (invSelectedTarget.kind === 'slot') {
+          const idx = invSelectedTarget.slotIdx;
+          const it = player.slots[idx];
+          if (it && (it.kind === 'gun' || it.type === 'knife')) {
+            player.selectSlot(idx, true);
+            renderInventoryModal();
+          }
+        } else if (invSelectedTarget.kind === 'ammo') {
+          const totals = getInventoryAmmoTotals(player);
+          const info = totals[invSelectedTarget.ammoType];
+          if (info && info.firstSlotIdx >= 0) {
+            player.selectSlot(info.firstSlotIdx, true);
+            invSelectedTarget = { kind: 'slot', slotIdx: info.firstSlotIdx };
+            renderInventoryModal();
+          }
+        }
+      });
+    }
+  })();
+
   // Listeners interactivos de la Terminal de Suministros en Zona Segura
   (function bindSafeZoneTerminalControls() {
     const szPromptBtn = document.getElementById('safe-zone-terminal-prompt');
@@ -10513,9 +11967,13 @@
         }
         const wBase = WEAPONS_BASE[w.type] || {};
         const maxAmmo = w.maxAmmo || wBase.maxAmmo || 10;
-        const maxCap = Math.max((wBase.maxReserve || 60), maxAmmo * 5);
         w.ammo = maxAmmo;
-        w.reserveAmmo = Math.min(maxCap, (w.reserveAmmo || 0) + maxAmmo * 2);
+        if (typeof player.addAmmoToPool === 'function') {
+          player.addAmmoToPool(w.type, maxAmmo * 2);
+        } else {
+          const maxCap = AMMO_POOL_CAPS[w.type] || Math.max((wBase.maxReserve || 60), maxAmmo * 5);
+          w.reserveAmmo = Math.min(maxCap, (w.reserveAmmo || 0) + maxAmmo * 2);
+        }
         window.chronoAudio.playBuy();
         setSafeZoneFeedback(`✔ Munición recargada para ${w.name.split('(')[0].trim()}!`);
         updateHUD(true);
@@ -10525,15 +11983,15 @@
     const btnMed = document.getElementById('btn-sz-buy-medkit');
     if (btnMed) {
       btnMed.addEventListener('click', () => {
-        if (!player || player.medkits >= 5) return;
+        if (!player || player.medkits >= MAX_MEDKITS) return;
         if (!spendCoins(SAFE_ZONE_PRICES.medkit)) {
           setSafeZoneFeedback('Monedas insuficientes para botiquín.', true);
           return;
         }
-        player.medkits = Math.min(5, player.medkits + 1);
+        player.medkits = Math.min(MAX_MEDKITS, player.medkits + 1);
         if (typeof player.syncMedkitSlot === 'function') player.syncMedkitSlot(false);
         window.chronoAudio.playBuy();
-        setSafeZoneFeedback(`✔ +1 Botiquín añadido a tu mochila (${player.medkits}/5).`);
+        setSafeZoneFeedback(`✔ +1 Botiquín añadido a tu casilla (${player.medkits}/${MAX_MEDKITS}).`);
         updateHUD(true);
         refreshSafeZoneShopUI();
       });
@@ -10594,7 +12052,8 @@
       medkits: player.medkits,
       weapon: player.weapon ? { ...player.weapon } : null,
       slots: typeof player.serializeSlots === 'function' ? player.serializeSlots() : null,
-      activeSlot: player.activeSlot !== undefined ? player.activeSlot : 1
+      activeSlot: player.activeSlot !== undefined ? player.activeSlot : 1,
+      ammoPool: typeof player.serializeAmmoPool === 'function' ? player.serializeAmmoPool() : null
     } : null;
 
     closeSafeZoneShop(false);
@@ -10620,10 +12079,11 @@
     for (const sm of smokeParticles) sm.destroy();
     for (const mf of muzzleFlashes) mf.destroy();
     for (const db of debrisParticles) db.destroy();
+    for (const pe of plasmaExplosions) pe.destroy();
 
     bullets = []; thrownWeapons = []; groundWeapons = []; chests = [];
     enemies = []; dyingEnemies = []; crystalShards = []; ejectedShells = [];
-    sparkParticles = []; smokeParticles = []; muzzleFlashes = []; debrisParticles = [];
+    sparkParticles = []; smokeParticles = []; muzzleFlashes = []; debrisParticles = []; plasmaExplosions = [];
     isTransitioningRoom = false;
 
     buildSafeZoneEnvironment();
@@ -10632,10 +12092,6 @@
     const defaultShield = (currentDifficultyConfig && currentDifficultyConfig.shield !== undefined) ? currentDifficultyConfig.shield : 100;
     const defaultMedkits = (currentDifficultyConfig && currentDifficultyConfig.medkits !== undefined) ? currentDifficultyConfig.medkits : 2;
     let startWeapon = carriedState && carriedState.weapon ? carriedState.weapon : Object.assign({}, BASE_STAGE.startWeapon);
-    if (!carriedState && equippedStartWeapon && equippedStartWeapon !== 'default' && WEAPONS_BASE[equippedStartWeapon]) {
-      const wb = WEAPONS_BASE[equippedStartWeapon];
-      startWeapon = { type: wb.type, name: wb.name, ammo: wb.maxAmmo, maxAmmo: wb.maxAmmo, reserveAmmo: wb.reserveAmmo, maxReserve: wb.maxReserve, reloadTime: wb.reloadTime };
-    }
 
     player = new FPSPlayer(
       0, 2.4, 0,
@@ -10644,10 +12100,13 @@
       carriedState ? carriedState.medkits : defaultMedkits,
       carriedState ? carriedState.shield : defaultShield,
       carriedState ? carriedState.slots : null,
-      carriedState ? carriedState.activeSlot : -1
+      carriedState ? carriedState.activeSlot : -1,
+      carriedState ? carriedState.ammoPool : null
     );
     hadEnemiesInMatch = false;
     aimedChestTarget = null;
+    aimedGroundWeapon = null;
+    if (hudPickupPrompt) hudPickupPrompt.classList.add('hidden');
     updateBossHUD(true);
     updateCoinDisplays();
     modalDeath.classList.remove('active');
@@ -11287,25 +12746,11 @@
   const modalDeath = document.getElementById('modal-death');
   const modalVictory = document.getElementById('modal-victory');
 
-  let currentDifficultyConfig = Object.assign({}, DIFFICULTY_PRESETS.normal);
+  let currentDifficultyConfig = getProgressiveDifficultyConfig(0);
   let hadEnemiesInMatch = false;
 
-  function setSelectedDifficulty(diffId, persist = true) {
-    const preset = DIFFICULTY_PRESETS[diffId] || DIFFICULTY_PRESETS.normal;
-    currentDifficultyConfig = Object.assign({}, preset);
-    if (persist) {
-      try { localStorage.setItem('chrono_difficulty', preset.id); } catch (_) {}
-    }
-    const btns = document.querySelectorAll('#menu-difficulty-selector .diff-pill-btn');
-    btns.forEach((b) => {
-      const isAct = b.getAttribute('data-diff') === preset.id;
-      b.classList.toggle('active', isAct);
-      b.setAttribute('aria-pressed', isAct ? 'true' : 'false');
-    });
-    const infoEl = document.getElementById('menu-difficulty-info');
-    if (infoEl) {
-      infoEl.textContent = `Escudo: ${preset.shield} · Botiquines: ${preset.medkits} · Daño enemigo: ${Math.round(preset.enemyDmgMod * 100)}% · Monedas ×${preset.coinMult.toFixed(2).replace(/\.00$/, '.0')}`;
-    }
+  function updateProgressiveDifficulty(roomIndex = 0) {
+    currentDifficultyConfig = getProgressiveDifficultyConfig(roomIndex);
   }
 
   function updateBossHUD(forceHide = false) {
@@ -11333,6 +12778,7 @@
   const hudAmmoChip = document.getElementById('hud-ammo-chip');
   const hudAmmoText = document.getElementById('hud-ammo-text');
   const hudWeaponName = document.getElementById('hud-weapon-name');
+  const hudWeaponRarity = document.getElementById('hud-weapon-rarity');
   const hudAmmoPips = document.getElementById('hud-ammo-pips');
   const hudNoAmmoAlert = document.getElementById('hud-no-ammo-alert');
   let _noAmmoPulseTimeout = null;
@@ -11355,6 +12801,9 @@
   const hudMedkitCount = document.getElementById('hud-medkit-count');
   const hudChestPrompt = document.getElementById('chest-interact-prompt');
   const hudChestProgressFill = document.getElementById('chest-progress-fill');
+  const hudPickupPrompt = document.getElementById('weapon-pickup-prompt');
+  const hudPickupRarity = document.getElementById('weapon-pickup-rarity');
+  const hudPickupText = document.getElementById('weapon-pickup-text');
   let lastHudMatchSec = -1;
   function showScreen(screenElement) {
     [screenLogin, screenInstructions, screenMainMenu, screenShop, screenGame].forEach(s => {
@@ -11370,7 +12819,9 @@
       window.chronoAudio.stopDrone();
       hideWeaponOpticOverlay();
       closeSafeZoneShop(false);
+      closeInventoryModal(false);
       if (hudNoAmmoAlert) hudNoAmmoAlert.classList.add('hidden');
+      if (hudPickupPrompt) hudPickupPrompt.classList.add('hidden');
       if (document.exitPointerLock) {
         document.exitPointerLock();
       }
@@ -11407,9 +12858,11 @@
     const cameFromSafeZone = isInSafeZone;
     isInSafeZone = false;
     closeSafeZoneShop(false);
+    closeInventoryModal(false);
     disposeSafeZoneTerminal();
     const clampedIdx = Math.max(0, Math.min(CAMPAIGN_ROOMS.length - 1, roomIndex));
     currentRoomIndex = clampedIdx;
+    updateProgressiveDifficulty(clampedIdx);
     const roomCfg = CAMPAIGN_ROOMS[clampedIdx];
     currentMapTheme = roomCfg.palette || 'crimson';
     currentMapDifficultyMod = roomCfg.difficultyMod || 1.0;
@@ -11421,10 +12874,11 @@
       hp: isNewSector ? 100 : (cameFromSafeZone ? (player.hp || 100) : Math.min(100, (player.hp || 100) + 10)),
       maxHp: 100,
       shield: isNewSector ? 100 : (player.shield !== undefined ? player.shield : 100),
-      medkits: isNewSector ? Math.min(5, player.medkits + 1) : player.medkits,
+      medkits: isNewSector ? Math.min(MAX_MEDKITS, player.medkits + 1) : Math.min(MAX_MEDKITS, player.medkits),
       weapon: player.weapon ? { ...player.weapon } : null,
       slots: typeof player.serializeSlots === 'function' ? player.serializeSlots() : null,
-      activeSlot: player.activeSlot !== undefined ? player.activeSlot : 1
+      activeSlot: player.activeSlot !== undefined ? player.activeSlot : 1,
+      ammoPool: typeof player.serializeAmmoPool === 'function' ? player.serializeAmmoPool() : null
     } : null;
 
     const wrapper = document.getElementById('canvas-wrapper');
@@ -11452,6 +12906,7 @@
     for (const sm of smokeParticles) sm.destroy();
     for (const mf of muzzleFlashes) mf.destroy();
     for (const db of debrisParticles) db.destroy();
+    for (const pe of plasmaExplosions) pe.destroy();
 
     bullets = [];
     thrownWeapons = [];
@@ -11465,6 +12920,7 @@
     smokeParticles = [];
     muzzleFlashes = [];
     debrisParticles = [];
+    plasmaExplosions = [];
     isTransitioningRoom = false;
 
     if (window.chronoWeapon2D && typeof window.chronoWeapon2D.reset === 'function') {
@@ -11487,31 +12943,14 @@
 
     let chosenStartWeapon = carriedState && carriedState.weapon
       ? carriedState.weapon
-      : Object.assign({}, BASE_STAGE.startWeapon);
+      : createWeaponInstance('pistol', 'common');
 
-    if (!carriedState && equippedStartWeapon && equippedStartWeapon !== 'default' && WEAPONS_BASE[equippedStartWeapon]) {
-      const wBase = WEAPONS_BASE[equippedStartWeapon];
-      chosenStartWeapon = {
-        type: wBase.type,
-        name: wBase.name,
-        ammo: wBase.maxAmmo,
-        maxAmmo: wBase.maxAmmo,
-        reserveAmmo: wBase.reserveAmmo,
-        maxReserve: wBase.maxReserve,
-        reloadTime: wBase.reloadTime
-      };
-    }
     if (!carriedState && (location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
       const qs = new URLSearchParams(location.search);
       const devW = qs.get('devWeapon');
+      const devRarity = qs.get('devRarity') || 'common';
       if (devW && WEAPONS_BASE[devW]) {
-        const wBase = WEAPONS_BASE[devW];
-        chosenStartWeapon = {
-          type: wBase.type, name: wBase.name,
-          ammo: wBase.maxAmmo, maxAmmo: wBase.maxAmmo,
-          reserveAmmo: wBase.reserveAmmo, maxReserve: wBase.maxReserve,
-          reloadTime: wBase.reloadTime
-        };
+        chosenStartWeapon = createWeaponInstance(devW, devRarity);
       }
       if (qs.get('devEmpty') === '1' && chosenStartWeapon) {
         chosenStartWeapon.ammo = 0;
@@ -11529,7 +12968,8 @@
       playerMedkits,
       playerShield,
       carriedState ? carriedState.slots : null,
-      carriedState ? carriedState.activeSlot : -1
+      carriedState ? carriedState.activeSlot : -1,
+      carriedState ? carriedState.ammoPool : null
     );
     player.hp = playerHp;
     const _tPl1 = performance.now();
@@ -11563,6 +13003,16 @@
             return leg;
           },
           showRoomBanner,
+          createMedkitMesh: () => {
+            const mGroup = new THREE.Group();
+            if (instantiateCachedGLBWeapon('medkit', mGroup, 'skin_default', true)) {
+              // Escalar de tamaño de mano (~0.24m) a pickup visible en el suelo (~0.56m)
+              mGroup.scale.setScalar(2.35);
+              return mGroup;
+            }
+            return null;
+          },
+          createAmmoBoxMesh: (weaponType) => createAmmoBoxMesh3D(weaponType),
           onPickupMedkit: () => {
             window.chronoAudio.playHeal();
             triggerScreenGreenFlash();
@@ -11603,6 +13053,8 @@
       matchCoinsEarned = 0;
     }
     aimedChestTarget = null;
+    aimedGroundWeapon = null;
+    if (hudPickupPrompt) hudPickupPrompt.classList.add('hidden');
     updateCoinDisplays();
 
     modalDeath.classList.remove('active');
@@ -11649,6 +13101,7 @@
 
   function triggerPlayerDeath() {
     if (gameState !== 'playing') return;
+    closeInventoryModal(false);
     gameState = 'dead';
     isMouseFireHeld = false;
     isTouchFireHeld = false;
@@ -11660,6 +13113,7 @@
 
   function triggerCampaignVictory() {
     if (gameState !== 'playing') return;
+    closeInventoryModal(false);
     gameState = 'won';
     isMouseFireHeld = false;
     isTouchFireHeld = false;
@@ -11677,7 +13131,7 @@
     const victoryTitle = document.getElementById('victory-modal-title');
     const victoryDesc  = document.getElementById('victory-modal-desc');
     const victoryTag   = document.getElementById('victory-modal-tag');
-    if (victoryTag)   victoryTag.textContent = `SECTOR ${currentSector} ASEGURADO · ${currentDifficultyConfig.name}`;
+    if (victoryTag)   victoryTag.textContent = `SECTOR ${currentSector} ASEGURADO`;
     if (victoryTitle) victoryTitle.textContent = `¡SECTOR ${currentSector} COMPLETADO!`;
     if (victoryDesc)  victoryDesc.textContent = `Has despejado las ${CAMPAIGN_ROOMS.length} salas y derrotado al Comandante Cronal. ¿Listo para el siguiente Sector?`;
 
@@ -11760,13 +13214,27 @@
   const hudEnemiesLeft = document.getElementById('hud-enemies-left');
   const btnHudReload = document.getElementById('btn-hud-reload');
   const btnHudReloadText = document.getElementById('btn-hud-reload-text');
+  let lastMobileShootHealMode = null;
 
   if (hudMedkitChip) {
     hudMedkitChip.addEventListener('click', (e) => {
       e.stopPropagation();
       window.chronoAudio.init();
-      if (gameState === 'playing' && player) player.useMedkit();
+      if (gameState === 'playing' && player) player.selectMedkitSlot();
     });
+  }
+
+  if (hudPickupPrompt) {
+    const triggerPickupPrompt = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      window.chronoAudio.init();
+      if (gameState === 'playing' && player && aimedGroundWeapon) {
+        player.pickupGroundWeapon(aimedGroundWeapon);
+      }
+    };
+    hudPickupPrompt.addEventListener('touchstart', triggerPickupPrompt, { passive: false });
+    hudPickupPrompt.addEventListener('click', triggerPickupPrompt);
   }
 
   const WEAPON_SILHOUETTE_SVGS = {
@@ -11811,6 +13279,7 @@
       lastHudReloading = null;
       lastHudMatchSec = -1;
       lastHudHotbarKey = '';
+      lastMobileShootHealMode = null;
     }
 
     // 1A. Escudo del jugador (0 / 100) con barra cian-azul y estela de impacto
@@ -11851,11 +13320,11 @@
       hudLivesChip.classList.toggle('low-hp', hpPct <= 25);
     }
 
-    // 2. Botiquines en la Mochila (+2 [Q] y contador dinámico en botón móvil)
+    // 2. Botiquines (máx. 4 · se usan desde su casilla disparando)
     if (player.medkits !== lastHudMedkits) {
       lastHudMedkits = player.medkits;
       if (hudMedkitCount) {
-        hudMedkitCount.textContent = `+${player.medkits}`;
+        hudMedkitCount.textContent = `${player.medkits}/${player.maxMedkits || MAX_MEDKITS}`;
       }
       if (hudMedkitChip) {
         hudMedkitChip.classList.toggle('empty', player.medkits <= 0);
@@ -11868,8 +13337,24 @@
       }
     }
 
-    // 3. Arma, munición y botón de recarga [F] en esquina inferior derecha
-    const currentWeaponType = player.weapon ? player.weapon.type : 'none';
+    // 2B. En celular, cambiar el botón de Disparar por el botón CURAR cuando está seleccionada la casilla de Botiquín
+    const isMedkitSlotActive = !!(player.weapon && player.weapon.type === 'medkit');
+    if (isMedkitSlotActive !== lastMobileShootHealMode) {
+      lastMobileShootHealMode = isMedkitSlotActive;
+      const touchShootBtn = document.getElementById('btn-touch-shoot');
+      const touchShootImg = document.getElementById('btn-touch-shoot-img');
+      if (touchShootBtn) {
+        touchShootBtn.classList.toggle('heal-mode', isMedkitSlotActive);
+        touchShootBtn.setAttribute('aria-label', isMedkitSlotActive ? 'Curar' : 'Disparar');
+      }
+      if (touchShootImg) {
+        touchShootImg.src = isMedkitSlotActive ? MOBILE_HEAL_ICON_URL : MOBILE_SHOOT_ICON_URL;
+        touchShootImg.alt = isMedkitSlotActive ? 'Curar' : 'Disparar';
+      }
+    }
+
+    // 3. Arma, rareza, munición y botón de recarga [R] en esquina inferior derecha
+    const currentWeaponType = player.weapon ? `${player.weapon.type}_${player.weapon.rarity || 'common'}` : 'none';
     const currentAmmo = player.weapon ? player.weapon.ammo : 0;
     const currentReserve = (player.weapon && player.weapon.reserveAmmo !== undefined) ? player.weapon.reserveAmmo : -1;
     const isReloadingNow = !!player.isReloading;
@@ -11878,9 +13363,13 @@
       lastHudAmmo = currentAmmo;
       lastHudReserve = currentReserve;
       lastHudReloading = isReloadingNow;
+      if (hudAmmoChip) {
+        hudAmmoChip.classList.remove('chip-rarity-common', 'chip-rarity-rare', 'chip-rarity-epic', 'chip-rarity-legendary');
+      }
       if (player.weapon && player.weapon.type === 'knife') {
         if (hudAmmoChip) hudAmmoChip.classList.remove('no-ammo');
         if (hudNoAmmoAlert) hudNoAmmoAlert.classList.add('hidden');
+        if (hudWeaponRarity) hudWeaponRarity.classList.add('hidden');
         if (hudWeaponName) {
           hudWeaponName.textContent = player.weapon.name || 'CUCHILLO TÁCTICO';
           hudWeaponName.className = 'fps-weapon-name';
@@ -11892,6 +13381,7 @@
       } else if (player.weapon && player.weapon.type === 'medkit') {
         if (hudAmmoChip) hudAmmoChip.classList.remove('no-ammo');
         if (hudNoAmmoAlert) hudNoAmmoAlert.classList.add('hidden');
+        if (hudWeaponRarity) hudWeaponRarity.classList.add('hidden');
         if (hudWeaponName) {
           hudWeaponName.textContent = 'BOTIQUÍN TÁCTICO';
           hudWeaponName.className = 'fps-weapon-name';
@@ -11904,12 +13394,20 @@
         const wName = player.weapon.name;
         const ammo = player.weapon.ammo;
         const maxAmmo = player.weapon.maxAmmo || 6;
+        const rDef = getRarityDef(player.weapon.rarity);
         let pipColorClass = '';
         if (player.weapon.type === 'rifle') pipColorClass = 'pip-rifle';
         else if (player.weapon.type === 'sniper') pipColorClass = 'pip-sniper';
         else if (player.weapon.type === 'plasma') pipColorClass = 'pip-plasma';
         else if (player.weapon.type === 'shotgun') pipColorClass = 'pip-shotgun';
 
+        if (hudAmmoChip) {
+          hudAmmoChip.classList.add(`chip-rarity-${rDef.id}`);
+        }
+        if (hudWeaponRarity) {
+          hudWeaponRarity.textContent = rDef.name;
+          hudWeaponRarity.className = `fps-rarity-badge rarity-${rDef.id}`;
+        }
         if (hudWeaponName) {
           hudWeaponName.textContent = wName;
           hudWeaponName.className = 'fps-weapon-name';
@@ -11952,6 +13450,7 @@
       } else {
         if (hudAmmoChip) hudAmmoChip.classList.remove('no-ammo');
         if (hudNoAmmoAlert) hudNoAmmoAlert.classList.add('hidden');
+        if (hudWeaponRarity) hudWeaponRarity.classList.add('hidden');
         if (hudWeaponName) {
           hudWeaponName.textContent = 'PUÑOS // DESARMADO';
           hudWeaponName.className = 'fps-weapon-name unequipped';
@@ -12061,7 +13560,7 @@
         } else if (it.type === 'knife') {
           hbKey += 'k;';
         } else {
-          hbKey += `${it.type}:${it.ammo}/${it.reserveAmmo || 0};`;
+          hbKey += `${it.type}:${it.rarity || 'common'}:${it.ammo}/${it.reserveAmmo || 0};`;
         }
       }
       if (force || hbKey !== lastHudHotbarKey) {
@@ -12074,6 +13573,7 @@
           el.classList.toggle('empty', !it);
           el.classList.toggle('slot-knife', !!(it && it.type === 'knife'));
           el.classList.toggle('slot-medkit', !!(it && it.type === 'medkit'));
+          el.classList.remove('slot-rarity-common', 'slot-rarity-rare', 'slot-rarity-epic', 'slot-rarity-legendary');
 
           const iconEl = el.querySelector('.hotbar-icon');
           const nameEl = el.querySelector('.hotbar-name');
@@ -12094,6 +13594,8 @@
             if (metaEl) metaEl.textContent = `×${player.medkits}`;
             el.classList.remove('slot-dry');
           } else {
+            const rDef = getRarityDef(it.rarity);
+            el.classList.add(`slot-rarity-${rDef.id}`);
             if (iconEl) iconEl.innerHTML = WEAPON_SILHOUETTE_SVGS[it.type] || WEAPON_SILHOUETTE_SVGS.pistol;
             if (nameEl) nameEl.textContent = HOTBAR_SHORT_LABELS[it.type] || it.type.toUpperCase();
             if (metaEl) metaEl.textContent = `${it.ammo}/${it.reserveAmmo || 0}`;
@@ -12468,7 +13970,7 @@
     gameState = 'instructions';
   });
 
-  // Botones de acceso a la Tienda
+  // Botones de acceso a la Tienda (solo Skins por arma)
   const btnOpenShop = document.getElementById('btn-open-shop');
   if (btnOpenShop) {
     btnOpenShop.addEventListener('click', () => {
@@ -12476,7 +13978,7 @@
       previousMenuState = 'menu';
       showScreen(screenShop);
       gameState = 'shop';
-      renderShop('arsenal');
+      renderShop('skins');
     });
   }
 
@@ -12490,20 +13992,19 @@
     });
   }
 
-  // Pestañas de la Tienda
+  // Pestañas de la Tienda (única categoría activa: Skins)
   document.querySelectorAll('.shop-tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       window.chronoAudio.init();
-      const tab = btn.getAttribute('data-tab');
-      renderShop(tab);
+      renderShop('skins');
     });
   });
 
   // ========================================================
   // VITRINA 3D INTERACTIVA DE LA TIENDA (PEDESTAL + CARRUSEL)
   // ========================================================
-  let currentShopTab = 'arsenal';
-  const shopTabIndex = { arsenal: 0, skins: 0, tactical: 0 };
+  let currentShopTab = 'skins';
+  const shopTabIndex = { skins: 0 };
 
   let shopPvRenderer = null;
   let shopPvScene = null;
@@ -12765,195 +14266,81 @@
   });
 
   window.addEventListener('chrono2d-toggle', () => {
-    if (gameState === 'shop' && currentShopTab === 'arsenal') {
-      renderShop('arsenal');
+    if (gameState === 'shop') {
+      renderShop('skins');
     }
   });
 
-  function getShopItemsForTab(tab) {
-    if (tab === 'arsenal') {
-      const list = Object.values(WEAPONS_SHOP_DATA).map(w => {
-        const base = WEAPONS_BASE[w.weaponType];
-        const isOwned = unlockedWeapons.includes(w.weaponType);
-        const isEquipped = (equippedStartWeapon === w.weaponType);
-        return {
-          id: w.id,
-          title: w.name.replace(/\s*\(\d+\s*Balas\)/i, ''),
-          desc: w.desc,
-          badge: isEquipped ? 'EQUIPADO' : w.badge,
-          badgeClass: isEquipped ? 'badge-equipped' : w.badgeClass,
-          price: w.price,
-          isOwned,
-          isEquipped,
-          isConsumable: false,
-          metaChips: base ? [
-            { text: `CARGADOR: ${base.maxAmmo}`, cls: '' },
-            { text: `RESERVA: ${base.reserveAmmo}`, cls: '' },
-            { text: base.rarityName, cls: 'gold' }
-          ] : [],
-          stats: [
-            { label: 'PRECISIÓN', value: w.stats.accuracy },
-            { label: 'DAÑO', value: w.stats.damage },
-            { label: 'CADENCIA', value: w.stats.fireRate },
-            { label: 'ESTABILIDAD', value: w.stats.stability }
-          ],
-          modelSpec: { kind: 'weapon', weaponType: w.weaponType, skinId: getWeaponSkin(w.weaponType), force3D: false },
-          onBuy: () => {
-            if (spendCoins(w.price)) {
-              unlockedWeapons.push(w.weaponType);
-              equippedStartWeapon = w.weaponType;
-              saveEconomyState();
-              window.chronoAudio.playBuy();
-              return true;
-            }
-            return false;
-          },
-          onSelect: () => {
-            equippedStartWeapon = w.weaponType;
-            saveEconomyState();
-            window.chronoAudio.playEquip();
-          }
-        };
-      });
+  function getShopItemsForTab() {
+    const targetWeapon = (shopSkinWeapon && WEAPONS_BASE[shopSkinWeapon]) ? shopSkinWeapon : 'pistol';
+    const curWeaponSkinId = getWeaponSkin(targetWeapon);
+    const skinRatings = {
+      skin_default: { neon: 70, metal: 65, rarity: 40, style: 75 },
+      skin_gold:    { neon: 98, metal: 100, rarity: 100, style: 98 },
+      skin_vortex:  { neon: 94, metal: 82, rarity: 88, style: 95 },
+      skin_matrix:  { neon: 90, metal: 78, rarity: 76, style: 88 },
+      skin_inferno: { neon: 96, metal: 85, rarity: 90, style: 94 }
+    };
+    const eligibleSkins = Object.values(SKINS_DATA).filter(s => !s.weaponOnly || s.weaponOnly === targetWeapon);
+    return eligibleSkins.map(s => {
+      const isOwned = unlockedSkins.includes(s.id);
+      const isEquipped = (curWeaponSkinId === s.id);
+      const r = skinRatings[s.id] || { neon: 90, metal: 90, rarity: 95, style: 95 };
+      const swatchHexes = [];
+      if (s.neonHex) swatchHexes.push('#' + s.neonHex.toString(16).padStart(6, '0'));
+      if (s.steelColor) swatchHexes.push('#' + s.steelColor.toString(16).padStart(6, '0'));
+      if (s.chromeColor) swatchHexes.push('#' + s.chromeColor.toString(16).padStart(6, '0'));
+      const wLabel = (WEAPONS_BASE[targetWeapon] && WEAPONS_BASE[targetWeapon].name) || 'ARMA';
 
-      const isDefEq = (equippedStartWeapon === 'default');
-      list.push({
-        id: 'default',
-        title: 'Arma por Defecto del Mapa',
-        desc: 'Despliega con el arma estándar asignada a cada nivel (o desarmado si el mapa lo especifica).',
-        badge: isDefEq ? 'EQUIPADO' : 'DEFECTO',
-        badgeClass: isDefEq ? 'badge-equipped' : 'badge-weapon',
-        price: 0,
-        isOwned: true,
-        isEquipped: isDefEq,
+      return {
+        id: s.id,
+        title: s.name,
+        desc: s.desc,
+        badge: isEquipped ? 'EQUIPADA' : s.badge,
+        badgeClass: isEquipped ? 'badge-equipped' : s.badgeClass,
+        price: s.price,
+        isOwned,
+        isEquipped,
         isConsumable: false,
+        canApplyAll: !s.weaponOnly && isOwned,
+        targetWeaponLabel: wLabel,
+        swatches: swatchHexes,
         metaChips: [
-          { text: 'ADAPTATIVO', cls: '' },
-          { text: 'GRATIS', cls: 'emerald' }
+          { text: `PARA: ${wLabel}`, cls: '' },
+          getCustomSkinModelUrl(targetWeapon, s.id) ? { text: 'MODELO 3D EXCLUSIVO', cls: 'gold' } : { text: 'SHADER PBR POR ZONAS', cls: '' }
         ],
         stats: [
-          { label: 'PRECISIÓN', value: 75 },
-          { label: 'DAÑO', value: 70 },
-          { label: 'CADENCIA', value: 72 },
-          { label: 'ESTABILIDAD', value: 80 }
+          { label: 'BRILLO NEÓN', value: r.neon },
+          { label: 'ACABADO METÁLICO', value: r.metal },
+          { label: 'RAREZA', value: r.rarity },
+          { label: 'PRESENCIA VISUAL', value: r.style }
         ],
-        modelSpec: { kind: 'holo' },
-        onBuy: () => true,
-        onSelect: () => {
-          equippedStartWeapon = 'default';
-          saveEconomyState();
-          window.chronoAudio.playEquip();
-        }
-      });
-
-      return list;
-    }
-
-    if (tab === 'skins') {
-      const targetWeapon = (shopSkinWeapon && WEAPONS_BASE[shopSkinWeapon]) ? shopSkinWeapon : 'rifle';
-      const curWeaponSkinId = getWeaponSkin(targetWeapon);
-      const skinRatings = {
-        skin_default: { neon: 70, metal: 65, rarity: 40, style: 75 },
-        skin_gold:    { neon: 98, metal: 100, rarity: 100, style: 98 },
-        skin_vortex:  { neon: 94, metal: 82, rarity: 88, style: 95 },
-        skin_matrix:  { neon: 90, metal: 78, rarity: 76, style: 88 },
-        skin_inferno: { neon: 96, metal: 85, rarity: 90, style: 94 }
-      };
-      const eligibleSkins = Object.values(SKINS_DATA).filter(s => !s.weaponOnly || s.weaponOnly === targetWeapon);
-      return eligibleSkins.map(s => {
-        const isOwned = unlockedSkins.includes(s.id);
-        const isEquipped = (curWeaponSkinId === s.id);
-        const r = skinRatings[s.id] || { neon: 90, metal: 90, rarity: 95, style: 95 };
-        const swatchHexes = [];
-        if (s.neonHex) swatchHexes.push('#' + s.neonHex.toString(16).padStart(6, '0'));
-        if (s.steelColor) swatchHexes.push('#' + s.steelColor.toString(16).padStart(6, '0'));
-        if (s.chromeColor) swatchHexes.push('#' + s.chromeColor.toString(16).padStart(6, '0'));
-        const wLabel = (WEAPONS_BASE[targetWeapon] && WEAPONS_BASE[targetWeapon].name) || 'ARMA';
-
-        return {
-          id: s.id,
-          title: s.name,
-          desc: s.desc,
-          badge: isEquipped ? 'EQUIPADA' : s.badge,
-          badgeClass: isEquipped ? 'badge-equipped' : s.badgeClass,
-          price: s.price,
-          isOwned,
-          isEquipped,
-          isConsumable: false,
-          canApplyAll: !s.weaponOnly && isOwned,
-          targetWeaponLabel: wLabel,
-          swatches: swatchHexes,
-          metaChips: [
-            { text: `PARA: ${wLabel}`, cls: '' },
-            getCustomSkinModelUrl(targetWeapon, s.id) ? { text: 'MODELO 3D EXCLUSIVO', cls: 'gold' } : { text: 'SHADER PBR POR ZONAS', cls: '' }
-          ],
-          stats: [
-            { label: 'BRILLO NEÓN', value: r.neon },
-            { label: 'ACABADO METÁLICO', value: r.metal },
-            { label: 'RAREZA', value: r.rarity },
-            { label: 'PRESENCIA VISUAL', value: r.style }
-          ],
-          modelSpec: { kind: 'weapon', weaponType: targetWeapon, skinId: s.id, force3D: true, accentHex: s.neonHex || null },
-          onBuy: () => {
-            if (spendCoins(s.price)) {
-              unlockedSkins.push(s.id);
-              setWeaponSkin(targetWeapon, s.id);
-              saveEconomyState();
-              window.chronoAudio.playBuy();
-              if (player && player.viewWeaponGroup) player.updateViewWeaponModel();
-              return true;
-            }
-            return false;
-          },
-          onSelect: () => {
+        modelSpec: { kind: 'weapon', weaponType: targetWeapon, skinId: s.id, force3D: true, accentHex: s.neonHex || null },
+        onBuy: () => {
+          if (spendCoins(s.price)) {
+            unlockedSkins.push(s.id);
             setWeaponSkin(targetWeapon, s.id);
             saveEconomyState();
-            window.chronoAudio.playEquip();
+            window.chronoAudio.playBuy();
             if (player && player.viewWeaponGroup) player.updateViewWeaponModel();
-          },
-          onApplyAll: () => {
-            setAllWeaponSkins(s.id);
-            saveEconomyState();
-            window.chronoAudio.playEquip();
-            if (player && player.viewWeaponGroup) player.updateViewWeaponModel();
+            return true;
           }
-        };
-      });
-    }
-
-    return [{
-      id: 'hard_medkit',
-      title: 'Botiquín de Emergencia',
-      desc: 'Suministro médico especial para los modos DIFÍCIL y ULTRA DIFÍCIL. Te otorga +1 Botiquín en la mochila al desplegarte.',
-      badge: 'MODO DIFÍCIL',
-      badgeClass: 'badge-tactical',
-      price: 220,
-      isOwned: false,
-      isEquipped: false,
-      isConsumable: true,
-      reserveCount: hardMedkitsReserve,
-      metaChips: [
-        { text: `EN TU RESERVA: ${hardMedkitsReserve}`, cls: 'emerald' },
-        { text: 'CONSUMIBLE +1', cls: 'gold' }
-      ],
-      stats: [
-        { label: 'CURACIÓN', value: 100 },
-        { label: 'UTILIDAD TÁCTICA', value: 95 },
-        { label: 'MODO DIFÍCIL', value: 100 },
-        { label: 'RESERVA ACTUAL', value: Math.min(100, hardMedkitsReserve * 20) }
-      ],
-      modelSpec: { kind: 'medkit', accentHex: 0xff2052 },
-      onBuy: () => {
-        if (spendCoins(220)) {
-          hardMedkitsReserve++;
+          return false;
+        },
+        onSelect: () => {
+          setWeaponSkin(targetWeapon, s.id);
           saveEconomyState();
-          window.chronoAudio.playBuy();
-          return true;
+          window.chronoAudio.playEquip();
+          if (player && player.viewWeaponGroup) player.updateViewWeaponModel();
+        },
+        onApplyAll: () => {
+          setAllWeaponSkins(s.id);
+          saveEconomyState();
+          window.chronoAudio.playEquip();
+          if (player && player.viewWeaponGroup) player.updateViewWeaponModel();
         }
-        return false;
-      },
-      onSelect: () => {}
-    }];
+      };
+    });
   }
 
   const btnShopPrev = document.getElementById('btn-shop-prev');
@@ -12983,7 +14370,7 @@
     }
   });
 
-  let shopSkinWeapon = (equippedStartWeapon && equippedStartWeapon !== 'default' && WEAPONS_BASE[equippedStartWeapon]) ? equippedStartWeapon : 'rifle';
+  let shopSkinWeapon = 'pistol';
   const shopSkinWeaponBar = document.getElementById('shop-skin-weapon-bar');
   if (shopSkinWeaponBar) {
     shopSkinWeaponBar.querySelectorAll('.shop-w-pill').forEach(pill => {
@@ -12998,44 +14385,34 @@
     });
   }
 
-  function renderShop(tab = 'arsenal') {
-    currentShopTab = tab;
+  function renderShop() {
+    const tab = 'skins';
+    currentShopTab = 'skins';
     updateCoinDisplays();
 
     if (shopSkinWeaponBar) {
-      const showWeaponBar = (tab === 'skins');
-      shopSkinWeaponBar.classList.toggle('hidden', !showWeaponBar);
-      if (showWeaponBar) {
-        shopSkinWeaponBar.querySelectorAll('.shop-w-pill').forEach(pill => {
-          const wt = pill.getAttribute('data-wtype');
-          pill.classList.toggle('active', wt === shopSkinWeapon);
-          const eqSid = getWeaponSkin(wt);
-          const hasCustom = (eqSid && eqSid !== 'skin_default');
-          pill.classList.toggle('has-skin', hasCustom);
-          if (hasCustom && SKINS_DATA[eqSid] && SKINS_DATA[eqSid].neonHex) {
-            pill.style.setProperty('--pill-skin-dot', '#' + SKINS_DATA[eqSid].neonHex.toString(16).padStart(6, '0'));
-          }
-        });
-      }
+      shopSkinWeaponBar.classList.remove('hidden');
+      shopSkinWeaponBar.querySelectorAll('.shop-w-pill').forEach(pill => {
+        const wt = pill.getAttribute('data-wtype');
+        pill.classList.toggle('active', wt === shopSkinWeapon);
+        const eqSid = getWeaponSkin(wt);
+        const hasCustom = (eqSid && eqSid !== 'skin_default');
+        pill.classList.toggle('has-skin', hasCustom);
+        if (hasCustom && SKINS_DATA[eqSid] && SKINS_DATA[eqSid].neonHex) {
+          pill.style.setProperty('--pill-skin-dot', '#' + SKINS_DATA[eqSid].neonHex.toString(16).padStart(6, '0'));
+        }
+      });
     }
 
     const mainHeading = document.getElementById('shop-main-heading');
     const subHeading = document.getElementById('shop-sub-heading');
     if (mainHeading && subHeading) {
-      if (tab === 'arsenal') {
-        mainHeading.textContent = 'ARSENAL';
-        subHeading.textContent = 'SELECCIÓN DE ARMAS';
-      } else if (tab === 'skins') {
-        mainHeading.textContent = 'SKINS';
-        subHeading.textContent = 'ACABADOS CIBERNÉTICOS';
-      } else {
-        mainHeading.textContent = 'SUMINISTROS';
-        subHeading.textContent = 'EQUIPO TÁCTICO';
-      }
+      mainHeading.textContent = 'SKINS';
+      subHeading.textContent = 'ACABADOS CIBERNÉTICOS';
     }
 
     document.querySelectorAll('.shop-tab-btn').forEach(btn => {
-      btn.classList.toggle('active', btn.getAttribute('data-tab') === tab);
+      btn.classList.toggle('active', btn.getAttribute('data-tab') === 'skins');
     });
 
     const items = getShopItemsForTab(tab);
@@ -13320,6 +14697,7 @@
 
   function openPauseMenu() {
     if (gameState !== 'playing') return;
+    closeInventoryModal(false);
     gameState = 'paused';
     for (const k in keys) keys[k] = false;
     isHoldingTouchChest = false;
@@ -13433,19 +14811,8 @@
     loadRoom(currentRoomIndex, false);
   });
 
-  // Selector de Dificultad en Menú Principal (Fácil / Normal / Difícil / Extremo)
-  (function initDifficultySelector() {
-    let savedDiff = 'normal';
-    try { savedDiff = localStorage.getItem('chrono_difficulty') || 'normal'; } catch (_) {}
-    setSelectedDifficulty(savedDiff, false);
-    document.querySelectorAll('#menu-difficulty-selector .diff-pill-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        window.chronoAudio.init();
-        const id = btn.getAttribute('data-diff');
-        setSelectedDifficulty(id, true);
-      });
-    });
-  })();
+  // Dificultad progresiva automática según la sala y sector actual
+  updateProgressiveDifficulty(0);
 
   const btnNextSector = document.getElementById('btn-next-sector');
   if (btnNextSector) {
@@ -13465,7 +14832,7 @@
       previousMenuState = 'menu';
       showScreen(screenShop);
       gameState = 'shop';
-      renderShop('arsenal');
+      renderShop('skins');
     });
   }
   const btnGotoMenuDeath = document.getElementById('btn-goto-menu-death');
@@ -13515,7 +14882,7 @@
 
   canvas.addEventListener('click', () => {
     window.chronoAudio.init();
-    if (!isPointerLocked && !isTouchActive && gameState === 'playing') {
+    if (!isPointerLocked && !isTouchActive && gameState === 'playing' && !isInventoryModalOpen && !isSafeZoneModalOpen) {
       requestPointerLock();
     }
   });
@@ -13528,7 +14895,7 @@
       if (gameState === 'paused') hidePauseMenu(false);
     } else {
       isMouseFireHeld = false;
-      if (wasLocked && gameState === 'playing' && !isTouchActive) {
+      if (wasLocked && gameState === 'playing' && !isTouchActive && !isInventoryModalOpen && !isSafeZoneModalOpen) {
         // Al presionar ESC el navegador libera Pointer Lock -> abrir Menú de Pausa automáticamente
         openPauseMenu();
       }
@@ -13554,7 +14921,7 @@
   // Clic Izquierdo (Disparar) y Clic Derecho (Apuntar ADS & Bullet-Time)
   window.addEventListener('mousedown', (e) => {
     window.chronoAudio.init();
-    if (gameState !== 'playing' || !player) return;
+    if (gameState !== 'playing' || !player || isInventoryModalOpen || isSafeZoneModalOpen) return;
 
     const target = e.target;
     if (target.tagName === 'BUTTON' || target.closest('button')) return;
@@ -13589,7 +14956,7 @@
   // Rueda del ratón: cambiar entre las 5 casillas del inventario (armas, cuchillo, botiquín)
   let _lastWheelSwitchMs = 0;
   window.addEventListener('wheel', (e) => {
-    if (gameState !== 'playing' || !player || isSafeZoneModalOpen) return;
+    if (gameState !== 'playing' || !player || isSafeZoneModalOpen || isInventoryModalOpen) return;
     if (Math.abs(e.deltaY) < 4) return;
     const now = performance.now();
     if (now - _lastWheelSwitchMs < 55) return;
@@ -13611,6 +14978,11 @@
     window.chronoAudio.init();
 
     if (e.code === 'Escape') {
+      if (isInventoryModalOpen) {
+        e.preventDefault();
+        closeInventoryModal(true);
+        return;
+      }
       if (isSafeZoneModalOpen) {
         e.preventDefault();
         closeSafeZoneShop(true);
@@ -13631,24 +15003,36 @@
       return;
     }
 
+    // TAB / I = Abrir o cerrar Inventario táctico
+    if ((e.code === 'Tab' || e.code === 'KeyI') && !e.repeat) {
+      if (gameState === 'playing' && player && !isSafeZoneModalOpen) {
+        e.preventDefault();
+        toggleInventoryModal();
+        return;
+      }
+    }
+
+    if (isInventoryModalOpen) return;
+
     if (e.code in keys) {
       keys[e.code] = true;
     }
 
-    // F (principal en PC) o R = Recargar arma
-    if ((e.code === 'KeyF' || e.code === 'KeyR') && !e.repeat) {
-      if (gameState === 'playing' && player) {
+    // R = Recargar arma en combate (o reintento rápido en pantallas de muerte / victoria)
+    if (e.code === 'KeyR' && !e.repeat) {
+      if (gameState === 'playing' && player && !isSafeZoneModalOpen) {
         e.preventDefault();
         player.startReload();
-      } else if (e.code === 'KeyR' && (gameState === 'dead' || gameState === 'won')) {
+      } else if (gameState === 'dead' || gameState === 'won') {
         loadRoom(gameState === 'dead' ? currentRoomIndex : 0, false);
       }
     }
 
-    if (e.code === 'KeyQ') {
+    // Q = Soltar el arma equipada al suelo
+    if (e.code === 'KeyQ' && !e.repeat) {
       e.preventDefault();
-      if (gameState === 'playing' && player) {
-        player.useMedkit();
+      if (gameState === 'playing' && player && !isSafeZoneModalOpen) {
+        player.dropWeapon();
       }
     }
 
@@ -13669,16 +15053,15 @@
       }
     }
 
-    // E inteligente: en Zona Segura abre la Terminal (sin lanzar el arma); en combate abre cofre o lanza arma
+    // E = Terminal Zona Segura / Cofre (mantener) / Recoger arma del suelo
     if (e.code === 'KeyE' && !e.repeat) {
       if (gameState === 'playing' && player) {
-        if (isInSafeZone) {
-          if (isNearSafeZoneTerminal && !isSafeZoneModalOpen) {
-            e.preventDefault();
-            openSafeZoneShop();
-          }
-        } else if (!aimedChestTarget) {
-          player.throwWeapon();
+        if (isInSafeZone && isNearSafeZoneTerminal && !isSafeZoneModalOpen) {
+          e.preventDefault();
+          openSafeZoneShop();
+        } else if (!aimedChestTarget && !isSafeZoneModalOpen && aimedGroundWeapon) {
+          e.preventDefault();
+          player.pickupGroundWeapon(aimedGroundWeapon);
         }
       }
     }
@@ -13688,13 +15071,9 @@
         openSafeZoneShop();
       }
     }
-    if (e.code === 'KeyG' && !e.repeat) {
-      if (gameState === 'playing' && player) {
-        player.throwWeapon();
-      }
-    }
 
-    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+    // ShiftLeft se usa para correr (W + Shift Izquierdo); ShiftRight mantiene apuntado alternativo
+    if (e.code === 'ShiftRight') {
       e.preventDefault();
       if (gameState === 'playing' && player) {
         player.startAiming();
@@ -13707,7 +15086,7 @@
       keys[e.code] = false;
     }
 
-    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+    if (e.code === 'ShiftRight') {
       if (gameState === 'playing' && player) {
         player.stopAiming();
       }
@@ -13716,6 +15095,7 @@
 
   // Controles Táctiles para Móviles (btnTouchMedkit ya cacheado arriba en HUD)
   const btnTouchChest = document.getElementById('btn-touch-chest');
+  const btnTouchPickup = document.getElementById('btn-touch-pickup');
   const btnTouchPunch = document.getElementById('btn-touch-punch');
   const btnTouchThrow = document.getElementById('btn-touch-throw');
   const btnTouchShoot = document.getElementById('btn-touch-shoot');
@@ -13786,7 +15166,7 @@
       e.preventDefault(); e.stopPropagation();
       window.chronoAudio.init();
       if (gameState !== 'playing' || !player) return;
-      player.useMedkit();
+      player.selectMedkitSlot();
       btnTouchMedkit.classList.add('active-touch');
     }, { passive: false });
 
@@ -13803,7 +15183,7 @@
       e.preventDefault(); e.stopPropagation();
       window.chronoAudio.init();
       if (gameState !== 'playing' || !player) return;
-      player.useMedkit();
+      player.selectMedkitSlot();
     });
   }
 
@@ -13827,6 +15207,32 @@
     });
   }
 
+  if (btnTouchPickup) {
+    btnTouchPickup.addEventListener('touchstart', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      window.chronoAudio.init();
+      if (gameState !== 'playing' || !player || !aimedGroundWeapon) return;
+      player.pickupGroundWeapon(aimedGroundWeapon);
+      btnTouchPickup.classList.add('active-touch');
+    }, { passive: false });
+
+    btnTouchPickup.addEventListener('touchend', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      btnTouchPickup.classList.remove('active-touch');
+    }, { passive: false });
+
+    btnTouchPickup.addEventListener('touchcancel', () => {
+      btnTouchPickup.classList.remove('active-touch');
+    });
+
+    btnTouchPickup.addEventListener('click', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      window.chronoAudio.init();
+      if (gameState !== 'playing' || !player || !aimedGroundWeapon) return;
+      player.pickupGroundWeapon(aimedGroundWeapon);
+    });
+  }
+
   if (btnTouchPunch) {
     btnTouchPunch.addEventListener('touchstart', (e) => {
       e.preventDefault(); e.stopPropagation();
@@ -13847,7 +15253,7 @@
       e.preventDefault(); e.stopPropagation();
       window.chronoAudio.init();
       if (gameState !== 'playing' || !player) return;
-      player.throwWeapon();
+      player.dropWeapon();
       btnTouchThrow.classList.add('active-touch');
     }, { passive: false });
 
@@ -13928,7 +15334,7 @@
     window.chronoAudio.init();
 
     if (pointerLockPrompt) pointerLockPrompt.classList.add('hidden');
-    if (gameState !== 'playing' || !player) return;
+    if (gameState !== 'playing' || !player || isInventoryModalOpen || isSafeZoneModalOpen) return;
 
     const screenWidth = window.innerWidth;
     for (let i = 0; i < e.changedTouches.length; i++) {
@@ -14149,6 +15555,78 @@
     }
   }
 
+  const _pickupCamDir = new THREE.Vector3();
+  const _pickupToTarget = new THREE.Vector3();
+  let lastPickupPromptText = '';
+  function updateAimedGroundWeapon() {
+    aimedGroundWeapon = null;
+    if (gameState === 'playing' && player && !isSafeZoneModalOpen && !isInventoryModalOpen && !aimedChestTarget && groundWeapons.length > 0) {
+      camera.getWorldDirection(_pickupCamDir);
+      let bestScore = -Infinity;
+      for (let i = 0; i < groundWeapons.length; i++) {
+        const gw = groundWeapons[i];
+        if (!gw || gw.pickupDelay > 0) continue;
+        if (Math.abs((gw.baseY || 0) - player.feetY) > 1.7) continue;
+        const dx = gw.position.x - player.position.x;
+        const dz = gw.position.z - player.position.z;
+        const horizDist = Math.hypot(dx, dz);
+        if (horizDist > 2.9) continue;
+        _pickupToTarget.set(dx, gw.position.y - player.position.y, dz);
+        const dist3 = _pickupToTarget.length();
+        let dot = 1.0;
+        if (dist3 > 0.05) {
+          _pickupToTarget.multiplyScalar(1 / dist3);
+          dot = _pickupCamDir.dot(_pickupToTarget);
+        }
+        // Aceptar si mira hacia el arma, o si está muy cerca al pie del jugador
+        const minDot = horizDist <= 1.55 ? 0.25 : 0.65;
+        if (dot >= minDot) {
+          const score = dot * 2.2 - horizDist * 0.45;
+          if (score > bestScore) {
+            bestScore = score;
+            aimedGroundWeapon = gw;
+          }
+        }
+      }
+    }
+
+    if (btnTouchPickup) {
+      btnTouchPickup.classList.toggle('pickup-hidden', !aimedGroundWeapon);
+      if (!aimedGroundWeapon) {
+        btnTouchPickup.classList.remove('active-touch');
+      }
+    }
+
+    if (hudPickupPrompt) {
+      const showPrompt = !!aimedGroundWeapon;
+      hudPickupPrompt.classList.toggle('hidden', !showPrompt);
+      if (showPrompt && hudPickupText) {
+        const gw = aimedGroundWeapon;
+        const rDef = getRarityDef(gw.rarity);
+        const hasEmpty = player.slots.some((s) => s === null);
+        const holdingGun = !!(player.weapon && player.weapon.kind === 'gun');
+        let label = '';
+        if (hasEmpty) {
+          label = `RECOGER ${gw.name} (${gw.ammo}/${gw.reserveAmmo || 0})`;
+        } else if (holdingGun) {
+          label = `INTERCAMBIAR ${gw.name} (${gw.ammo}/${gw.reserveAmmo || 0})`;
+        } else {
+          label = `INVENTARIO LLENO · SUELTA UN ARMA [Q]`;
+        }
+        const promptKey = `${rDef.id}|${label}`;
+        if (promptKey !== lastPickupPromptText) {
+          lastPickupPromptText = promptKey;
+          hudPickupText.textContent = label;
+          hudPickupPrompt.style.borderColor = rDef.color;
+          if (hudPickupRarity) {
+            hudPickupRarity.textContent = rDef.name;
+            hudPickupRarity.className = `pickup-rarity-pill rarity-${rDef.id}`;
+          }
+        }
+      }
+    }
+  }
+
   let perfFrameCount = 0;
   let perfTimeAccum = 0;
   let renderedPausedFrame = false;
@@ -14163,7 +15641,7 @@
     const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.1);
     lastTimestamp = timestamp;
 
-    if (gameState === 'playing') {
+    if (gameState === 'playing' && !isInventoryModalOpen) {
       renderedPausedFrame = false;
       matchElapsedSec += dt;
 
@@ -14184,8 +15662,9 @@
       const isAirborne = !!(player && !player.isGrounded);
       const isMoving = isKeyboardMoving || isJoystickMoving || isAirborne;
 
-      // Detección contextual de cofre cercano en la mira (controla botón móvil + aviso PC)
+      // Detección contextual de cofre cercano en la mira y armas recogibles en el suelo
       updateAimedChestTarget();
+      updateAimedGroundWeapon();
 
       // Actualizar cofres y comprobar interacción activa
       let isInteractingChest = false;
@@ -14281,6 +15760,9 @@
       }
       for (let i = debrisParticles.length - 1; i >= 0; i--) {
         if (debrisParticles[i].update(dt, timeScale)) debrisParticles.splice(i, 1);
+      }
+      for (let i = plasmaExplosions.length - 1; i >= 0; i--) {
+        if (plasmaExplosions[i].update(dt, timeScale)) plasmaExplosions.splice(i, 1);
       }
 
       updateHUD();

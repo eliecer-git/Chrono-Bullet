@@ -5247,15 +5247,15 @@ html[data-theme="white"] #screen-main-menu .menu-btn-primary .menu-btn-ico { col
 .fps-bottom-strip {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 13px;
+  gap: 6px;
+  padding: 5px 10px;
   border-radius: 6px;
   background: rgba(11, 18, 30, 0.88);
   border: 1px solid rgba(201, 164, 92, 0.42);
   font-family: var(--font-display);
-  font-size: 0.68rem;
+  font-size: 0.64rem;
   font-weight: 700;
-  letter-spacing: 0.8px;
+  letter-spacing: 0.6px;
   color: #cbd5e1;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
 }
@@ -6363,4 +6363,2165 @@ body.is-touch .hotbar-icon {
 
 body.is-touch .hotbar-name {
   font-size: 0.45rem;
+}
+
+/* ========================================================
+   AVISO CONTEXTUAL PARA RECOGER ARMA DEL SUELO [E] / TÁCTIL
+   ======================================================== */
+.weapon-pickup-prompt {
+  position: absolute;
+  left: 50%;
+  bottom: 108px;
+  transform: translateX(-50%);
+  z-index: 36;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-radius: 7px;
+  background: rgba(10, 18, 30, 0.90);
+  border: 1.5px solid rgba(56, 232, 255, 0.72);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.52), 0 0 14px rgba(56, 232, 255, 0.22);
+  color: #e2f5ff;
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: opacity 0.14s ease, transform 0.14s ease, border-color 0.14s ease;
+}
+
+.weapon-pickup-prompt.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(-50%, 6px);
+}
+
+.pickup-key-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, rgba(56, 232, 255, 0.25), rgba(14, 116, 144, 0.45));
+  border: 1px solid rgba(103, 232, 249, 0.85);
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 900;
+  box-shadow: 0 0 8px rgba(56, 232, 255, 0.35);
+}
+
+.pickup-prompt-text {
+  white-space: nowrap;
+}
+
+body.is-touch .weapon-pickup-prompt {
+  bottom: 74px;
+  padding: 10px 18px;
+  font-size: 0.74rem;
+  border-color: rgba(56, 232, 255, 0.92);
+}
+
+/* Botón móvil de Disparo transformado en CURAR al seleccionar la casilla de Botiquín */
+#mobile-actions-zone .shoot-btn.heal-mode {
+  filter: drop-shadow(0 0 14px rgba(16, 240, 145, 0.75)) !important;
+}
+
+#mobile-actions-zone .shoot-btn.heal-mode.active-touch {
+  filter: brightness(1.18) drop-shadow(0 0 18px rgba(16, 240, 145, 0.95)) !important;
+}
+
+/* ========================================================
+   SISTEMA DE RAREZAS DE ARMAS (COMÚN · RARO · ÉPICO · LEGENDARIO)
+   ======================================================== */
+.fps-weapon-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.fps-rarity-badge,
+.pickup-rarity-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-family: var(--font-display);
+  font-size: 0.56rem;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  line-height: 1.1;
+  flex-shrink: 0;
+  border: 1px solid currentColor;
+}
+
+.fps-rarity-badge.hidden,
+.pickup-rarity-pill.hidden {
+  display: none !important;
+}
+
+.rarity-common {
+  color: #cbd5e1;
+  background: rgba(148, 163, 184, 0.16);
+  border-color: rgba(156, 163, 175, 0.65);
+}
+
+.rarity-rare {
+  color: #60a5fa;
+  background: rgba(59, 130, 246, 0.20);
+  border-color: rgba(59, 130, 246, 0.82);
+  box-shadow: 0 0 10px rgba(59, 130, 246, 0.30);
+}
+
+.rarity-epic {
+  color: #d8b4fe;
+  background: rgba(168, 85, 247, 0.24);
+  border-color: rgba(168, 85, 247, 0.88);
+  box-shadow: 0 0 12px rgba(168, 85, 247, 0.42);
+}
+
+.rarity-legendary {
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.26);
+  border-color: rgba(245, 158, 11, 0.94);
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.55);
+}
+
+/* Tinte sutil de rareza en las casillas de la barra inferior */
+.hotbar-slot.slot-rarity-common {
+  border-top: 2px solid #9ca3af;
+}
+.hotbar-slot.slot-rarity-rare {
+  border-top: 2px solid #3b82f6;
+  box-shadow: inset 0 10px 18px -12px rgba(59, 130, 246, 0.55);
+}
+.hotbar-slot.slot-rarity-epic {
+  border-top: 2px solid #a855f7;
+  box-shadow: inset 0 10px 18px -12px rgba(168, 85, 247, 0.65);
+}
+.hotbar-slot.slot-rarity-legendary {
+  border-top: 2px solid #f59e0b;
+  box-shadow: inset 0 10px 20px -10px rgba(245, 158, 11, 0.78);
+}
+
+.hotbar-slot.slot-rarity-rare.active {
+  border-color: #60a5fa;
+  box-shadow: 0 0 16px rgba(59, 130, 246, 0.55), inset 0 10px 18px -12px rgba(59, 130, 246, 0.65);
+}
+.hotbar-slot.slot-rarity-epic.active {
+  border-color: #c084fc;
+  box-shadow: 0 0 18px rgba(168, 85, 247, 0.65), inset 0 10px 18px -12px rgba(168, 85, 247, 0.75);
+}
+.hotbar-slot.slot-rarity-legendary.active {
+  border-color: #fbbf24;
+  box-shadow: 0 0 20px rgba(245, 158, 11, 0.75), inset 0 10px 20px -10px rgba(245, 158, 11, 0.85);
+}
+
+/* Tinte de borde en la tarjeta de arma inferior derecha */
+#hud-ammo-chip.chip-rarity-rare {
+  border-color: rgba(59, 130, 246, 0.72);
+}
+#hud-ammo-chip.chip-rarity-epic {
+  border-color: rgba(168, 85, 247, 0.82);
+}
+#hud-ammo-chip.chip-rarity-legendary {
+  border-color: rgba(245, 158, 11, 0.92);
+  box-shadow: 0 0 20px rgba(245, 158, 11, 0.28);
+}
+
+/* ========================================================
+   BOTÓN DE INVENTARIO EN HUD (PC Y CELULAR)
+   ======================================================== */
+.fps-inv-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: 0.70rem;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: #7dd3fc;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: color 0.16s ease, text-shadow 0.16s ease;
+}
+
+.fps-inv-inline:hover {
+  color: #ffffff;
+  text-shadow: 0 0 10px rgba(56, 232, 255, 0.75);
+}
+
+.fps-inv-ico {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.mobile-inv-btn {
+  position: absolute;
+  top: 66px;
+  right: 14px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(56, 232, 255, 0.65);
+  background: rgba(10, 22, 40, 0.86);
+  color: #7dd3fc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), 0 0 12px rgba(56, 232, 255, 0.18);
+}
+
+.mobile-inv-btn svg {
+  width: 19px;
+  height: 19px;
+}
+
+.mobile-inv-btn:active {
+  transform: scale(0.9);
+  background: rgba(18, 42, 74, 0.95);
+  color: #ffffff;
+}
+
+/* ========================================================
+   MODAL DE INVENTARIO TÁCTICO (ARMAS + MUNICIÓN Y CUCHILLO)
+   ======================================================== */
+.inv-modal-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 96;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+  background: radial-gradient(circle at 50% 45%, rgba(6, 16, 34, 0.48) 0%, rgba(3, 7, 16, 0.74) 100%);
+  pointer-events: auto;
+  animation: invFadeIn 0.16s ease-out;
+}
+
+.inv-modal-overlay.hidden {
+  display: none !important;
+}
+
+@keyframes invFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.inv-panel {
+  position: relative;
+  width: min(920px, 95vw);
+  max-height: min(630px, 92vh);
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  background: linear-gradient(175deg, rgba(12, 26, 50, 0.94) 0%, rgba(7, 16, 32, 0.96) 55%, rgba(5, 12, 24, 0.97) 100%);
+  border: 1.5px solid rgba(56, 189, 248, 0.62);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.78),
+    0 0 32px rgba(14, 165, 233, 0.22),
+    inset 0 1px 0 rgba(186, 230, 253, 0.35),
+    inset 0 0 40px rgba(14, 165, 233, 0.08);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  overflow: hidden;
+}
+
+/* Destello luminoso azul en el borde superior (estilo referencia) */
+.inv-top-flare {
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 44%;
+  height: 3px;
+  background: linear-gradient(90deg, transparent 0%, #38bdf8 30%, #e0f2fe 50%, #38bdf8 70%, transparent 100%);
+  box-shadow: 0 0 18px 3px rgba(56, 189, 248, 0.72);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.inv-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 18px 11px;
+  background: linear-gradient(90deg, rgba(16, 36, 68, 0.85) 0%, rgba(10, 22, 44, 0.72) 100%);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.28);
+  flex-shrink: 0;
+}
+
+.inv-header-left {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.inv-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.28rem;
+  font-weight: 900;
+  letter-spacing: 2.2px;
+  color: #f8fafc;
+  text-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
+}
+
+.inv-header-sub {
+  font-family: var(--font-display);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  color: #7dd3fc;
+  opacity: 0.88;
+}
+
+.inv-header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.inv-shortcut-hint {
+  font-family: var(--font-display);
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: #94a3b8;
+  letter-spacing: 0.8px;
+}
+
+.inv-shortcut-hint kbd {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(15, 32, 58, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #bae6fd;
+  font-family: var(--font-display);
+  font-size: 0.60rem;
+}
+
+.inv-close-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  border: 1px solid rgba(125, 211, 252, 0.35);
+  background: rgba(12, 26, 48, 0.8);
+  color: #e0f2fe;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.inv-close-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.inv-close-btn:hover {
+  background: rgba(239, 68, 68, 0.25);
+  border-color: rgba(248, 113, 113, 0.85);
+  color: #ffffff;
+}
+
+.inv-close-btn:active {
+  transform: scale(0.92);
+}
+
+/* --- Cuerpo de dos columnas: Armas (Izquierda) + Cuchillo y Munición (Derecha) --- */
+.inv-body {
+  display: grid;
+  grid-template-columns: 1.18fr 0.92fr;
+  gap: 16px;
+  padding: 14px 18px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.inv-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.inv-col-label {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 1.8px;
+  color: #7dd3fc;
+}
+
+.inv-col-tip {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+/* --- Columna Izquierda: Tarjetas de Armas Reordenables --- */
+.inv-weapons-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.inv-weapons-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.inv-weapon-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 104px;
+  padding: 10px 12px 10px 16px;
+  border-radius: 9px;
+  background: linear-gradient(105deg, rgba(16, 30, 56, 0.92) 0%, rgba(10, 20, 38, 0.92) 65%, rgba(8, 16, 30, 0.95) 100%);
+  border: 1.5px solid rgba(100, 148, 200, 0.34);
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.inv-weapon-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  background: var(--inv-rarity-color, #94a3b8);
+  box-shadow: 0 0 12px var(--inv-rarity-color, rgba(148, 163, 184, 0.6));
+}
+
+.inv-weapon-card.inv-rarity-common {
+  --inv-rarity-color: #94a3b8;
+  background: linear-gradient(95deg, rgba(148, 163, 184, 0.18) 0%, rgba(14, 24, 44, 0.92) 48%, rgba(9, 17, 32, 0.96) 100%);
+  border-color: rgba(148, 163, 184, 0.42);
+}
+
+.inv-weapon-card.inv-rarity-rare {
+  --inv-rarity-color: #38bdf8;
+  background: linear-gradient(95deg, rgba(14, 165, 233, 0.28) 0%, rgba(12, 26, 52, 0.92) 52%, rgba(8, 18, 36, 0.96) 100%);
+  border-color: rgba(56, 189, 248, 0.58);
+}
+
+.inv-weapon-card.inv-rarity-epic {
+  --inv-rarity-color: #a855f7;
+  background: linear-gradient(95deg, rgba(168, 85, 247, 0.30) 0%, rgba(28, 18, 56, 0.92) 52%, rgba(12, 16, 36, 0.96) 100%);
+  border-color: rgba(168, 85, 247, 0.64);
+}
+
+.inv-weapon-card.inv-rarity-legendary {
+  --inv-rarity-color: #f59e0b;
+  background: linear-gradient(95deg, rgba(245, 158, 11, 0.30) 0%, rgba(42, 28, 14, 0.90) 52%, rgba(14, 18, 32, 0.96) 100%);
+  border-color: rgba(245, 158, 11, 0.68);
+}
+
+.inv-weapon-card:hover {
+  border-color: rgba(125, 211, 252, 0.85);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
+}
+
+.inv-weapon-card.is-selected {
+  border-color: #38e8ff;
+  box-shadow:
+    0 0 0 1px rgba(56, 232, 255, 0.65),
+    0 0 22px rgba(56, 232, 255, 0.28),
+    inset 0 0 22px rgba(56, 232, 255, 0.10);
+}
+
+.inv-weapon-card.is-empty {
+  min-height: 88px;
+  background: rgba(8, 17, 33, 0.72);
+  border: 1.5px dashed rgba(100, 148, 200, 0.30);
+}
+
+.inv-weapon-card.is-empty::before {
+  background: rgba(100, 116, 139, 0.42);
+  box-shadow: none;
+}
+
+.inv-weapon-card.is-dragging {
+  opacity: 0.45;
+  transform: scale(0.98);
+}
+
+.inv-weapon-card.is-drag-over {
+  border: 2px dashed #38e8ff !important;
+  box-shadow: 0 0 24px rgba(56, 232, 255, 0.48), inset 0 0 26px rgba(56, 232, 255, 0.16) !important;
+  transform: scale(1.01);
+}
+
+.inv-weapon-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.inv-weapon-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.inv-slot-tags {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.inv-order-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: rgba(6, 14, 28, 0.82);
+  border: 1px solid rgba(125, 211, 252, 0.42);
+  font-family: var(--font-display);
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: #e0f2fe;
+}
+
+.inv-order-pill .inv-key-mini {
+  color: #facc15;
+  font-size: 0.60rem;
+}
+
+.inv-equipped-tag {
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(250, 204, 21, 0.18);
+  border: 1px solid rgba(250, 204, 21, 0.72);
+  font-family: var(--font-display);
+  font-size: 0.56rem;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #fde047;
+}
+
+.inv-weapon-ammo {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: #f8fafc;
+  white-space: nowrap;
+}
+
+.inv-weapon-ammo .inv-ammo-sep {
+  color: #7dd3fc;
+  margin: 0 2px;
+  font-weight: 600;
+}
+
+.inv-weapon-ammo.is-dry {
+  color: #fb7185;
+}
+
+.inv-weapon-art-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+}
+
+.inv-weapon-art {
+  width: 176px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.inv-weapon-art img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.65));
+  pointer-events: none;
+}
+
+.inv-weapon-art svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
+}
+
+.inv-weapon-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.inv-weapon-name {
+  font-family: var(--font-display);
+  font-size: 0.80rem;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  color: #f1f5f9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.inv-weapon-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.inv-empty-label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 0.70rem;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  color: rgba(148, 163, 184, 0.55);
+  padding: 12px 0;
+}
+
+/* Controles de orden (▲ / ▼ y agarre) en cada ranura de arma */
+.inv-order-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex-shrink: 0;
+  padding-left: 8px;
+  border-left: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.inv-move-btn {
+  width: 30px;
+  height: 26px;
+  border-radius: 6px;
+  border: 1px solid rgba(125, 211, 252, 0.35);
+  background: rgba(11, 24, 46, 0.9);
+  color: #bae6fd;
+  font-size: 0.68rem;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease, color 0.14s ease;
+}
+
+.inv-move-btn:hover:not(:disabled) {
+  background: rgba(56, 189, 248, 0.25);
+  border-color: #38e8ff;
+  color: #ffffff;
+}
+
+.inv-move-btn:active:not(:disabled) {
+  transform: scale(0.9);
+}
+
+.inv-move-btn:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+
+.inv-drag-grip {
+  font-size: 0.66rem;
+  letter-spacing: 1px;
+  color: rgba(148, 163, 184, 0.55);
+  line-height: 1;
+  cursor: grab;
+  user-select: none;
+}
+
+/* --- Columna Derecha: Cuchillo y Munición --- */
+.inv-gear-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.inv-gear-block {
+  display: flex;
+  flex-direction: column;
+}
+
+.inv-knife-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  min-height: 82px;
+  border-radius: 9px;
+  background: linear-gradient(105deg, rgba(16, 34, 58, 0.94) 0%, rgba(9, 19, 36, 0.96) 100%);
+  border: 1.5px solid rgba(56, 189, 248, 0.42);
+  cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease;
+}
+
+.inv-knife-card:hover {
+  border-color: rgba(125, 211, 252, 0.85);
+  transform: translateY(-1px);
+}
+
+.inv-knife-card.is-selected {
+  border-color: #38e8ff;
+  box-shadow: 0 0 0 1px rgba(56, 232, 255, 0.65), 0 0 20px rgba(56, 232, 255, 0.25);
+}
+
+.inv-knife-art {
+  width: 84px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.inv-knife-art svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65));
+}
+
+.inv-knife-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.inv-knife-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.inv-knife-name {
+  font-family: var(--font-display);
+  font-size: 0.80rem;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  color: #f8fafc;
+}
+
+.inv-knife-sub {
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.inv-knife-infinity {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: #38e8ff;
+}
+
+/* Cuadrícula de Munición (2 columnas estilo referencia) */
+.inv-ammo-block {
+  flex: 1;
+}
+
+.inv-ammo-total-badge {
+  font-family: var(--font-display);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #facc15;
+}
+
+.inv-ammo-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+
+.inv-ammo-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(13, 25, 46, 0.90) 0%, rgba(8, 17, 32, 0.95) 100%);
+  border: 1.5px solid rgba(71, 114, 168, 0.34);
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+
+.inv-ammo-card.is-carried {
+  border-color: rgba(56, 189, 248, 0.56);
+  background: linear-gradient(180deg, rgba(16, 35, 64, 0.94) 0%, rgba(10, 22, 42, 0.96) 100%);
+}
+
+.inv-ammo-card.is-empty-ammo {
+  opacity: 0.54;
+}
+
+.inv-ammo-card:hover {
+  opacity: 1;
+  border-color: rgba(125, 211, 252, 0.85);
+  transform: translateY(-1px);
+}
+
+.inv-ammo-card.is-selected {
+  opacity: 1;
+  border-color: #38e8ff;
+  box-shadow: 0 0 0 1px rgba(56, 232, 255, 0.55), 0 0 16px rgba(56, 232, 255, 0.22);
+}
+
+.inv-ammo-ico {
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.inv-ammo-ico svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.55));
+}
+
+.inv-ammo-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.inv-ammo-name {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #e2e8f0;
+  line-height: 1.15;
+}
+
+.inv-ammo-mag-hint {
+  font-size: 0.64rem;
+  font-weight: 600;
+  color: #7dd3fc;
+}
+
+.inv-ammo-count {
+  font-family: var(--font-display);
+  font-size: 1.04rem;
+  font-weight: 900;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.inv-ammo-card.is-empty-ammo .inv-ammo-count {
+  color: #64748b;
+}
+
+/* --- Pie de Inventario (Descripción + Descartar + Equipar amarillo) --- */
+.inv-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 18px 14px;
+  background: linear-gradient(180deg, rgba(8, 18, 35, 0.82) 0%, rgba(5, 12, 24, 0.96) 100%);
+  border-top: 1px solid rgba(56, 189, 248, 0.26);
+  flex-shrink: 0;
+}
+
+.inv-detail-box {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.inv-detail-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.inv-detail-name {
+  font-family: var(--font-display);
+  font-size: 0.90rem;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #ffffff;
+}
+
+.inv-detail-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-family: var(--font-display);
+  font-size: 0.58rem;
+  font-weight: 900;
+  letter-spacing: 1px;
+  border: 1px solid currentColor;
+}
+
+.inv-detail-badge.badge-melee {
+  color: #67e8f9;
+  background: rgba(6, 182, 212, 0.20);
+  border-color: rgba(103, 232, 249, 0.72);
+}
+
+.inv-detail-badge.badge-ammo {
+  color: #fde047;
+  background: rgba(234, 179, 8, 0.20);
+  border-color: rgba(250, 204, 21, 0.72);
+}
+
+.inv-detail-desc {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #cbd5e1;
+  line-height: 1.28;
+}
+
+.inv-detail-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 2px;
+  font-family: var(--font-display);
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #7dd3fc;
+}
+
+.inv-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.inv-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-family: var(--font-display);
+  font-size: 0.80rem;
+  font-weight: 900;
+  letter-spacing: 0.9px;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+  white-space: nowrap;
+}
+
+.inv-action-btn svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+.inv-action-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.inv-action-btn:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
+.inv-btn-discard {
+  background: rgba(15, 29, 52, 0.92);
+  border: 1.5px solid rgba(125, 211, 252, 0.34);
+  color: #e2e8f0;
+}
+
+.inv-btn-discard:hover:not(:disabled) {
+  background: rgba(220, 38, 38, 0.28);
+  border-color: rgba(248, 113, 113, 0.85);
+  color: #ffffff;
+}
+
+.inv-btn-equip {
+  min-width: 146px;
+  background: linear-gradient(180deg, #ffe047 0%, #f5b800 100%);
+  border: 1.5px solid #fef08a;
+  color: #111827;
+  box-shadow: 0 6px 20px rgba(245, 184, 0, 0.34);
+}
+
+.inv-btn-equip:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow: 0 8px 26px rgba(245, 184, 0, 0.50);
+}
+
+.inv-btn-equip.is-equipped {
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.25) 0%, rgba(6, 95, 70, 0.45) 100%);
+  border-color: rgba(52, 211, 153, 0.78);
+  color: #6ee7b7;
+  box-shadow: none;
+}
+
+/* Responsivo para pantallas medianas y móviles horizontales */
+@media (max-width: 820px) {
+  .inv-panel {
+    width: 97vw;
+    max-height: 94vh;
+  }
+  .inv-body {
+    grid-template-columns: 1.08fr 0.92fr;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+  .inv-weapon-card {
+    min-height: 82px;
+    padding: 7px 9px 7px 13px;
+  }
+  .inv-weapon-art {
+    width: 112px;
+    height: 44px;
+  }
+  .inv-weapon-name {
+    font-size: 0.70rem;
+  }
+  .inv-knife-card {
+    min-height: 68px;
+    padding: 8px 10px;
+  }
+  .inv-knife-art {
+    width: 62px;
+    height: 38px;
+  }
+  .inv-ammo-grid {
+    gap: 6px;
+  }
+  .inv-ammo-card {
+    padding: 7px 8px;
+    gap: 7px;
+  }
+  .inv-ammo-ico {
+    width: 30px;
+    height: 30px;
+  }
+  .inv-ammo-count {
+    font-size: 0.90rem;
+  }
+  .inv-footer {
+    padding: 9px 12px 10px;
+    gap: 10px;
+  }
+  .inv-action-btn {
+    padding: 8px 13px;
+    font-size: 0.72rem;
+  }
+  .inv-btn-equip {
+    min-width: 112px;
+  }
+}
+
+@media (max-width: 600px) {
+  .inv-body {
+    grid-template-columns: 1fr;
+  }
+  .inv-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .inv-footer-actions {
+    justify-content: flex-end;
+  }
+}
+
+/* Botón móvil RECOGER ARMA (aparece solo al acercarse/mirar un arma en el suelo) */
+#mobile-actions-zone .pickup-btn {
+  width: clamp(64px, 8.8vw, 84px);
+  height: clamp(64px, 8.8vw, 84px);
+  right: 266px;
+  bottom: 164px;
+  filter: drop-shadow(0 0 12px rgba(45, 240, 190, 0.55));
+}
+
+#mobile-actions-zone .pickup-btn.pickup-hidden {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transform: scale(0.75);
+}
+
+#mobile-actions-zone .pickup-btn.active-touch {
+  filter: brightness(1.18) drop-shadow(0 0 18px rgba(45, 240, 190, 0.92)) !important;
+}
+
+/* Pareja superior en columna derecha del Inventario: Cuchillo + Botiquín */
+.inv-top-gear-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.inv-top-gear-grid .inv-knife-card {
+  gap: 10px;
+  padding: 9px 10px;
+  min-height: 78px;
+}
+
+.inv-top-gear-grid .inv-knife-art {
+  width: 50px;
+  height: 36px;
+}
+
+.inv-medkit-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  min-height: 78px;
+  border-radius: 9px;
+  background: linear-gradient(105deg, rgba(12, 42, 34, 0.94) 0%, rgba(8, 22, 20, 0.96) 100%);
+  border: 1.5px solid rgba(52, 211, 153, 0.45);
+  cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+}
+
+.inv-medkit-card:hover {
+  border-color: #34d399;
+  box-shadow: 0 0 14px rgba(52, 211, 153, 0.28);
+}
+
+.inv-medkit-card.is-selected {
+  border-color: #6ee7b7;
+  box-shadow: 0 0 18px rgba(52, 211, 153, 0.42);
+}
+
+.inv-medkit-card.is-empty {
+  opacity: 0.52;
+  filter: grayscale(0.45);
+}
+
+.inv-medkit-art {
+  width: 40px;
+  height: 36px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #34d399;
+}
+
+.inv-medkit-art svg {
+  width: 100%;
+  height: 100%;
+}
+
+.inv-medkit-count {
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 900;
+  color: #6ee7b7;
+}
+
+.inv-detail-badge.badge-medkit {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.22);
+  border-color: rgba(52, 211, 153, 0.85);
+}
+
+@media (max-width: 720px) {
+  .inv-top-gear-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* ========================================================
+   LOBBY PRINCIPAL V2 (REFERENCIA BATTLE ROYALE + SOLDADO 3D)
+   ======================================================== */
+#screen-main-menu.lobby-v2 {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: #070c14;
+  color: #eaf4ff;
+  user-select: none;
+  font-family: var(--font-display, 'Orbitron', sans-serif);
+}
+
+/* Fondo del hangar + viñeta cinemática */
+.lobby-bg-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.lobby-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  filter: brightness(0.92) contrast(1.06) saturate(1.05);
+  transform: scale(1.02);
+}
+
+.lobby-bg-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(6, 11, 20, 0.72) 0%, rgba(6, 11, 20, 0.08) 18%, rgba(6, 11, 20, 0.06) 76%, rgba(5, 9, 17, 0.84) 100%),
+    radial-gradient(ellipse 78% 72% at 50% 48%, rgba(0, 0, 0, 0) 40%, rgba(4, 8, 15, 0.62) 100%);
+}
+
+#screen-main-menu.lobby-v2 .menu-particles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.75;
+}
+
+/* Escenario central del Soldado 3D */
+.lobby-hero-stage {
+  position: absolute;
+  inset: 52px 0 64px 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  pointer-events: auto;
+}
+
+.lobby-hero-stage:active {
+  cursor: grabbing;
+}
+
+.lobby-hero-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.lobby-hero-floor-glow {
+  position: absolute;
+  bottom: 4%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: clamp(220px, 24vw, 340px);
+  height: clamp(36px, 5vh, 58px);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(56, 232, 255, 0.36) 0%, rgba(245, 196, 81, 0.16) 46%, rgba(0, 0, 0, 0) 74%);
+  filter: blur(6px);
+  pointer-events: none;
+}
+
+/* BARRA SUPERIOR */
+.lobby-topbar {
+  position: relative;
+  z-index: 10;
+  height: 56px;
+  padding: 0 22px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  background: linear-gradient(180deg, rgba(10, 17, 29, 0.92) 0%, rgba(9, 15, 25, 0.76) 100%);
+  border-bottom: 1px solid rgba(164, 204, 236, 0.18);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: auto;
+}
+
+.lobby-nav-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  height: 56px;
+}
+
+.lobby-nav-tab {
+  position: relative;
+  padding: 0 18px;
+  background: transparent;
+  border: none;
+  color: rgba(206, 224, 244, 0.78);
+  font-family: var(--font-display, 'Orbitron', sans-serif);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  cursor: pointer;
+  transition: color 0.16s ease, background 0.16s ease;
+}
+
+.lobby-nav-tab:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.lobby-nav-tab.active {
+  color: #f6d57a;
+  background: linear-gradient(180deg, rgba(246, 213, 122, 0.04) 0%, rgba(246, 213, 122, 0.15) 100%);
+}
+
+.lobby-nav-tab.active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #d99b26, #ffe38f, #d99b26);
+  box-shadow: 0 0 10px rgba(246, 213, 122, 0.65);
+}
+
+/* Perfil y Monedas arriba derecha */
+.lobby-top-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.lobby-profile-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 6px;
+  background: rgba(16, 26, 42, 0.72);
+  border: 1px solid rgba(164, 204, 236, 0.22);
+}
+
+.lobby-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #2a4768, #0f1b2d);
+  border: 1.5px solid #e6c16a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #bfe9ff;
+  flex-shrink: 0;
+}
+
+.lobby-avatar svg {
+  width: 19px;
+  height: 19px;
+}
+
+.lobby-profile-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 96px;
+}
+
+.lobby-profile-name {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  color: #ffffff;
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lobby-profile-lvl-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lobby-lvl-txt {
+  font-size: 0.58rem;
+  font-weight: 700;
+  color: #93b4d4;
+}
+
+.lobby-xp-track {
+  width: 58px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.lobby-xp-fill {
+  display: block;
+  width: 68%;
+  height: 100%;
+  background: linear-gradient(90deg, #d99b26, #fde68a);
+}
+
+.lobby-currencies {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 6px;
+}
+
+.lobby-curr-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.lobby-curr-ico {
+  font-size: 0.76rem;
+}
+
+.lobby-curr-val {
+  color: #fde68a;
+  letter-spacing: 0.4px;
+}
+
+.lobby-gem-val {
+  color: #7dd3fc;
+}
+
+.lobby-mini-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  border: 1px solid rgba(164, 204, 236, 0.24);
+  background: rgba(16, 26, 42, 0.76);
+  color: #cde3f8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.lobby-mini-icon-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.lobby-mini-icon-btn:hover {
+  border-color: #38e8ff;
+  color: #ffffff;
+  background: rgba(22, 46, 68, 0.9);
+}
+
+.lobby-mini-icon-btn.lobby-logout-ico:hover {
+  border-color: #f87171;
+  color: #fecaca;
+}
+
+/* CUERPO CENTRAL 3 COLUMNAS */
+.lobby-main-grid {
+  position: relative;
+  z-index: 6;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: clamp(275px, 26vw, 355px) 1fr clamp(245px, 21vw, 295px);
+  align-items: stretch;
+  padding: 14px 22px 10px;
+  gap: 14px;
+  pointer-events: none;
+}
+
+.lobby-left-col,
+.lobby-right-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  pointer-events: auto;
+}
+
+/* LOGO CHRONO-BULLET ARRIBA IZQUIERDA */
+.lobby-brand {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 4px 2px;
+  min-height: 76px;
+}
+
+.lobby-brand-emblem {
+  position: absolute;
+  width: 78px;
+  height: 78px;
+  opacity: 0.92;
+  filter: drop-shadow(0 0 12px rgba(56, 232, 255, 0.45));
+}
+
+.lobby-brand-emblem svg {
+  width: 100%;
+  height: 100%;
+}
+
+.lb-ring-outer {
+  fill: rgba(8, 22, 36, 0.55);
+  stroke: #d9a74a;
+  stroke-width: 5;
+  stroke-dasharray: 14 5;
+}
+
+.lb-ring-inner {
+  fill: none;
+  stroke: #38e8ff;
+  stroke-width: 3;
+}
+
+.lb-ticks line {
+  stroke: #f6d57a;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+
+.lb-hands line {
+  stroke: #7dd3fc;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+
+.lb-core {
+  fill: #ffffff;
+}
+
+.lobby-brand-title {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  font-size: clamp(1.38rem, 2.25vw, 1.92rem);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 2px;
+  background: linear-gradient(180deg, #ffffff 0%, #dbeafe 55%, #93c5fd 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 12px rgba(56, 232, 255, 0.25));
+}
+
+.lobby-brand-title .lb-dash {
+  color: #f6d57a;
+  -webkit-text-fill-color: #f6d57a;
+}
+
+/* TARJETAS DE MODO DE JUEGO */
+.lobby-mode-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  justify-content: center;
+}
+
+.lobby-mode-card {
+  position: relative;
+  width: 100%;
+  height: clamp(102px, 16.5vh, 134px);
+  border-radius: 7px;
+  border: 1.5px solid rgba(154, 192, 226, 0.3);
+  background: #0d1624;
+  overflow: hidden;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+  transition: transform 0.16s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.lobby-mode-card:hover {
+  transform: translateX(4px);
+  border-color: rgba(246, 213, 122, 0.72);
+}
+
+.lobby-mode-card.selected {
+  border: 2px solid #f6d57a;
+  box-shadow:
+    0 0 0 1px rgba(255, 234, 167, 0.45),
+    0 0 22px rgba(245, 196, 81, 0.36),
+    0 10px 26px rgba(0, 0, 0, 0.6);
+}
+
+.mode-card-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.35s ease, filter 0.25s ease;
+  filter: brightness(0.84);
+}
+
+.lobby-mode-card.selected .mode-card-bg,
+.lobby-mode-card:hover .mode-card-bg {
+  transform: scale(1.05);
+  filter: brightness(0.98);
+}
+
+.mode-card-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(6, 12, 22, 0.12) 0%, rgba(6, 12, 22, 0.38) 52%, rgba(5, 10, 18, 0.92) 100%);
+}
+
+.mode-card-pill-top {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  z-index: 2;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgba(11, 19, 32, 0.86);
+  border: 1px solid rgba(154, 212, 245, 0.45);
+  color: #e2f3ff;
+  font-size: 0.54rem;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+}
+
+.mode-card-bottom {
+  position: absolute;
+  left: 11px;
+  right: 10px;
+  bottom: 9px;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mode-card-info {
+  min-width: 0;
+}
+
+.mode-card-name {
+  font-size: 0.98rem;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #ffffff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+}
+
+.mode-card-sub {
+  margin-top: 2px;
+  font-family: var(--font-body, sans-serif);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: rgba(206, 226, 246, 0.82);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mode-card-state {
+  flex-shrink: 0;
+  padding: 4px 9px;
+  border-radius: 4px;
+  font-size: 0.56rem;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: #d6e8f8;
+  background: rgba(15, 26, 42, 0.86);
+  border: 1px solid rgba(164, 204, 236, 0.4);
+}
+
+.lobby-mode-card.selected .mode-card-state {
+  color: #1c1404;
+  background: linear-gradient(180deg, #f8df96 0%, #d9a036 100%);
+  border-color: #fff3c4;
+  box-shadow: 0 0 10px rgba(245, 196, 81, 0.45);
+}
+
+/* CENTRO: BOTÓN DISCRETO PARA CAMBIAR SOLDADO 3D */
+.lobby-center-spacer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 10px;
+  pointer-events: none;
+}
+
+.lobby-soldier-swap-pill {
+  pointer-events: auto;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 208, 242, 0.35);
+  background: rgba(9, 17, 30, 0.72);
+  color: rgba(210, 234, 255, 0.88);
+  font-family: var(--font-display, 'Orbitron', sans-serif);
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.lobby-soldier-swap-pill:hover {
+  border-color: #38e8ff;
+  color: #ffffff;
+  background: rgba(16, 40, 62, 0.88);
+}
+
+/* COLUMNA DERECHA: GRUPO + AMIGOS ONLINE */
+.lobby-right-col {
+  justify-content: center;
+}
+
+.lobby-panel {
+  background: rgba(12, 20, 34, 0.82);
+  border: 1px solid rgba(148, 188, 224, 0.24);
+  border-radius: 7px;
+  padding: 10px 11px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.44);
+}
+
+.lobby-panel-head {
+  font-size: 0.74rem;
+  font-weight: 900;
+  letter-spacing: 1.2px;
+  color: #dbeafe;
+  padding-bottom: 7px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid rgba(148, 188, 224, 0.18);
+}
+
+.lobby-party-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lobby-party-slot {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 5px;
+  border: 1px solid rgba(148, 188, 224, 0.2);
+  background: rgba(20, 32, 50, 0.7);
+  color: #cbd5e1;
+  font-family: var(--font-display, 'Orbitron', sans-serif);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-align: left;
+}
+
+.lobby-party-slot.is-leader {
+  background: linear-gradient(90deg, rgba(32, 48, 72, 0.9), rgba(20, 32, 50, 0.78));
+  border-color: rgba(246, 213, 122, 0.45);
+  color: #ffffff;
+}
+
+.party-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(56, 232, 255, 0.2);
+  border: 1px solid rgba(246, 213, 122, 0.65);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+}
+
+.party-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.party-tag-leader {
+  color: #f6d57a;
+  font-size: 0.58rem;
+  font-weight: 900;
+}
+
+.lobby-party-slot.is-invite {
+  cursor: pointer;
+  color: rgba(186, 208, 232, 0.76);
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.lobby-party-slot.is-invite:hover {
+  border-color: #38e8ff;
+  color: #ffffff;
+  background: rgba(24, 48, 74, 0.85);
+}
+
+.party-plus {
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  border: 1px solid rgba(148, 188, 224, 0.35);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  color: #93c5fd;
+}
+
+.lobby-friends-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lobby-friend-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 5px;
+  background: rgba(18, 29, 46, 0.68);
+  border: 1px solid rgba(148, 188, 224, 0.14);
+}
+
+.friend-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.68rem;
+  font-weight: 900;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.friend-avatar.av-1 { background: linear-gradient(135deg, #2563eb, #38e8ff); }
+.friend-avatar.av-2 { background: linear-gradient(135deg, #b45309, #f59e0b); }
+.friend-avatar.av-3 { background: linear-gradient(135deg, #7c3aed, #c084fc); }
+
+.friend-name {
+  flex: 1;
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: #e2f0ff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.friend-tag {
+  font-style: normal;
+  color: #4ade80;
+  font-size: 0.56rem;
+  font-weight: 800;
+}
+
+.friend-dot.online {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 8px #22c55e;
+  flex-shrink: 0;
+}
+
+.lobby-social-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+}
+
+.lobby-social-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 5px;
+  border: 1px solid rgba(148, 188, 224, 0.18);
+  background: rgba(20, 32, 50, 0.72);
+  color: #dbeafe;
+  font-family: var(--font-display, 'Orbitron', sans-serif);
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.lobby-social-btn:hover {
+  border-color: #38e8ff;
+  background: rgba(24, 48, 74, 0.9);
+}
+
+/* BARRA INFERIOR Y BOTÓN ¡JUGAR! DORADO */
+.lobby-bottombar {
+  position: relative;
+  z-index: 10;
+  height: 68px;
+  padding: 0 22px 8px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  background: linear-gradient(0deg, rgba(7, 12, 22, 0.92) 0%, rgba(7, 12, 22, 0.35) 75%, rgba(7, 12, 22, 0) 100%);
+  pointer-events: none;
+}
+
+.lobby-bottom-left,
+.lobby-bottom-right,
+.lobby-play-cluster {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.lobby-footer-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 13px;
+  border-radius: 5px;
+  border: 1px solid rgba(148, 188, 224, 0.26);
+  background: rgba(13, 22, 36, 0.84);
+  color: #dbeafe;
+  font-family: var(--font-display, 'Orbitron', sans-serif);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.9px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+}
+
+.lobby-footer-btn:hover {
+  border-color: #f6d57a;
+  color: #ffffff;
+  background: rgba(22, 38, 60, 0.92);
+  transform: translateY(-1px);
+}
+
+.lobby-play-cluster {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 16px;
+  background: linear-gradient(180deg, rgba(14, 24, 40, 0.9) 0%, rgba(9, 16, 28, 0.95) 100%);
+  border: 1px solid rgba(164, 204, 236, 0.28);
+  border-bottom: none;
+  border-radius: 10px 10px 0 0;
+  box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.5);
+}
+
+.lobby-play-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  min-width: 128px;
+}
+
+.lobby-play-meta.left {
+  text-align: right;
+}
+
+.lobby-play-meta.right {
+  text-align: left;
+}
+
+.lpm-kicker {
+  font-size: 0.54rem;
+  font-weight: 700;
+  color: #93b4d4;
+  letter-spacing: 0.8px;
+}
+
+.lpm-val {
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: #ffffff;
+  letter-spacing: 0.6px;
+}
+
+.lpm-sub {
+  font-size: 0.54rem;
+  font-weight: 700;
+  color: #7dd3fc;
+}
+
+.lobby-play-btn {
+  position: relative;
+  min-width: 210px;
+  height: 54px;
+  padding: 3px;
+  border: none;
+  background: linear-gradient(180deg, #fff2be 0%, #e4b14b 48%, #9b6a17 100%);
+  clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 16px 100%, 0 50%);
+  cursor: pointer;
+  filter: drop-shadow(0 0 14px rgba(56, 232, 255, 0.45)) drop-shadow(0 4px 14px rgba(245, 196, 81, 0.45));
+  transition: transform 0.14s ease, filter 0.16s ease;
+}
+
+.lobby-play-btn-inner {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #f8df95 0%, #d8a23b 52%, #b57d1d 100%);
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%);
+  color: #1b1304;
+  font-family: var(--font-display, 'Orbitron', sans-serif);
+  font-size: 1.32rem;
+  font-weight: 900;
+  letter-spacing: 2.2px;
+  text-shadow: 0 1px 0 rgba(255, 248, 214, 0.6);
+}
+
+.lobby-play-btn:hover {
+  transform: scale(1.04);
+  filter: drop-shadow(0 0 22px rgba(56, 232, 255, 0.7)) drop-shadow(0 6px 20px rgba(245, 196, 81, 0.65));
+}
+
+.lobby-play-btn:active {
+  transform: scale(0.98);
+}
+
+/* Toast del Lobby */
+.lobby-toast {
+  position: fixed;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  padding: 9px 18px;
+  border-radius: 7px;
+  background: rgba(10, 18, 32, 0.94);
+  border: 1px solid rgba(56, 232, 255, 0.65);
+  color: #e2f5ff;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.lobby-toast.hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -8px);
+}
+
+/* Responsivo para pantallas medianas y móvil horizontal */
+@media (max-width: 1120px) {
+  .lobby-topbar {
+    grid-template-columns: auto 1fr;
+    padding: 0 12px;
+  }
+  .lobby-top-left-spacer {
+    display: none;
+  }
+  .lobby-nav-tab {
+    padding: 0 11px;
+    font-size: 0.72rem;
+  }
+  .lobby-play-meta {
+    display: none;
+  }
+  .lobby-footer-btn {
+    padding: 8px 10px;
+    font-size: 0.6rem;
+  }
+}
+
+@media (max-width: 860px) {
+  .lobby-main-grid {
+    grid-template-columns: minmax(220px, 38vw) 1fr;
+    padding: 8px 12px 6px;
+  }
+  .lobby-right-col {
+    display: none;
+  }
+  .lobby-bottom-left,
+  .lobby-bottom-right {
+    display: none;
+  }
+  .lobby-bottombar {
+    justify-content: center;
+  }
+  .lobby-mode-card {
+    height: 82px;
+  }
+  .lobby-brand {
+    min-height: 52px;
+  }
+  .lobby-brand-emblem {
+    width: 54px;
+    height: 54px;
+  }
 }

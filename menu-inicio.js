@@ -382,7 +382,7 @@
   // ------------------------------------------------------------------
   // 5. Sonidos de los botones del menú
   // ------------------------------------------------------------------
-  const SOUND_SEL = '.menu-btn, .menu-icon-btn, .menu-logout-btn, .menu-confirm-btn, .menu-sign-hit, .menu-toggle, .menu-settings-close, .palette-btn';
+  const SOUND_SEL = '.menu-btn, .menu-icon-btn, .menu-logout-btn, .menu-confirm-btn, .menu-sign-hit, .menu-toggle, .menu-settings-close, .palette-btn, .lobby-nav-tab, .lobby-mode-card, .lobby-play-btn, .lobby-footer-btn, .lobby-party-slot.is-invite, .lobby-social-btn, .lobby-mini-icon-btn, .lobby-soldier-swap-pill';
 
   if (audio) {
     screenMenu.addEventListener('pointerover', (e) => {
@@ -473,7 +473,298 @@
   })();
 
   // ------------------------------------------------------------------
-  // 7. Ciclo de vida: música, ambiente y partículas según la pantalla activa
+  // 7.5 Lobby V2: Selector de Modos, Tabs, Toast y Soldado 3D Central
+  // ------------------------------------------------------------------
+  window.CHRONO_SELECTED_MODE = window.CHRONO_SELECTED_MODE || 'battle_royale';
+
+  const lobbyToast = $('lobby-toast');
+  let lobbyToastTimer = 0;
+  function showLobbyToast(msg) {
+    if (!lobbyToast) return;
+    lobbyToast.textContent = msg;
+    lobbyToast.classList.remove('hidden');
+    clearTimeout(lobbyToastTimer);
+    lobbyToastTimer = setTimeout(() => {
+      lobbyToast.classList.add('hidden');
+    }, 2600);
+  }
+
+  // Sincronizar nombre de usuario en GRUPO (1/4)
+  const sessionLbl = $('menu-session-label');
+  const partyLeaderLbl = $('lobby-party-leader');
+  function syncPartyLeaderName() {
+    if (sessionLbl && partyLeaderLbl) {
+      partyLeaderLbl.textContent = (sessionLbl.textContent || 'INVITADO').trim();
+    }
+  }
+  syncPartyLeaderName();
+  if (sessionLbl && 'MutationObserver' in window) {
+    new MutationObserver(syncPartyLeaderName).observe(sessionLbl, { childList: true, characterData: true, subtree: true });
+  }
+
+  // Selector de Modos (Battle Royale / Salas / Mazmorras)
+  const modeCards = Array.prototype.slice.call(document.querySelectorAll('.lobby-mode-card'));
+  const lobbyModeName = $('lobby-mode-name');
+  const lobbyModeSub = $('lobby-mode-sub');
+
+  function selectLobbyMode(modeKey) {
+    window.CHRONO_SELECTED_MODE = modeKey;
+    modeCards.forEach((card) => {
+      const isSel = card.getAttribute('data-mode') === modeKey;
+      card.classList.toggle('selected', isSel);
+      const pill = card.querySelector('.mode-card-state');
+      if (pill) pill.textContent = isSel ? 'SELECCIONADO' : 'SELECCIONAR';
+      if (isSel) {
+        if (lobbyModeName) lobbyModeName.textContent = card.getAttribute('data-mode-title') || 'BATTLE ROYALE';
+        if (lobbyModeSub) lobbyModeSub.textContent = card.getAttribute('data-mode-sub') || '';
+      }
+    });
+  }
+
+  modeCards.forEach((card) => {
+    card.addEventListener('click', () => {
+      const mk = card.getAttribute('data-mode') || 'battle_royale';
+      selectLobbyMode(mk);
+    });
+  });
+
+  // Navegación superior del Lobby y botones secundarios
+  const lobbyTabs = Array.prototype.slice.call(document.querySelectorAll('.lobby-nav-tab'));
+  lobbyTabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const key = tab.getAttribute('data-lobby-tab');
+      if (key === 'armas' || key === 'skins') {
+        if (btnShop) btnShop.click();
+        return;
+      }
+      if (key === 'pases') {
+        showLobbyToast('Pase de Batalla Chrono-Bullet próximamente.');
+        return;
+      }
+      if (key === 'lobby') {
+        closeSettings();
+        lobbyTabs.forEach((t) => t.classList.toggle('active', t === tab));
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-lobby-open-shop]').forEach((el) => {
+    el.addEventListener('click', () => {
+      if (btnShop) btnShop.click();
+    });
+  });
+
+  document.querySelectorAll('[data-lobby-soon]').forEach((el) => {
+    el.addEventListener('click', () => {
+      showLobbyToast(el.getAttribute('data-lobby-soon') || 'Próximamente.');
+    });
+  });
+
+  // Visor 3D en vivo del Soldado Central (reutiliza soldados animados GLB del juego)
+  const lobbyHero3D = (function () {
+    const canvas = $('lobby-hero-canvas');
+    const stageEl = $('lobby-hero-stage');
+    if (!canvas || !window.THREE || !window.THREE.GLTFLoader) {
+      return { start() {}, stop() {}, swapSoldier() {} };
+    }
+
+    let renderer = null;
+    let scene = null;
+    let camera = null;
+    let mixer = null;
+    let soldierRoot = null;
+    let loadedKey = null;
+    let running = false;
+    let raf = 0;
+    let lastTime = 0;
+    let targetYaw = 0.08;
+    let currentYaw = 0.08;
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragStartYaw = 0;
+
+    const SOLDIER_KEYS = ['soldadoNegro', 'soldadoGris'];
+    let soldierIndex = 0;
+
+    function base64ToArrayBuffer(b64) {
+      const bin = atob(b64);
+      const len = bin.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes.buffer;
+    }
+
+    function initRenderer() {
+      if (renderer) return;
+      renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.18;
+
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(34, 1, 0.1, 40);
+      camera.position.set(0, 1.32, 3.65);
+      camera.lookAt(0, 1.05, 0);
+
+      // Iluminación de estudio fiel al hangar (luz frontal suave + contraluz cian portal + filo dorado)
+      const hemi = new THREE.HemisphereLight(0xd8eeff, 0x162235, 1.05);
+      scene.add(hemi);
+
+      const keyLight = new THREE.DirectionalLight(0xfff4e0, 1.55);
+      keyLight.position.set(-2.4, 3.8, 3.2);
+      scene.add(keyLight);
+
+      const rimCyan = new THREE.DirectionalLight(0x38e8ff, 2.1);
+      rimCyan.position.set(2.8, 2.2, -2.6);
+      scene.add(rimCyan);
+
+      const rimGold = new THREE.DirectionalLight(0xf6c453, 0.95);
+      rimGold.position.set(-2.6, 1.8, -1.8);
+      scene.add(rimGold);
+
+      resize();
+      window.addEventListener('resize', resize);
+
+      if (stageEl) {
+        stageEl.addEventListener('pointerdown', (e) => {
+          isDragging = true;
+          dragStartX = e.clientX;
+          dragStartYaw = targetYaw;
+        });
+        window.addEventListener('pointermove', (e) => {
+          if (!isDragging || !running) return;
+          targetYaw = dragStartYaw + (e.clientX - dragStartX) * 0.011;
+        });
+        window.addEventListener('pointerup', () => { isDragging = false; });
+      }
+    }
+
+    function resize() {
+      if (!renderer || !camera || !stageEl) return;
+      const w = Math.max(1, stageEl.clientWidth);
+      const h = Math.max(1, stageEl.clientHeight);
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+
+    function mountGltf(gltf, key) {
+      if (!scene) return;
+      if (soldierRoot) {
+        scene.remove(soldierRoot);
+        soldierRoot = null;
+      }
+      if (mixer) {
+        mixer.stopAllAction();
+        mixer = null;
+      }
+
+      const model = gltf.scene;
+      // Normalizar altura a ~1.88m y centrar pies en Y = 0
+      const box = new THREE.Box3().setFromObject(model);
+      const size = new THREE.Vector3();
+      const center = new THREE.Vector3();
+      box.getSize(size);
+      box.getCenter(center);
+      const scale = size.y > 0.01 ? (1.92 / size.y) : 1;
+      model.scale.setScalar(scale);
+
+      const boxScaled = new THREE.Box3().setFromObject(model);
+      const centerScaled = new THREE.Vector3();
+      boxScaled.getCenter(centerScaled);
+      model.position.x -= centerScaled.x;
+      model.position.z -= centerScaled.z;
+      model.position.y -= boxScaled.min.y;
+
+      model.traverse((obj) => {
+        if (obj.isMesh && obj.material) {
+          obj.frustumCulled = false;
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach((m) => {
+            if (m.metalness !== undefined) m.metalness = Math.min(0.85, Math.max(0.25, m.metalness));
+            if (m.roughness !== undefined) m.roughness = Math.min(0.75, Math.max(0.28, m.roughness));
+          });
+        }
+      });
+
+      soldierRoot = new THREE.Group();
+      soldierRoot.add(model);
+      soldierRoot.position.set(0, 0.04, 0);
+      soldierRoot.rotation.y = currentYaw;
+      scene.add(soldierRoot);
+      loadedKey = key;
+
+      if (gltf.animations && gltf.animations.length > 0) {
+        mixer = new THREE.AnimationMixer(model);
+        const idleClip = gltf.animations.find((a) => /idle/i.test(a.name)) || gltf.animations[0];
+        const act = mixer.clipAction(idleClip);
+        act.play();
+      }
+    }
+
+    function loadSoldier(key) {
+      initRenderer();
+      const loader = new THREE.GLTFLoader();
+      const b64Map = window.CHRONO_ENEMY_GLB_BASE64 || {};
+      if (b64Map[key]) {
+        try {
+          const buf = base64ToArrayBuffer(b64Map[key]);
+          loader.parse(buf, '', (gltf) => mountGltf(gltf, key), () => {});
+          return;
+        } catch (_) {}
+      }
+      const fallbackUrl = key === 'soldadoGris' ? 'enemigos/soldadoGris_animado.glb' : 'enemigos/soldadoNegro_animado.glb';
+      loader.load(fallbackUrl, (gltf) => mountGltf(gltf, key), undefined, () => {});
+    }
+
+    function loop(now) {
+      if (!running) return;
+      raf = requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      if (mixer) mixer.update(dt);
+      if (soldierRoot) {
+        if (!isDragging) {
+          // Respiración / giro heroico sutil cuando no se arrastra
+          const idleSway = Math.sin(now * 0.00075) * 0.09;
+          currentYaw += ((targetYaw + idleSway) - currentYaw) * Math.min(1, dt * 6);
+        } else {
+          currentYaw += (targetYaw - currentYaw) * Math.min(1, dt * 14);
+        }
+        soldierRoot.rotation.y = currentYaw;
+      }
+      if (renderer && scene && camera) renderer.render(scene, camera);
+    }
+
+    return {
+      start() {
+        initRenderer();
+        resize();
+        if (!loadedKey) loadSoldier(SOLDIER_KEYS[soldierIndex]);
+        if (running) return;
+        running = true;
+        lastTime = performance.now();
+        raf = requestAnimationFrame(loop);
+      },
+      stop() {
+        running = false;
+        cancelAnimationFrame(raf);
+      },
+      swapSoldier() {
+        soldierIndex = (soldierIndex + 1) % SOLDIER_KEYS.length;
+        loadSoldier(SOLDIER_KEYS[soldierIndex]);
+      }
+    };
+  })();
+
+  const btnSwapSoldier = $('btn-lobby-swap-soldier');
+  if (btnSwapSoldier) {
+    btnSwapSoldier.addEventListener('click', () => lobbyHero3D.swapSoldier());
+  }
+
+  // ------------------------------------------------------------------
+  // 7. Ciclo de vida: música, ambiente, soldado 3D y partículas según la pantalla activa
   // ------------------------------------------------------------------
   const allScreens = Array.prototype.slice.call(document.querySelectorAll('.screen'));
   let lastActiveId = null;
@@ -492,6 +783,7 @@
 
     if (id === 'screen-main-menu') {
       particles.start();
+      lobbyHero3D.start();
       perf.start();
       if (audio) {
         audio.startMenuMusic();
@@ -501,6 +793,7 @@
     }
 
     particles.stop();
+    lobbyHero3D.stop();
     perf.stop();
     closeSettings();
     closeLogoutModal();
