@@ -8853,34 +8853,37 @@
       }
 
       const wBase = WEAPONS_BASE[chosenLoot.type] || {};
-      const lootGun = {
-        kind: 'gun',
-        ...chosenLoot,
-        reserveAmmo: wBase.reserveAmmo !== undefined ? wBase.reserveAmmo : 60,
-        maxReserve: wBase.maxReserve || 120,
-        reloadTime: wBase.reloadTime || 1.4,
-        fireRate: wBase.fireRate || 0.20
-      };
-      const addedRes = player ? player.addWeaponToInventory(lootGun, { fromChest: true }) : { added: false };
-      if (addedRes.added) {
-        window.chronoAudio.playPickup();
-        updateHUD(true);
-      } else {
-        // Si las 5 casillas están llenas, soltar el arma fuera del cofre para recogerla cuando se libere una casilla
-        const groundW = new GroundWeapon3D(
-          this.position.x,
-          this.position.z + 1.25,
-          chosenLoot.type,
-          chosenLoot.name,
-          chosenLoot.ammo,
-          chosenLoot.maxAmmo,
-          0.2,
-          wBase.reserveAmmo,
-          this.position.y
-        );
-        groundW.hopAnim = 1.0;
-        groundWeapons.push(groundW);
+      // Siempre hacer saltar el arma 3D fuera del cofre hacia el jugador para que se vea claramente antes de recogerla
+      let dropX = this.position.x;
+      let dropZ = this.position.z + 1.15;
+      if (player) {
+        const toPX = player.position.x - this.position.x;
+        const toPZ = player.position.z - this.position.z;
+        const len = Math.hypot(toPX, toPZ);
+        if (len > 0.05) {
+          dropX = this.position.x + (toPX / len) * 1.15;
+          dropZ = this.position.z + (toPZ / len) * 1.15;
+        }
       }
+      if (currentRoomBounds) {
+        const margin = 0.65;
+        dropX = Math.max(currentRoomBounds.minX + margin, Math.min(currentRoomBounds.maxX - margin, dropX));
+        dropZ = Math.max(currentRoomBounds.minZ + margin, Math.min(currentRoomBounds.maxZ - margin, dropZ));
+      }
+      const dropFloorY = getSupportHeightAt(dropX, dropZ, 0.35, Math.max(0, this.position.y));
+      const groundW = new GroundWeapon3D(
+        dropX,
+        dropZ,
+        chosenLoot.type,
+        chosenLoot.name,
+        chosenLoot.ammo,
+        chosenLoot.maxAmmo,
+        0.65,
+        wBase.reserveAmmo !== undefined ? wBase.reserveAmmo : 60,
+        dropFloorY
+      );
+      groundW.hopAnim = 1.0;
+      groundWeapons.push(groundW);
     }
 
     destroy() {
