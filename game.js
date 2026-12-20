@@ -8543,13 +8543,14 @@
   }
 
   class CyberChest3D {
-    constructor(x, z, loot, baseY = 0) {
+    constructor(x, z, loot, baseY = 0, isLegendary = false) {
       this.position = new THREE.Vector3(x, baseY || 0, z);
       this.loot = loot || { type: 'rifle', name: 'RIFLE DE ASALTO', ammo: 24, maxAmmo: 24 };
+      this.isLegendary = !!isLegendary;
       this.isOpened = false;
       this.openAnim = 0;
       this.holdProgress = 0;
-      this.requiredHoldTime = 1.1;
+      this.requiredHoldTime = this.isLegendary ? 0.55 : 1.1;
       this.animTime = Math.random() * Math.PI * 2;
 
       const A = getSharedChestAssets();
@@ -8557,6 +8558,9 @@
       // Grupo raíz del Cofre 3D
       this.group = new THREE.Group();
       this.group.position.copy(this.position);
+      if (this.isLegendary) {
+        this.group.scale.setScalar(1.18);
+      }
 
       // 1. ZÓCALO TÁCTICO Y PATAS DE ANCLAJE (BASE PLINTH)
       const plinth = new THREE.Mesh(A.plinthGeo, A.darkObsidianMat);
@@ -8818,7 +8822,7 @@
       if (this.isOpened) return;
       this.isOpened = true;
       window.chronoAudio.playChestUnlock();
-      awardMatchCoins(5, 'COFRE');
+      awardMatchCoins(this.isLegendary ? 15 : 5, this.isLegendary ? 'COFRE LEGENDARIO' : 'COFRE');
       this.ringMat.opacity = 0;
       this.outerRingMat.opacity = 0;
       if (this.light) {
@@ -8828,8 +8832,9 @@
 
       // Ráfaga de chispas doradas al desbloquear la cerradura Chrono
       const burstOrigin = new THREE.Vector3(this.position.x, this.position.y + 0.9, this.position.z);
-      for (let s = 0; s < 10; s++) {
-        sparkParticles.push(new SparkParticle3D(burstOrigin, new THREE.Vector3(0, 1, 0)));
+      const sparkCount = this.isLegendary ? 18 : 10;
+      for (let s = 0; s < sparkCount; s++) {
+        sparkParticles.push(new SparkParticle3D(burstOrigin, new THREE.Vector3(0, 1, 0), this.isLegendary ? 0xffd75e : undefined));
       }
 
       // ARMAS SORTEADAS EN LOS COFRES
@@ -8884,6 +8889,11 @@
       );
       groundW.hopAnim = 1.0;
       groundWeapons.push(groundW);
+
+      // Si es el Cofre Legendario central, además suelta 2 Botiquines verdes + 1 Caja de Munición dorada
+      if (this.isLegendary && window.ChronoMapEngine && window.ChronoMapEngine.portalWaveSystem) {
+        window.ChronoMapEngine.portalWaveSystem.spawnLegendaryRewards(scene, this.position);
+      }
     }
 
     destroy() {
@@ -10003,8 +10013,12 @@
     const stripeMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
     const ledMat   = new THREE.MeshBasicMaterial({ color: 0xff2052 }); // Rojo = BLOQUEADA
     const beamMat  = new THREE.MeshBasicMaterial({ color: 0xff2052, transparent: true, opacity: 0.88 });
+    const exitTex = (window.ChronoMapEngine && currentVaultRoomMeta && currentVaultRoomMeta.exitPortalTex)
+      ? currentVaultRoomMeta.exitPortalTex
+      : null;
     const portalMat = new THREE.MeshBasicMaterial({
       color: isFinalRoom ? 0xfacc15 : 0x10b981,
+      map: isFinalRoom ? null : exitTex,
       transparent: true,
       opacity: 0.0
     });
@@ -10109,9 +10123,10 @@
     awardMatchCoins(clearBonus, `SALA ${currentRoomIndex + 1}`);
 
     const total = CAMPAIGN_ROOMS.length;
+    const skipStdBanner = !!(window.ChronoMapEngine && window.ChronoMapEngine.portalWaveSystem && window.ChronoMapEngine.portalWaveSystem.legendarySpawned && !roomExitDoor.isFinalRoom);
     if (roomExitDoor.isFinalRoom) {
       showRoomBanner(`¡SECTOR ${currentSector} DESPEJADO! (+${shownBonus} 🪙)`, 'CRUZA LA PUERTA DORADA AL NORTE PARA COMPLETAR EL SECTOR', 'victory', 4200);
-    } else {
+    } else if (!skipStdBanner) {
       const nextNum = currentRoomIndex + 2;
       showRoomBanner(`SALA ${currentRoomIndex + 1} DESPEJADA (+${shownBonus} 🪙)`, `PUERTA ABIERTA · CRUZA A LA ZONA SEGURA ANTES DE SALA ${nextNum}/${total}`, 'open', 4000);
     }
@@ -10146,7 +10161,9 @@
 
     if (promptEl) {
       if (isNearDoor && !roomExitDoor.isOpen) {
-        const rem = enemies.length;
+        const rem = (window.ChronoMapEngine && window.ChronoMapEngine.portalWaveSystem && !isInSafeZone)
+          ? window.ChronoMapEngine.portalWaveSystem.getRemainingCount(enemies.length)
+          : enemies.length;
         promptEl.textContent = `🔒 PUERTA BLOQUEADA · ELIMINA A TODOS LOS ENEMIGOS (${rem} ${rem === 1 ? 'RESTANTE' : 'RESTANTES'})`;
         promptEl.className = 'door-status-prompt locked';
       } else if (isNearDoor && roomExitDoor.isOpen) {
@@ -10588,6 +10605,9 @@
       player.destroy();
       player = null;
     }
+    if (window.ChronoMapEngine && window.ChronoMapEngine.portalWaveSystem) {
+      window.ChronoMapEngine.portalWaveSystem.clear(scene);
+    }
     for (const b of bullets) b.destroy();
     for (const tw of thrownWeapons) tw.destroy();
     for (const gw of groundWeapons) gw.destroy();
@@ -10684,8 +10704,10 @@
   }
 
   // ========================================================
-  // 13. ARENAS ARQUITECTÓNICAS DE 2 NIVELES (4 SALAS DISTINTAS CON RAMPAS)
+  // 13. ARENAS ARQUITECTÓNICAS DE 2 NIVELES (HÍBRIDO 2D+3D CHRONO VAULT)
   // ========================================================
+  let currentVaultRoomMeta = null;
+
   function buildMapEnvironment(stageData) {
     for (const mesh of envMeshes) {
       scene.remove(mesh);
@@ -10700,14 +10722,11 @@
     envMeshes = [];
     mapColliders = [];
     walkableRamps = [];
+    currentVaultRoomMeta = null;
 
     const { w, d } = stageData.roomSize;
     const hw = w / 2;
     const hd = d / 2;
-    const UPPER_Y = 3.2;
-    const layout = stageData.layout || 'room1';
-    const palette = stageData.palette || 'crimson';
-    const accentHex = stageData.accentHex || 0x961d1d;
 
     currentRoomBounds = {
       minX: -hw + PLAYER_RADIUS + 0.35,
@@ -10715,6 +10734,31 @@
       minZ: -hd + PLAYER_RADIUS + 0.35,
       maxZ: hd - PLAYER_RADIUS - 0.35
     };
+
+    if (window.ChronoMapEngine && typeof window.ChronoMapEngine.buildVaultRoom === 'function') {
+      currentVaultRoomMeta = window.ChronoMapEngine.buildVaultRoom({
+        scene,
+        stageData,
+        envMeshes,
+        mapColliders,
+        walkableRamps,
+        forceMobileMode,
+        ambientLight,
+        hemiLight,
+        dirLight,
+        currentRoomIndex,
+        totalRooms: CAMPAIGN_ROOMS.length,
+        buildRoomExitDoor
+      });
+      if (roomExitDoor && roomExitDoor.portalMat && currentVaultRoomMeta && currentVaultRoomMeta.exitPortalTex && !roomExitDoor.isFinalRoom) {
+        roomExitDoor.portalMat.map = currentVaultRoomMeta.exitPortalTex;
+        roomExitDoor.portalMat.needsUpdate = true;
+      }
+    } else {
+      const UPPER_Y = 3.2;
+      const layout = stageData.layout || 'room1';
+      const palette = stageData.palette || 'crimson';
+      const accentHex = stageData.accentHex || 0x961d1d;
 
     // Cielo diurno luminoso y luz solar diagonal con sombras arquitectónicas nítidas
     if (scene.background && scene.background.isColor) {
@@ -11163,13 +11207,14 @@
     addBlock(9.4, UPPER_Y + 2.82, -16.48, 1.6, 0.08, 0.28, 'light', false, false);
     addBlock(-16.55, 2.32, 0, 0.08, 0.08, 16.0, 'cyan', false, false);
     addBlock( 16.55, 2.32, 0, 0.08, 0.08, 16.0, 'cyan', false, false);
+    }
 
     // Fusión estática (batching) de todos los bloques de la sala por material/sombras: ~75 draw calls -> ~10 draw calls
     const arenaBatches = new Map();
     const unbatchedEnv = [];
     for (let i = 0; i < envMeshes.length; i++) {
       const m = envMeshes[i];
-      if (!m || !m.isMesh || !m.geometry || !m.material || Array.isArray(m.material)) {
+      if (!m || !m.isMesh || !m.geometry || !m.material || Array.isArray(m.material) || (m.userData && m.userData.isAnimatedEnv)) {
         unbatchedEnv.push(m);
         continue;
       }
@@ -11391,6 +11436,9 @@
       player.destroy();
       player = null;
     }
+    if (window.ChronoMapEngine && window.ChronoMapEngine.portalWaveSystem) {
+      window.ChronoMapEngine.portalWaveSystem.clear(scene);
+    }
 
     for (const b of bullets) b.destroy();
     for (const tw of thrownWeapons) tw.destroy();
@@ -11486,27 +11534,62 @@
     player.hp = playerHp;
     const _tPl1 = performance.now();
 
-    // Generar escuadrón táctico de la sala actual (incluyendo Jefe Final en Sala 8)
+    // Generar oleadas de enemigos desde portales luminosos (piso + pasarelas altas)
+    const spawnOneEnemyFromPortal = (c, sx, sy, sz, portalSpec) => {
+      const soldier = new Enemy3D(sx, sz, c.weapon || 'pistol', 0, sy, c.model || 'soldadoNegro', !!c.isBoss, c.bossName || '');
+      ejectFromRampUnderWedge(soldier.position, soldier.radius, soldier.position.y);
+      resolveCircleAABBCollision(soldier.position, soldier.radius, 'x', soldier.position.y);
+      resolveCircleAABBCollision(soldier.position, soldier.radius, 'z', soldier.position.y);
+      if (soldier.mesh) soldier.mesh.position.copy(soldier.position);
+      soldier.isTrainingDummy = false;
+      enemies.push(soldier);
+      // Destello cian de aparición del portal
+      const burst = new THREE.Vector3(sx, sy + 1.25, sz);
+      const bDir = new THREE.Vector3(portalSpec ? portalSpec.dirX : 0, 0.25, portalSpec ? portalSpec.dirZ : 1);
+      for (let s = 0; s < 7; s++) {
+        sparkParticles.push(new SparkParticle3D(burst, bDir, 0x38e8ff));
+      }
+      if (c.isBoss) updateBossHUD(true);
+      updateHUD(true);
+    };
+
     function spawnRoomSquad() {
-      (roomCfg.enemies || []).forEach(c => {
-        const soldier = new Enemy3D(c.x, c.z, c.weapon || 'pistol', 0, c.y, c.model || 'soldadoNegro', !!c.isBoss, c.bossName || '');
-        ejectFromRampUnderWedge(soldier.position, soldier.radius, soldier.position.y);
-        resolveCircleAABBCollision(soldier.position, soldier.radius, 'x', soldier.position.y);
-        resolveCircleAABBCollision(soldier.position, soldier.radius, 'z', soldier.position.y);
-        if (soldier.mesh) soldier.mesh.position.copy(soldier.position);
-        soldier.isTrainingDummy = false;
-        enemies.push(soldier);
-      });
+      if (window.ChronoMapEngine && window.ChronoMapEngine.portalWaveSystem && currentVaultRoomMeta) {
+        window.ChronoMapEngine.portalWaveSystem.setupForRoom(scene, currentVaultRoomMeta, roomCfg, {
+          spawnEnemyFromPortal: spawnOneEnemyFromPortal,
+          createLegendaryChest: (cx, cz, cy) => {
+            const leg = new CyberChest3D(cx, cz, null, cy, true);
+            chests.push(leg);
+            return leg;
+          },
+          showRoomBanner,
+          onPickupMedkit: () => {
+            window.chronoAudio.playHeal();
+            triggerScreenGreenFlash();
+            updateHUD(true);
+          },
+          onPickupAmmo: () => {
+            window.chronoAudio.playPickup();
+            updateHUD(true);
+          }
+        });
+      } else {
+        (roomCfg.enemies || []).forEach(c => {
+          spawnOneEnemyFromPortal(c, c.x, c.y || 0, c.z, null);
+        });
+      }
     }
     spawnRoomSquad();
     const _tEn1 = performance.now();
     loadBaseStage._spawnPracticeTargets = spawnRoomSquad;
     updateBossHUD();
 
-    // Generar cofres tácticos de la sala actual
-    (roomCfg.chests || []).forEach(ch => {
-      chests.push(new CyberChest3D(ch.x, ch.z, null, ch.y || 0));
-    });
+    // En la Bóveda Cronal el Cofre Legendario emerge en la plataforma central al limpiar la ola
+    if (!(window.ChronoMapEngine && currentVaultRoomMeta)) {
+      (roomCfg.chests || []).forEach(ch => {
+        chests.push(new CyberChest3D(ch.x, ch.z, null, ch.y || 0));
+      });
+    }
     const _tCh1 = performance.now();
 
     // En Sala 1, si equipó otra arma en tienda, dejar la Pistola Táctica al lado
@@ -11514,7 +11597,7 @@
       groundWeapons.push(new GroundWeapon3D(-2.2, 8.8, 'pistol', 'PISTOLA TÁCTICA 9MM', 15, 15, 0, undefined, 0));
     }
 
-    hadEnemiesInMatch = enemies.length > 0;
+    hadEnemiesInMatch = (roomCfg.enemies && roomCfg.enemies.length > 0);
     if (!carryPlayer && clampedIdx === 0) {
       matchElapsedSec = 0;
       matchCoinsEarned = 0;
@@ -11549,13 +11632,14 @@
     startDeferredWeaponPreload();
 
     const sectorTag = currentSector > 1 ? `SECTOR ${currentSector} · ` : '';
+    const totalRoomEnemies = (roomCfg.enemies && roomCfg.enemies.length) ? roomCfg.enemies.length : enemies.length;
     showRoomBanner(
       `${sectorTag}SALA ${roomCfg.id} / ${CAMPAIGN_ROOMS.length} · ${roomCfg.name}`,
       roomCfg.isBossRoom
-        ? `☠ DERROTA AL COMANDANTE CRONAL Y SU ESCOLTA (${enemies.length} OBJETIVOS)`
-        : `ELIMINA A LOS ${enemies.length} ENEMIGOS PARA ABRIR LA PUERTA NORTE`,
+        ? `☠ PORTALES ACTIVOS · DERROTA AL COMANDANTE CRONAL (${totalRoomEnemies} OBJETIVOS)`
+        : `⚡ PORTALES ACTIVOS · ELIMINA LA OLEADA (${totalRoomEnemies} ENEMIGOS) PARA DESBLOQUEAR EL COFRE LEGENDARIO`,
       roomCfg.isBossRoom ? 'victory' : 'info',
-      roomCfg.isBossRoom ? 4000 : 3000
+      roomCfg.isBossRoom ? 4000 : 3200
     );
 
     if (pointerLockPrompt && !isPointerLocked && !isTouchActive) {
@@ -11613,10 +11697,15 @@
     if (document.exitPointerLock) document.exitPointerLock();
   }
 
-  // Cuando muere el último enemigo de la sala actual, se desbloquea y abre la puerta blindada Norte
+  // Cuando muere el último enemigo de la ola final: se cierran los portales, aparece el Cofre Legendario central y se abre la puerta verde
   function checkVictory() {
+    const waveSys = (window.ChronoMapEngine && window.ChronoMapEngine.portalWaveSystem) ? window.ChronoMapEngine.portalWaveSystem : null;
+    const totalRemaining = (waveSys && !isInSafeZone) ? waveSys.getRemainingCount(enemies.length) : enemies.length;
     updateHUD(true);
-    if (hadEnemiesInMatch && enemies.length === 0 && gameState === 'playing') {
+    if (hadEnemiesInMatch && totalRemaining === 0 && gameState === 'playing') {
+      if (waveSys && currentVaultRoomMeta) {
+        waveSys.spawnCentralLegendaryChest(scene);
+      }
       unlockRoomExitDoor();
     }
   }
@@ -11883,7 +11972,12 @@
       hudMatchTimer.textContent = `${mm}:${ss}`;
     }
 
-    const roomKey = `${isInSafeZone ? 1 : 0}_${safeZoneNextRoomIndex}_${currentSector}_${currentRoomIndex}_${enemies.length}_${roomExitDoor && roomExitDoor.isOpen ? 1 : 0}`;
+    const waveSysHud = (window.ChronoMapEngine && window.ChronoMapEngine.portalWaveSystem && !isInSafeZone)
+      ? window.ChronoMapEngine.portalWaveSystem
+      : null;
+    const hudRemainingEnemies = waveSysHud ? waveSysHud.getRemainingCount(enemies.length) : enemies.length;
+    const hudWaveTag = (waveSysHud && waveSysHud.totalWaves > 1) ? `W${waveSysHud.currentWave}/${waveSysHud.totalWaves}` : '';
+    const roomKey = `${isInSafeZone ? 1 : 0}_${safeZoneNextRoomIndex}_${currentSector}_${currentRoomIndex}_${hudRemainingEnemies}_${hudWaveTag}_${roomExitDoor && roomExitDoor.isOpen ? 1 : 0}`;
     if (roomKey !== lastHudRoomKey) {
       lastHudRoomKey = roomKey;
       const rCfg = CAMPAIGN_ROOMS[currentRoomIndex] || CAMPAIGN_ROOMS[0];
@@ -11900,11 +11994,12 @@
             : `SALA ${rCfg.id} / ${CAMPAIGN_ROOMS.length}`;
         }
         if (hudEnemiesLeft) {
-          if (enemies.length === 0) {
-            hudEnemiesLeft.textContent = (currentRoomIndex >= CAMPAIGN_ROOMS.length - 1) ? '✦ EXTRACCIÓN ABIERTA' : '✦ PUERTA ABIERTA';
+          if (hudRemainingEnemies === 0) {
+            hudEnemiesLeft.textContent = (currentRoomIndex >= CAMPAIGN_ROOMS.length - 1) ? '✦ EXTRACCIÓN ABIERTA' : '✦ OLA COMPLETADA';
             hudEnemiesLeft.className = 'fps-room-status open';
           } else {
-            hudEnemiesLeft.textContent = `☠ ENEMIGOS: ${enemies.length}`;
+            const wPrefix = (waveSysHud && waveSysHud.totalWaves > 1) ? `OLA ${waveSysHud.currentWave}/${waveSysHud.totalWaves} · ` : '';
+            hudEnemiesLeft.textContent = `☠ ${wPrefix}ENEMIGOS: ${hudRemainingEnemies}`;
             hudEnemiesLeft.className = 'fps-room-status locked';
           }
         }
@@ -14122,10 +14217,13 @@
         player.update(dt, isMoving);
       }
 
-      // Actualizar Terminal 3D de Zona Segura y puerta blindada de salida
+      // Actualizar Terminal 3D de Zona Segura, puerta blindada y sistema de portales/oleadas/recompensas
       updateSafeZoneTerminal(dt);
       updateRoomExitDoor(dt);
       updateSkinFX(dt, timeScale);
+      if (!isInSafeZone && window.ChronoMapEngine && window.ChronoMapEngine.portalWaveSystem) {
+        window.ChronoMapEngine.portalWaveSystem.update(dt, timeScale, player, enemies, scene);
+      }
 
       // Actualizar Enemigos según timeScale
       for (let i = enemies.length - 1; i >= 0; i--) {
