@@ -39,7 +39,7 @@
 - **`imagenes/armas_2d/pistola_idle_clean.png`**: Extracción RGBA de respaldo de la referencia inicial (`prueba de armas 2d/pistola_idle.png`).
 - **`armas-2d.js`**: Módulo reversible (`window.CHRONO_2D_WEAPONS`, alternable en `STATS` / `F3`) que renderiza en `#weapon-2d-canvas` la pistola 2D (vista 3/4 con aguja cronal animada en elipse 3/4 + transición suave ADS sobre la mira + arcos diegéticos de Bullet-Time + retroceso/fogonazo/casquillos/recarga) y las manos desarmadas permanentes (`fist`) con golpes izquierdo/derecho alternados. Optimizado a `dpr = 1` con caché de tamaño por evento `resize` (sin `getBoundingClientRect()` por frame).
 - **`juego2.wav`**: Pista musical de inicio (WAV estéreo 48 kHz, 30 s) reproducida en bucle con una única instancia gestionada desde `audio.js`.
-- **`modelos/pistola.glb`**, **`subfusil.glb`**, **`fusil.glb`**, **`escopeta.glb`**, **`francotirador.glb`**, **`canon_plasma.glb`**: Modelos 3D `.glb` optimizados (18k–22k triángulos, texturas HD 1024–1536 px) generados a partir de `diseño 3D armas/`.
+- **`modelos/pistola.glb`**, **`subfusil.glb`**, **`fusil.glb`**, **`escopeta.glb`**, **`francotirador.glb`**, **`canon_plasma.glb`**, **`cuchillo.glb`** (+ **`cuchillo.b64.js`**): Modelos 3D `.glb` optimizados (18k–22k triángulos para armas de fuego, ~578 polígonos para el Cuchillo Táctico extraído de `cuchilloGranada.blend`) con respaldo Base64 para carga sin errores CORS en `file://`.
 - **`modelos/armas_glb_bundle.js`**: Paquete JS Base64 con los 6 modelos `.glb` para carga directa con `gltfLoader.parse()` sin errores de CORS en `file://`.
 - **`armas/pistola.js`**, **`subfusil.js`**, **`fusil.js`**, **`francotirador.js`**, **`escopeta.js`**, **`canon_plasma.js`**: Módulos 3D procedurales de respaldo para las 6 armas del juego.
 - **`firebase-auth.js`**: Módulo de conexión con Firebase (proyecto `chrono-bullet`): Auth (Google, Cuenta Chrono `<usuario>@chrono.local`) y Cloud Firestore (`users/{uid}`) para sincronización en la nube.
@@ -89,6 +89,13 @@
 ### Regla diaria de trabajo
 - Al iniciar cada sesión definimos **1 solo Objetivo Principal** con sus subtareas y dependencias.
 - Cualquier idea nueva que aparezca durante el día se anota en el **Buzón de Ideas Futuras** (abajo) y solo se evalúa cuando el objetivo actual esté 100 % terminado y probado.
+
+### Completado (20/12/2026)
+- [x] **Disparo continuo al mantener clic izquierdo + Inventario de 5 casillas + Cuchillo 3D + Rueda del ratón (`v=20261220_1`)**:
+  - **Disparo continuo mantenido:** mantener presionado clic izquierdo (y botón táctil de disparo en móvil) dispara de forma automática según la cadencia de cada arma (`smg 0.095s`, `rifle 0.135s`, `pistol 0.22s`, `shotgun 0.58s`, `plasma 0.62s`, `sniper 0.85s`, `knife 0.34s`), deteniéndose limpiamente al soltar, pausar o salir de Pointer Lock.
+  - **Inventario táctico de 5 casillas (`#hud-hotbar`):** 5 casillas Chrono dorado/cian en la parte inferior central (Casilla 1: Cuchillo Táctico, Casilla 2: Arma inicial, Casillas 3–4: libres para armas recogidas del suelo/cofres, Casilla 5: Botiquín sincronizado con `[Q]` y Zona Segura). Se conserva entre salas, Zona Segura y Sectores.
+  - **Cuchillo 3D (`modelos/cuchillo.glb` + `modelos/cuchillo.b64.js`):** extraído de `cuchilloGranada.blend`, sostenido con el guante Chrono derecho (`pose_pistol` a una mano), con animación de corte diagonal alternado (`75` de daño cuerpo a cuerpo, alcance `3.25 m`, aturdimiento y chispas) y sonido metálico `playKnifeSlash()` en `audio.js`.
+  - **Botiquín 3D equipable y cambio rápido:** rueda del ratón (`wheel`) cicla entre casillas ocupadas, teclas `1`–`5` o toque/clic seleccionan cualquier casilla directamente; clic izquierdo con Botiquín equipado cura `+40` de vida.
 
 ### Completado hoy (15/12/2026)
 - [x] **Vida en porcentaje (`100%`)**: Salud del jugador en `100%` con barra táctica animada + estela de daño + colores por estado (verde/ámbar/rojo), botiquines de `+40%`, daño realista por arma (pistola, subfusil, fusil, escopeta, francotirador, plasma, puños y arma lanzada) y barra porcentual 3D optimizada sobre enemigos (`100 HP` Soldado Negro / `120 HP` Soldado Gris).

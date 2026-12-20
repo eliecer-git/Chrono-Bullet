@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#06080d">
   <title>CHRONO BULLET | Tactical 3D FPS Time-Dilation Shooter</title>
-  <link rel="stylesheet" href="style.css?v=20261217_8">
+  <link rel="stylesheet" href="style.css?v=20261220_2">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
@@ -516,6 +516,40 @@
             <span class="strip-sep desktop-only">·</span>
             <span class="strip-hint desktop-only"><kbd>ESC</kbd> MENÚ DE PAUSA</span>
           </div>
+        </div>
+
+        <!-- Barra Central Inferior: 5 Casillas Tácticas (Armas, Cuchillo y Botiquín · Rueda del Ratón / 1-5) -->
+        <div id="hud-hotbar" class="fps-hotbar" role="toolbar" aria-label="Inventario de 5 casillas">
+          <button type="button" class="hotbar-slot chrono-gold-frame slot-knife" data-slot="0" title="Casilla 1 · Cuchillo Táctico (Rueda / 1)">
+            <span class="hotbar-key">1</span>
+            <span class="hotbar-icon" aria-hidden="true"></span>
+            <span class="hotbar-name">CUCHILLO</span>
+            <span class="hotbar-meta">MELEE</span>
+          </button>
+          <button type="button" class="hotbar-slot chrono-gold-frame active" data-slot="1" title="Casilla 2 (Rueda / 2)">
+            <span class="hotbar-key">2</span>
+            <span class="hotbar-icon" aria-hidden="true"></span>
+            <span class="hotbar-name">PISTOLA</span>
+            <span class="hotbar-meta">15/60</span>
+          </button>
+          <button type="button" class="hotbar-slot chrono-gold-frame empty" data-slot="2" title="Casilla 3 (Rueda / 3)">
+            <span class="hotbar-key">3</span>
+            <span class="hotbar-icon" aria-hidden="true"></span>
+            <span class="hotbar-name">VACÍO</span>
+            <span class="hotbar-meta"></span>
+          </button>
+          <button type="button" class="hotbar-slot chrono-gold-frame empty" data-slot="3" title="Casilla 4 (Rueda / 4)">
+            <span class="hotbar-key">4</span>
+            <span class="hotbar-icon" aria-hidden="true"></span>
+            <span class="hotbar-name">VACÍO</span>
+            <span class="hotbar-meta"></span>
+          </button>
+          <button type="button" class="hotbar-slot chrono-gold-frame slot-medkit" data-slot="4" title="Casilla 5 · Botiquín (Rueda / 5)">
+            <span class="hotbar-key">5</span>
+            <span class="hotbar-icon" aria-hidden="true"></span>
+            <span class="hotbar-name">BOTIQUÍN</span>
+            <span class="hotbar-meta">×2</span>
+          </button>
         </div>
 
         <!-- Esquina Abajo-Derecha: Tarjeta Dorada del Arma + Munición + Recargar + Silueta -->
@@ -1433,7 +1467,7 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   
-  <script src="audio.js?v=20261215_5"></script>
+  <script src="audio.js?v=20261220_1"></script>
   <script src="armas/pistola.js?v=20261108_3"></script>
   <script src="armas/subfusil.js?v=20261108_3"></script>
   <script src="armas/fusil.js?v=20261108_3"></script>
@@ -1441,6 +1475,7 @@
   <script src="armas/escopeta.js?v=20261108_3"></script>
   <script src="armas/canon_plasma.js?v=20261108_3"></script>
   <script src="modelos/armas_glb_bundle.js?v=20261218_m13"></script>
+  <script src="modelos/cuchillo.b64.js?v=20261220_1"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -1448,7 +1483,7 @@
   <script src="imagenes/armas_2d/armas_2d_world_bundle.js?v=20261216_4"></script>
   <script src="enemigos/enemigos_glb_bundle.js?v=20261215_16"></script>
   <script src="armas-2d.js?v=20261216_6"></script>
-  <script src="game.js?v=20261218_m13"></script>
+  <script src="game.js?v=20261220_1"></script>
   <script src="menu-inicio.js?v=20261204_1"></script>
 </body>
 </html>

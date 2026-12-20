@@ -596,7 +596,7 @@
     reticlePulseTimer = Math.max(0, reticlePulseTimer - dt * 2.8);
     crosshairBurstSpread = Math.max(0, crosshairBurstSpread - dt * 22);
 
-    const wType = (player && player.weapon && player.weapon.ammo > 0) ? player.weapon.type : 'fist';
+    const wType = (player && player.weapon && (player.weapon.type === 'knife' || player.weapon.type === 'medkit' || player.weapon.ammo > 0)) ? player.weapon.type : 'fist';
 
     const isMoving = player ? (keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD || (joystick.active && Math.hypot(joystick.dirX, joystick.dirY) > 0.1)) : false;
 
@@ -657,7 +657,7 @@
     const weaponAds3D = (!using2DWeapon && player && typeof player.adsBlend === 'number') ? player.adsBlend : 0;
     const activeAdsBlend = Math.max(weaponAds2D, weaponAds3D);
 
-    const has3DOptic = (!using2DWeapon && wType !== 'fist');
+    const has3DOptic = (!using2DWeapon && wType !== 'fist' && wType !== 'knife' && wType !== 'medkit');
     const hideCenterDot = using2DWeapon
       ? weaponAds2D
       : (has3DOptic ? Math.max(0, (weaponAds3D - 0.34) / 0.34) : 0);
@@ -1146,12 +1146,28 @@
   // 4.1 SISTEMA DE ECONOMÍA, MONEDAS, ARSENAL Y SKINS
   // ========================================================
   const WEAPONS_BASE = {
-    pistol:  { type: 'pistol',  name: 'PISTOLA TÁCTICA 9MM',   ammo: 15, maxAmmo: 15, reserveAmmo: 60,  maxReserve: 120, rarity: 'common',    rarityName: 'COMÚN',       rarityColor: '#9e9e9e', rarityHex: 0x9e9e9e, reloadTime: 1.2 },
-    shotgun: { type: 'shotgun', name: 'ESCOPETA DE COMBATE',   ammo: 6,  maxAmmo: 6,  reserveAmmo: 24,  maxReserve: 48,  rarity: 'rare',      rarityName: 'RARA',        rarityColor: '#3b82f6', rarityHex: 0x3b82f6, reloadTime: 1.8 },
-    smg:     { type: 'smg',     name: 'SUBFUSIL VECTOR',       ammo: 30, maxAmmo: 30, reserveAmmo: 120, maxReserve: 240, rarity: 'uncommon',  rarityName: 'POCO COMÚN',  rarityColor: '#22c55e', rarityHex: 0x22c55e, reloadTime: 1.4 },
-    rifle:   { type: 'rifle',   name: 'FUSIL DE ASALTO M4',    ammo: 30, maxAmmo: 30, reserveAmmo: 120, maxReserve: 240, rarity: 'epic',      rarityName: 'ÉPICA',       rarityColor: '#a855f7', rarityHex: 0xa855f7, reloadTime: 1.6 },
-    sniper:  { type: 'sniper',  name: 'FRANCOTIRADOR PESADO',  ammo: 5,  maxAmmo: 5,  reserveAmmo: 15,  maxReserve: 30,  rarity: 'legendary', rarityName: 'LEGENDARIA',  rarityColor: '#eab308', rarityHex: 0xeab308, reloadTime: 2.2 },
-    plasma:  { type: 'plasma',  name: 'CAÑÓN DE PLASMA HEAVY', ammo: 5,  maxAmmo: 5,  reserveAmmo: 15,  maxReserve: 30,  rarity: 'legendary', rarityName: 'LEGENDARIA',  rarityColor: '#ff0a85', rarityHex: 0xff0a85, reloadTime: 2.2 }
+    pistol:  { type: 'pistol',  name: 'PISTOLA TÁCTICA 9MM',   ammo: 15, maxAmmo: 15, reserveAmmo: 60,  maxReserve: 120, rarity: 'common',    rarityName: 'COMÚN',       rarityColor: '#9e9e9e', rarityHex: 0x9e9e9e, reloadTime: 1.2, fireRate: 0.22 },
+    shotgun: { type: 'shotgun', name: 'ESCOPETA DE COMBATE',   ammo: 6,  maxAmmo: 6,  reserveAmmo: 24,  maxReserve: 48,  rarity: 'rare',      rarityName: 'RARA',        rarityColor: '#3b82f6', rarityHex: 0x3b82f6, reloadTime: 1.8, fireRate: 0.58 },
+    smg:     { type: 'smg',     name: 'SUBFUSIL VECTOR',       ammo: 30, maxAmmo: 30, reserveAmmo: 120, maxReserve: 240, rarity: 'uncommon',  rarityName: 'POCO COMÚN',  rarityColor: '#22c55e', rarityHex: 0x22c55e, reloadTime: 1.4, fireRate: 0.095 },
+    rifle:   { type: 'rifle',   name: 'FUSIL DE ASALTO M4',    ammo: 30, maxAmmo: 30, reserveAmmo: 120, maxReserve: 240, rarity: 'epic',      rarityName: 'ÉPICA',       rarityColor: '#a855f7', rarityHex: 0xa855f7, reloadTime: 1.6, fireRate: 0.135 },
+    sniper:  { type: 'sniper',  name: 'FRANCOTIRADOR PESADO',  ammo: 5,  maxAmmo: 5,  reserveAmmo: 15,  maxReserve: 30,  rarity: 'legendary', rarityName: 'LEGENDARIA',  rarityColor: '#eab308', rarityHex: 0xeab308, reloadTime: 2.2, fireRate: 0.85 },
+    plasma:  { type: 'plasma',  name: 'CAÑÓN DE PLASMA HEAVY', ammo: 5,  maxAmmo: 5,  reserveAmmo: 15,  maxReserve: 30,  rarity: 'legendary', rarityName: 'LEGENDARIA',  rarityColor: '#ff0a85', rarityHex: 0xff0a85, reloadTime: 2.2, fireRate: 0.62 }
+  };
+
+  const HOTBAR_SLOT_COUNT = 5;
+  const KNIFE_ITEM_BASE = {
+    kind: 'knife',
+    type: 'knife',
+    name: 'CUCHILLO TÁCTICO',
+    fireRate: 0.34,
+    damage: 75,
+    range: 3.25
+  };
+  const MEDKIT_ITEM_BASE = {
+    kind: 'medkit',
+    type: 'medkit',
+    name: 'BOTIQUÍN TÁCTICO',
+    fireRate: 0.35
   };
 
   const SKINS_DATA = {
@@ -1580,6 +1596,9 @@
   let hardMedkitsReserve = initialGuestEconomy.hardMedkitsReserve;
 
   function getWeaponSkin(weaponType) {
+    if (weaponType === 'knife' || weaponType === 'medkit') {
+      return 'skin_default';
+    }
     if (!weaponType || weaponType === 'fist') {
       const refW = (equippedStartWeapon && equippedStartWeapon !== 'default') ? equippedStartWeapon : 'pistol';
       return weaponSkins[refW] || activeSkin || 'skin_default';
@@ -1744,6 +1763,8 @@
   let lookLastY = 0;
   let isTouchActive = false;
   let isHoldingTouchChest = false;
+  let isMouseFireHeld = false;
+  let isTouchFireHeld = false;
 
   // ========================================================
   // SHADER ESTILIZADO "FORTNITE" (GLSL inyectado en el PBR de Three.js)
@@ -1968,6 +1989,16 @@
       offsetX: 0.0,
       offsetY: -0.175,
       offsetZ: -0.065
+    },
+    knife: {
+      url: 'modelos/cuchillo.glb',
+      targetLength: 0.34,
+      rotX: 0.06,
+      rotY: -Math.PI / 2,
+      rotZ: 0.06,
+      offsetX: 0.014,
+      offsetY: -0.066,
+      offsetZ: -0.055
     }
   };
 
@@ -2611,8 +2642,8 @@
       return weaponModelsPreloadPromise;
     }
 
-    // Carga prioritaria: SOLO las 1-2 armas necesarias para arrancar Sala 1 al instante (pistola + arma equipada/dev)
-    const essential = ['pistol'];
+    // Carga prioritaria: pistola + cuchillo + arma equipada/dev para arrancar Sala 1 al instante
+    const essential = ['pistol', 'knife'];
     if (equippedStartWeapon && equippedStartWeapon !== 'default' && WEAPON_GLB_CONFIG[equippedStartWeapon] && !essential.includes(equippedStartWeapon)) {
       essential.unshift(equippedStartWeapon);
     }
@@ -4616,9 +4647,55 @@
       } else if (typeof buildPlasmaMesh === 'function') {
         buildPlasmaMesh(group, { activeSkin: effectiveSkin, createStylizedPBR, applyFortniteShader });
       }
+    } else if (weaponType === 'knife') {
+      if (instantiateCachedGLBWeapon('knife', group, 'skin_default', isViewModel || force3D)) {
+        usedGLB = true;
+      } else {
+        // Respaldo procedural limpio del cuchillo táctico mientras termina de cargar el .glb
+        usedGLB = true;
+        const knifeHolder = new THREE.Group();
+        const bladeMat = createStylizedPBR(0xb8c4d4, 0x1a2634, 0.15, 0.22, 0.85);
+        const guardMat = createStylizedPBR(0x1e2530, 0x000000, 0, 0.42, 0.72);
+        const gripMat = createStylizedPBR(0x111419, 0x000000, 0, 0.78, 0.15);
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.032, 0.20), bladeMat);
+        blade.position.set(0, 0.004, -0.14);
+        const guard = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.048, 0.018), guardMat);
+        guard.position.set(0, 0, -0.035);
+        const grip = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.030, 0.115), gripMat);
+        grip.position.set(0, -0.002, 0.030);
+        knifeHolder.add(blade, guard, grip);
+        knifeHolder.position.set(0.014, -0.066, -0.055);
+        group.add(knifeHolder);
+      }
+    } else if (weaponType === 'medkit') {
+      // Botiquín Táctico Chrono 3D en primera persona
+      usedGLB = true;
+      const medHolder = new THREE.Group();
+      const bodyMat = createStylizedPBR(0xe8eef6, 0x0a1929, 0.08, 0.36, 0.22);
+      const trimMat = createStylizedPBR(0x1a2433, 0x000000, 0, 0.48, 0.55);
+      const goldMat = createStylizedPBR(0xd4af5f, 0x3b2c0c, 0.15, 0.30, 0.75);
+      const crossMat = createStylizedPBR(0x10b981, 0x10b981, 1.15, 0.20, 0.10);
+
+      const boxBody = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.13, 0.075), bodyMat);
+      const band = new THREE.Mesh(new THREE.BoxGeometry(0.186, 0.028, 0.080), trimMat);
+      band.position.y = -0.042;
+      const handleTop = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.018, 0.024), trimMat);
+      handleTop.position.set(0, 0.074, 0);
+      const latchL = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.028, 0.082), goldMat);
+      latchL.position.set(-0.056, 0.046, 0);
+      const latchR = latchL.clone();
+      latchR.position.x = 0.056;
+      const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.064, 0.080), crossMat);
+      crossV.position.set(0, 0.006, 0);
+      const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.064, 0.022, 0.080), crossMat);
+      crossH.position.set(0, 0.006, 0);
+
+      medHolder.add(boxBody, band, handleTop, latchL, latchR, crossV, crossH);
+      medHolder.position.set(0.0, -0.02, -0.06);
+      group.add(medHolder);
     }
 
-    if (isViewModel && weaponType && weaponType !== 'fist') {
+    if (isViewModel && weaponType && weaponType !== 'fist' && weaponType !== 'medkit') {
       // Manos 3D con esqueleto (Guante Chrono) posadas para cada arma; si aún no cargan, se usan las manos de respaldo
       if (!(usedGLB && addChronoHandsToWeapon(group, weaponType))) {
         addPlayerHandsToWeapon(group, weaponType, neonHex, skinNeonMat, usedGLB);
@@ -4995,6 +5072,10 @@
         rightArmGroup.position.set(0.020, -0.100, 0.142);
         rightArmGroup.rotation.set(-0.15, 0.06, 0);
         rPivot.rotation.set(0.24, 0.27, 0);
+      } else if (weaponType === 'knife') {
+        rightArmGroup.position.set(0.015, -0.072, 0.032);
+        rightArmGroup.rotation.set(-0.12, 0.08, -0.06);
+        rPivot.rotation.set(0.26, 0.22, 0);
       }
     } else {
       if (weaponType === 'pistol') {
@@ -5021,8 +5102,8 @@
 
     handGroup.add(rightArmGroup);
 
-    // --- MANO Y ANTEBRAZO IZQUIERDO DE APOYO (agarre táctico a dos manos en todas las armas) ---
-    if (weaponType !== 'fist') {
+    // --- MANO Y ANTEBRAZO IZQUIERDO DE APOYO (agarre táctico a dos manos en armas de fuego) ---
+    if (weaponType !== 'fist' && weaponType !== 'knife' && weaponType !== 'medkit') {
       const leftArmGroup = makeArm(true);
       const lPivot = leftArmGroup.userData.forearmPivot;
 
@@ -5157,9 +5238,239 @@
     }
   }
 
+  // Calibración fina de postura, escala y agarre de los guantes Chrono 3D por arma
+  // Corrige la sobreescala heredada (v11 1.35x sobre clips v1), envuelve los dedos con firmeza
+  // alrededor del guardamanos/empuñadura y orienta el antebrazo de forma natural en 1ª persona.
+  const CHRONO_HAND_CALIBRATION = {
+    pistol: {
+      left: {
+        scale: 0.84,
+        dPos: [0.024, 0.006, -0.030],
+        rot: [0.14, 0.16, -0.14],
+        curl: [-0.28, -0.40, -0.48],
+        thumb1: [0.28, -0.14, -0.22],
+        thumb2: [-0.16, 0.0, 0.0],
+        forearmAim: [-0.40, -0.68, 0.61],
+        forearmLen: 1.22
+      },
+      right: {
+        scale: 0.86,
+        dPos: [-0.016, 0.006, -0.012],
+        rot: [0.0, 0.0, 0.0],
+        curl: [-0.20, -0.28, -0.34],
+        skipIndexCurl: true,
+        forearmAim: [0.35, -0.68, 0.64],
+        forearmLen: 1.22
+      }
+    },
+    smg: {
+      left: {
+        scale: 0.78,
+        dPos: [0.036, 0.004, -0.105],
+        rot: [0.28, 0.10, -0.22],
+        curl: [-0.24, -0.38, -0.52],
+        thumb1: [0.24, -0.16, 0.08],
+        thumb2: [-0.12, 0.0, 0.0],
+        forearmAim: [-0.44, -0.62, 0.65],
+        forearmLen: 1.22
+      },
+      right: {
+        scale: 0.80,
+        dPos: [-0.004, -0.068, 0.032],
+        rot: [0.0, 0.0, 0.0],
+        curl: [-0.18, -0.28, -0.34],
+        skipIndexCurl: true,
+        forearmAim: [0.38, -0.64, 0.66],
+        forearmLen: 1.20
+      }
+    },
+    rifle: {
+      left: {
+        scale: 0.78,
+        dPos: [0.020, -0.012, -0.048],
+        rot: [0.28, 0.08, -0.22],
+        curl: [-0.22, -0.34, -0.48],
+        thumb1: [0.20, -0.14, 0.08],
+        thumb2: [-0.10, 0.0, 0.0],
+        forearmAim: [-0.44, -0.62, 0.65],
+        forearmLen: 1.22
+      },
+      right: {
+        scale: 0.78,
+        dPos: [-0.004, -0.008, 0.005],
+        rot: [0.0, 0.0, 0.0],
+        curl: [-0.16, -0.24, -0.28],
+        skipIndexCurl: true,
+        forearmAim: [0.38, -0.64, 0.66],
+        forearmLen: 1.20
+      }
+    },
+    shotgun: {
+      left: {
+        scale: 0.78,
+        dPos: [0.018, -0.003, -0.012],
+        rot: [0.26, 0.06, -0.18],
+        curl: [-0.24, -0.36, -0.48],
+        thumb1: [0.18, -0.14, 0.06],
+        thumb2: [-0.10, 0.0, 0.0],
+        forearmAim: [-0.44, -0.62, 0.65],
+        forearmLen: 1.24
+      },
+      right: {
+        scale: 0.78,
+        dPos: [-0.006, -0.006, 0.004],
+        rot: [0.0, 0.0, 0.0],
+        curl: [-0.16, -0.24, -0.28],
+        skipIndexCurl: true,
+        forearmAim: [0.38, -0.64, 0.66],
+        forearmLen: 1.20
+      }
+    },
+    sniper: {
+      left: {
+        scale: 0.78,
+        dPos: [0.016, -0.008, -0.025],
+        rot: [0.24, 0.06, -0.18],
+        curl: [-0.22, -0.34, -0.46],
+        thumb1: [0.18, -0.12, 0.06],
+        thumb2: [-0.10, 0.0, 0.0],
+        forearmAim: [-0.44, -0.62, 0.65],
+        forearmLen: 1.24
+      },
+      right: {
+        scale: 0.78,
+        dPos: [-0.006, -0.004, 0.004],
+        rot: [0.0, 0.0, 0.0],
+        curl: [-0.16, -0.24, -0.28],
+        skipIndexCurl: true,
+        forearmAim: [0.38, -0.64, 0.66],
+        forearmLen: 1.20
+      }
+    },
+    plasma: {
+      left: {
+        scale: 0.78,
+        dPos: [0.020, 0.002, -0.068],
+        rot: [0.24, 0.08, -0.20],
+        curl: [-0.20, -0.32, -0.44],
+        thumb1: [0.20, -0.14, 0.08],
+        thumb2: [-0.10, 0.0, 0.0],
+        forearmAim: [-0.44, -0.62, 0.65],
+        forearmLen: 1.22
+      },
+      right: {
+        scale: 0.78,
+        dPos: [-0.006, -0.006, 0.005],
+        rot: [0.0, 0.0, 0.0],
+        curl: [-0.16, -0.24, -0.28],
+        skipIndexCurl: true,
+        forearmAim: [0.38, -0.64, 0.66],
+        forearmLen: 1.20
+      }
+    },
+    knife: {
+      right: {
+        scale: 0.80,
+        dPos: [-0.012, -0.028, -0.010],
+        rot: [0.06, -0.08, -0.04],
+        curl: [-0.30, -0.44, -0.46],
+        skipIndexCurl: false,
+        thumb1: [0.16, 0.12, 0.14],
+        thumb2: [-0.16, 0.0, 0.0],
+        forearmAim: [0.44, -0.58, 0.68]
+      }
+    }
+  };
+
+  function applyChronoHandPoseFix(hands, weaponType) {
+    const cal = CHRONO_HAND_CALIBRATION[weaponType];
+    if (!cal) return;
+    const boneMap = new Map();
+    hands.traverse((o) => {
+      if (o.name) boneMap.set(o.name, o);
+    });
+
+    const applySide = (suffix, cfg) => {
+      if (!cfg) return;
+      const hand = boneMap.get('mano_' + suffix);
+      if (!hand) return;
+      if (typeof cfg.scale === 'number') {
+        hand.scale.set(cfg.scale, cfg.scale, cfg.scale);
+      }
+      if (cfg.dPos) {
+        hand.position.x += cfg.dPos[0];
+        hand.position.y += cfg.dPos[1];
+        hand.position.z += cfg.dPos[2];
+      }
+      if (cfg.rot) {
+        if (cfg.rot[0]) hand.rotateX(cfg.rot[0]);
+        if (cfg.rot[1]) hand.rotateY(cfg.rot[1]);
+        if (cfg.rot[2]) hand.rotateZ(cfg.rot[2]);
+      }
+
+      if (cfg.curl) {
+        const fingers = cfg.skipIndexCurl
+          ? ['medio', 'anular', 'menique']
+          : ['indice', 'medio', 'anular', 'menique'];
+        for (let fi = 0; fi < fingers.length; fi++) {
+          const fname = fingers[fi];
+          for (let ph = 1; ph <= 3; ph++) {
+            const b = boneMap.get(fname + '_' + ph + '_' + suffix);
+            if (b && cfg.curl[ph - 1]) b.rotateX(cfg.curl[ph - 1]);
+          }
+        }
+      }
+
+      if (cfg.thumb1) {
+        const t1 = boneMap.get('pulgar_1_' + suffix);
+        if (t1) {
+          if (cfg.thumb1[0]) t1.rotateX(cfg.thumb1[0]);
+          if (cfg.thumb1[1]) t1.rotateY(cfg.thumb1[1]);
+          if (cfg.thumb1[2]) t1.rotateZ(cfg.thumb1[2]);
+        }
+      }
+      if (cfg.thumb2) {
+        const t2 = boneMap.get('pulgar_2_' + suffix);
+        if (t2) {
+          if (cfg.thumb2[0]) t2.rotateX(cfg.thumb2[0]);
+          if (cfg.thumb2[1]) t2.rotateY(cfg.thumb2[1]);
+          if (cfg.thumb2[2]) t2.rotateZ(cfg.thumb2[2]);
+        }
+      }
+
+      // Orientación suave del antebrazo hacia el hombro del jugador sin retorcer la muñeca
+      if (cfg.forearmAim || cfg.forearmLen) {
+        const forearm = boneMap.get('antebrazo_' + suffix);
+        if (forearm) {
+          if (cfg.forearmAim) {
+            hands.updateMatrixWorld(true);
+            const handWorldQ = new THREE.Quaternion();
+            hand.getWorldQuaternion(handWorldQ);
+            const armWorldQ = new THREE.Quaternion();
+            forearm.getWorldQuaternion(armWorldQ);
+            const curDir = new THREE.Vector3(0, 1, 0).applyQuaternion(armWorldQ).normalize();
+            const tgtDir = new THREE.Vector3(cfg.forearmAim[0], cfg.forearmAim[1], cfg.forearmAim[2]).normalize();
+            const swingWorld = new THREE.Quaternion().setFromUnitVectors(curDir, tgtDir);
+            const newArmWorldQ = swingWorld.multiply(armWorldQ);
+            const invHandQ = handWorldQ.clone().invert();
+            forearm.quaternion.copy(invHandQ.multiply(newArmWorldQ));
+          }
+          if (typeof cfg.forearmLen === 'number') {
+            forearm.scale.set(1, cfg.forearmLen, 1);
+          }
+        }
+      }
+    };
+
+    applySide('L', cal.left);
+    applySide('R', cal.right);
+    hands.updateMatrixWorld(true);
+  }
+
   function addChronoHandsToWeapon(group, weaponType) {
     if (!chronoHandsAsset) return false;
-    const clip = chronoHandsAsset.clips.get('pose_' + weaponType);
+    const poseKey = (weaponType === 'knife') ? 'pose_pistol' : ('pose_' + weaponType);
+    const clip = chronoHandsAsset.clips.get(poseKey);
     if (!clip) return false;
     const hands = cloneSkinnedGLTFScene(chronoHandsAsset.scene);
     hands.name = 'player_hands_3d';
@@ -5167,11 +5478,15 @@
       if (o.isMesh) {
         o.frustumCulled = false;
         o.userData.isGLBMesh = true;
+        if (weaponType === 'knife' && o.name && o.name.toLowerCase().includes('guante_l')) {
+          o.visible = false;
+        }
       }
     });
     const mixer = new THREE.AnimationMixer(hands);
     mixer.clipAction(clip).play();
     mixer.update(0);
+    applyChronoHandPoseFix(hands, weaponType);
     hands.userData.mixer = mixer;
     hands.userData.poseClip = clip.name;
     group.add(hands);
@@ -5256,7 +5571,7 @@
   // 5. CLASE FPS PLAYER (CONTROLADOR DE PRIMERA PERSONA)
   // ========================================================
   class FPSPlayer {
-    constructor(spawnX, spawnZ, startRotY, weaponData, initialHp = 100, initialMedkits = 2, initialShield = 100) {
+    constructor(spawnX, spawnZ, startRotY, weaponData, initialHp = 100, initialMedkits = 2, initialShield = 100, initialSlots = null, initialActiveSlot = -1) {
       this.position = new THREE.Vector3(spawnX, PLAYER_HEIGHT, spawnZ);
       this.yaw = startRotY || 0;
       this.pitch = 0;
@@ -5266,10 +5581,40 @@
       this.maxHp = 100;
       this.shield = Math.max(0, Math.min(100, initialShield !== undefined ? initialShield : 100));
       this.maxShield = 100;
-      this.medkits = initialMedkits; // Según dificultad seleccionada
+      this.medkits = Math.max(0, Math.min(5, initialMedkits || 0)); // Según dificultad seleccionada
       this.maxMedkits = 5;
       this.invulnTimer = 0;
-      this.weapon = weaponData ? { ...weaponData } : null;
+
+      // Inventario táctico de 5 casillas (armas, cuchillo, botiquín)
+      this.slots = new Array(HOTBAR_SLOT_COUNT).fill(null);
+      if (Array.isArray(initialSlots) && initialSlots.length === HOTBAR_SLOT_COUNT) {
+        for (let i = 0; i < HOTBAR_SLOT_COUNT; i++) {
+          const it = initialSlots[i];
+          if (!it) {
+            this.slots[i] = null;
+          } else if (it.kind === 'knife' || it.type === 'knife') {
+            this.slots[i] = { ...KNIFE_ITEM_BASE };
+          } else if (it.kind === 'medkit' || it.type === 'medkit') {
+            this.slots[i] = { ...MEDKIT_ITEM_BASE, count: this.medkits };
+          } else {
+            this.slots[i] = this._normalizeGunItem(it);
+          }
+        }
+        this.activeSlot = (initialActiveSlot >= 0 && initialActiveSlot < HOTBAR_SLOT_COUNT) ? initialActiveSlot : 1;
+        this.syncMedkitSlot(false);
+      } else {
+        // Distribución inicial: [1] Cuchillo, [2] Arma principal, [3-4] Libres para armas, [5] Botiquín
+        this.slots[0] = { ...KNIFE_ITEM_BASE };
+        if (weaponData) {
+          this.slots[1] = this._normalizeGunItem(weaponData);
+        }
+        if (this.medkits > 0) {
+          this.slots[4] = { ...MEDKIT_ITEM_BASE, count: this.medkits };
+        }
+        this.activeSlot = this.slots[1] ? 1 : 0;
+      }
+      this.weapon = this.slots[this.activeSlot] || null;
+      this.fireCooldown = 0;
 
       // Física vertical (salto, rampas y plataformas de 2 niveles)
       this.feetY = 0;
@@ -5293,10 +5638,13 @@
       this.reloadTimer = 0;
       this.reloadDuration = 1.5;
 
-      // Variables de Animación Dinámica (Viewmodel Sway, Bobbing, Recoil, ADS 3D suave, Reload y Punch alterno)
+      // Variables de Animación Dinámica (Viewmodel Sway, Bobbing, Recoil, ADS 3D suave, Reload, Knife Slash y Punch alterno)
       this.isPunching = false;
       this.punchProgress = 0;
       this.punchHand = 1;
+      this.isKnifeSlashing = false;
+      this.knifeSlashProgress = 0;
+      this.knifeSlashSide = 1;
       this.adsBlend = 0;
       this.reloadBlend = 0;
       this.equipBlend = 1;
@@ -5320,8 +5668,178 @@
       this.updateCameraTransform();
     }
 
+    _normalizeGunItem(raw) {
+      if (!raw) return null;
+      const wBase = WEAPONS_BASE[raw.type] || WEAPONS_BASE.pistol;
+      return {
+        kind: 'gun',
+        type: raw.type || wBase.type,
+        name: raw.name || wBase.name,
+        ammo: raw.ammo !== undefined ? raw.ammo : wBase.maxAmmo,
+        maxAmmo: raw.maxAmmo || wBase.maxAmmo,
+        reserveAmmo: raw.reserveAmmo !== undefined ? raw.reserveAmmo : wBase.reserveAmmo,
+        maxReserve: raw.maxReserve || wBase.maxReserve,
+        reloadTime: raw.reloadTime || wBase.reloadTime || 1.4,
+        fireRate: raw.fireRate || wBase.fireRate || 0.20
+      };
+    }
+
+    serializeSlots() {
+      return this.slots.map((it) => (it ? { ...it } : null));
+    }
+
+    getFirearmForAmmoShop() {
+      if (this.weapon && this.weapon.kind === 'gun') return this.weapon;
+      for (let i = 0; i < this.slots.length; i++) {
+        if (this.slots[i] && this.slots[i].kind === 'gun') return this.slots[i];
+      }
+      return null;
+    }
+
+    syncMedkitSlot(allowAutoSwitch = true) {
+      let medIdx = -1;
+      for (let i = 0; i < this.slots.length; i++) {
+        if (this.slots[i] && this.slots[i].type === 'medkit') {
+          medIdx = i;
+          break;
+        }
+      }
+      if (this.medkits > 0) {
+        if (medIdx >= 0) {
+          this.slots[medIdx].count = this.medkits;
+        } else {
+          // Preferir casilla 5 (índice 4) si está libre, si no la primera libre
+          let targetIdx = (this.slots[4] === null) ? 4 : this.slots.findIndex((s) => s === null);
+          if (targetIdx >= 0) {
+            this.slots[targetIdx] = { ...MEDKIT_ITEM_BASE, count: this.medkits };
+          }
+        }
+      } else if (medIdx >= 0) {
+        this.slots[medIdx] = null;
+        if (this.activeSlot === medIdx) {
+          this.weapon = null;
+          if (allowAutoSwitch) {
+            const nextGun = this.slots.findIndex((s) => s && s.kind === 'gun');
+            const nextKnife = this.slots.findIndex((s) => s && s.type === 'knife');
+            const fallback = nextGun >= 0 ? nextGun : (nextKnife >= 0 ? nextKnife : medIdx);
+            if (fallback !== medIdx) {
+              this.selectSlot(fallback, false);
+              return;
+            }
+          }
+          this.updateViewWeaponModel();
+        }
+      }
+      if (this.activeSlot >= 0 && this.activeSlot < this.slots.length) {
+        this.weapon = this.slots[this.activeSlot] || null;
+      }
+    }
+
+    selectSlot(slotIdx, playSound = true) {
+      if (slotIdx < 0 || slotIdx >= HOTBAR_SLOT_COUNT) return false;
+      if (slotIdx === this.activeSlot) return false;
+      this.activeSlot = slotIdx;
+      this.weapon = this.slots[slotIdx] || null;
+      this.isReloading = false;
+      this.reloadTimer = 0;
+      this.isAiming = false;
+      this.adsBlend = 0;
+      this.isKnifeSlashing = false;
+      this.knifeSlashProgress = 0;
+      this.fireCooldown = Math.min(this.fireCooldown, 0.12);
+      if (playSound && window.chronoAudio && typeof window.chronoAudio.playSlotSwitch === 'function') {
+        window.chronoAudio.playSlotSwitch();
+      }
+      this.updateViewWeaponModel();
+      updateHUD(true);
+      return true;
+    }
+
+    cycleSlot(delta) {
+      const step = delta >= 0 ? 1 : -1;
+      const occupied = [];
+      for (let i = 0; i < HOTBAR_SLOT_COUNT; i++) {
+        if (this.slots[i] !== null) occupied.push(i);
+      }
+      if (occupied.length >= 2) {
+        const curPos = occupied.indexOf(this.activeSlot);
+        if (curPos >= 0) {
+          const nextPos = (curPos + step + occupied.length) % occupied.length;
+          return this.selectSlot(occupied[nextPos], true);
+        }
+        // Si la casilla activa estaba vacía, ir a la ocupada siguiente en esa dirección
+        if (step > 0) {
+          const after = occupied.find((idx) => idx > this.activeSlot);
+          return this.selectSlot(after !== undefined ? after : occupied[0], true);
+        } else {
+          let before = -1;
+          for (let j = occupied.length - 1; j >= 0; j--) {
+            if (occupied[j] < this.activeSlot) { before = occupied[j]; break; }
+          }
+          return this.selectSlot(before >= 0 ? before : occupied[occupied.length - 1], true);
+        }
+      }
+      const nextIdx = (this.activeSlot + step + HOTBAR_SLOT_COUNT) % HOTBAR_SLOT_COUNT;
+      return this.selectSlot(nextIdx, true);
+    }
+
+    addWeaponToInventory(rawWeapon, opts = {}) {
+      const gun = this._normalizeGunItem(rawWeapon);
+      if (!gun) return { added: false };
+
+      // 1. Si ya tenemos esa misma arma en alguna casilla, sumar munición
+      const existingIdx = this.slots.findIndex((s) => s && s.kind === 'gun' && s.type === gun.type);
+      if (existingIdx >= 0) {
+        const slotGun = this.slots[existingIdx];
+        const maxRes = Math.max(slotGun.maxReserve || 120, (slotGun.maxAmmo || 10) * 5);
+        const incomingTotal = Math.max(0, (gun.ammo || 0) + (gun.reserveAmmo || 0));
+        if (incomingTotal <= 0) return { added: false };
+        if (slotGun.ammo >= slotGun.maxAmmo && (slotGun.reserveAmmo || 0) >= maxRes) {
+          return { added: false };
+        }
+        let pool = incomingTotal;
+        if (slotGun.ammo <= 0 && (slotGun.reserveAmmo || 0) <= 0) {
+          const loadMag = Math.min(slotGun.maxAmmo, pool);
+          slotGun.ammo = loadMag;
+          pool -= loadMag;
+        }
+        slotGun.reserveAmmo = Math.min(maxRes, (slotGun.reserveAmmo || 0) + pool);
+        updateHUD(true);
+        return { added: true, stacked: true, slotIdx: existingIdx };
+      }
+
+      // 2. Buscar primera casilla vacía
+      const emptyIdx = this.slots.findIndex((s) => s === null);
+      if (emptyIdx >= 0) {
+        this.slots[emptyIdx] = gun;
+        const cur = this.slots[this.activeSlot];
+        const curDry = !!(cur && cur.kind === 'gun' && cur.ammo <= 0 && (cur.reserveAmmo || 0) <= 0 && !this.isReloading);
+        const shouldAutoEquip = !!(opts.autoEquip || !cur || curDry || (opts.fromChest && cur.kind !== 'gun'));
+        if (shouldAutoEquip) {
+          this.selectSlot(emptyIdx, false);
+        } else {
+          updateHUD(true);
+        }
+        return { added: true, slotIdx: emptyIdx };
+      }
+
+      // 3. Si todas las casillas están llenas, solo reemplazar si el arma activa está totalmente seca (0/0)
+      const cur = this.slots[this.activeSlot];
+      const curDry = !!(cur && cur.kind === 'gun' && cur.ammo <= 0 && (cur.reserveAmmo || 0) <= 0 && !this.isReloading);
+      const hasBullets = (gun.ammo > 0 || (gun.reserveAmmo || 0) > 0);
+      if (curDry && hasBullets) {
+        this.slots[this.activeSlot] = gun;
+        this.weapon = gun;
+        this.updateViewWeaponModel();
+        updateHUD(true);
+        return { added: true, swapped: true, slotIdx: this.activeSlot };
+      }
+
+      return { added: false };
+    }
+
     startReload() {
-      if (!this.weapon || this.isReloading || gameState !== 'playing') return false;
+      if (!this.weapon || this.weapon.kind !== 'gun' || this.isReloading || gameState !== 'playing') return false;
       const wBase = WEAPONS_BASE[this.weapon.type] || {};
       const max = this.weapon.maxAmmo || wBase.maxAmmo || 6;
       if (this.weapon.ammo >= max) return false;
@@ -5398,6 +5916,7 @@
       this.medkits--;
       // Cada botiquín restaura +40% de vida (respetando el 100% máximo)
       this.hp = Math.min(this.maxHp, this.hp + Math.round(this.maxHp * 0.40));
+      this.syncMedkitSlot(true);
       window.chronoAudio.playHeal();
       triggerScreenGreenFlash();
       updateHUD(true);
@@ -5440,8 +5959,18 @@
       if (this.invulnTimer > 0) {
         this.invulnTimer -= dt;
       }
+      if (this.fireCooldown > 0) {
+        this.fireCooldown = Math.max(0, this.fireCooldown - dt);
+      }
 
       this.idleTimer += dt;
+
+      // Disparo continuo al mantener presionado clic izquierdo (o botón táctil de disparo)
+      if (((isMouseFireHeld && isPointerLocked) || isTouchFireHeld) && !isSafeZoneModalOpen && gameState === 'playing') {
+        if (this.fireCooldown <= 0 && !this.isReloading) {
+          this.shoot(true);
+        }
+      }
 
       // Procesamiento de Recarga de Munición Táctica estilo Fortnite
       if (this.isReloading) {
@@ -5505,7 +6034,8 @@
       const adsProfiles = FPSPlayer.WEAPON_3D_PROFILES;
       const prof = adsProfiles[wKey] || adsProfiles.pistol;
 
-      const wantAds = !!(this.isAiming && this.weapon && !this.isReloading && this.weapon.ammo > 0);
+      const isGunWeapon = !!(this.weapon && this.weapon.kind === 'gun');
+      const wantAds = !!(this.isAiming && isGunWeapon && !this.isReloading && this.weapon.ammo > 0);
       this.adsBlend = THREE.MathUtils.lerp(this.adsBlend, wantAds ? 1 : 0, Math.min(1, dt * 13));
       if (this.adsBlend < 0.002) this.adsBlend = 0;
       if (this.adsBlend > 0.998) this.adsBlend = 1;
@@ -5547,12 +6077,19 @@
       this.swayY = THREE.MathUtils.lerp(this.swayY, 0, dt * 9.0);
       this.swayRotZ = THREE.MathUtils.lerp(this.swayRotZ, 0, dt * 9.0);
 
-      // Animación de puño marcial
+      // Animación de puño marcial y corte de cuchillo táctico
       if (this.isPunching) {
         this.punchProgress += dt * 5.2;
         if (this.punchProgress >= 1.0) {
           this.isPunching = false;
           this.punchProgress = 0;
+        }
+      }
+      if (this.isKnifeSlashing) {
+        this.knifeSlashProgress += dt * 4.4;
+        if (this.knifeSlashProgress >= 1.0) {
+          this.isKnifeSlashing = false;
+          this.knifeSlashProgress = 0;
         }
       }
 
@@ -5709,13 +6246,28 @@
       const equipY = -0.22 * eqInv * eqInv;
       const equipRotX = -0.35 * eqInv * eqInv;
 
-      // Golpe alterno en puños duales 3D (izquierdo / derecho) o golpe estándar
+      // Golpe alterno en puños duales 3D, corte diagonal con cuchillo o golpe estándar
       const viewChild = this.viewWeaponGroup.children[0];
       const isDualFist = !!(viewChild && viewChild.userData && viewChild.userData.isDualFist);
+      let punchOffsetX = 0;
+      let punchOffsetY = 0;
       let punchOffsetZ = 0;
+      let punchRotX = 0;
       let punchRotY = 0;
       let punchRotZ = 0;
-      if (isDualFist) {
+      if (this.isKnifeSlashing && wKey === 'knife') {
+        // Corte diagonal rápido de derecha a izquierda (alternando ángulo)
+        const t = this.knifeSlashProgress;
+        const swing = Math.sin(t * Math.PI);
+        const dir = this.knifeSlashSide || 1;
+        const arc = Math.sin((t - 0.18) * Math.PI * 1.15);
+        punchOffsetX = -swing * 0.24 * dir + arc * -0.06 * dir;
+        punchOffsetY = Math.sin(t * Math.PI * 2) * 0.045 - swing * 0.03;
+        punchOffsetZ = -swing * 0.34;
+        punchRotX = -swing * 0.42;
+        punchRotY = swing * 0.82 * dir;
+        punchRotZ = swing * 0.72 * dir;
+      } else if (isDualFist) {
         const pSwing = this.isPunching ? Math.sin(this.punchProgress * Math.PI) : 0;
         const rFist = viewChild.getObjectByName('fist_right');
         const lFist = viewChild.getObjectByName('fist_left');
@@ -5763,13 +6315,13 @@
       const recoilDamp = 1 - adsEase * 0.42;
 
       this.viewWeaponGroup.position.set(
-        currX + bobX + this.swayX * motionDamp + this.recoilX * recoilDamp,
-        currY - bobY + idleBreatheY + this.swayY * motionDamp + reloadY + equipY,
+        currX + bobX + this.swayX * motionDamp + this.recoilX * recoilDamp + punchOffsetX,
+        currY - bobY + idleBreatheY + this.swayY * motionDamp + reloadY + equipY + punchOffsetY,
         currZ + this.recoilZ * recoilDamp + punchOffsetZ
       );
 
       this.viewWeaponGroup.rotation.set(
-        baseRotX + this.recoilRot * recoilDamp + bobRotX + idleBreatheRotX + reloadRotX + equipRotX,
+        baseRotX + this.recoilRot * recoilDamp + bobRotX + idleBreatheRotX + reloadRotX + equipRotX + punchRotX,
         baseRotY + punchRotY,
         baseRotZ + bobRotZ + this.swayRotZ * motionDamp + punchRotZ + reloadRotZ
       );
@@ -5832,10 +6384,27 @@
       triggerReticlePulse();
     }
 
-    shoot() {
+    shoot(isAutoRepeat = false) {
       if (this.isReloading) return false;
+      if (this.fireCooldown > 0) return false;
 
-      if (this.weapon && this.weapon.ammo > 0) {
+      // Casilla de Botiquín: un clic cura +40 (sin repetir al mantener pulsado)
+      if (this.weapon && this.weapon.type === 'medkit') {
+        if (isAutoRepeat) return false;
+        this.fireCooldown = MEDKIT_ITEM_BASE.fireRate;
+        return this.useMedkit();
+      }
+
+      // Casilla de Cuchillo Táctico: corte rápido continuo si se mantiene clic izquierdo
+      if (this.weapon && this.weapon.type === 'knife') {
+        this.fireCooldown = KNIFE_ITEM_BASE.fireRate;
+        this.knifeSlash();
+        return true;
+      }
+
+      if (this.weapon && this.weapon.kind === 'gun' && this.weapon.ammo > 0) {
+        const wBase = WEAPONS_BASE[this.weapon.type] || {};
+        this.fireCooldown = this.weapon.fireRate || wBase.fireRate || 0.20;
         const using2DWeapon = !!(window.chronoWeapon2D && window.chronoWeapon2D.shouldUse2D(this));
         this.weapon.ammo--;
         crosshairBurstSpread = Math.min(26, crosshairBurstSpread + 7.5);
@@ -5972,11 +6541,13 @@
           }
         }
         return true;
-      } else if (this.weapon && this.weapon.ammo <= 0) {
+      } else if (this.weapon && this.weapon.kind === 'gun' && this.weapon.ammo <= 0) {
         const reserve = (this.weapon.reserveAmmo !== undefined) ? this.weapon.reserveAmmo : 0;
         if (reserve > 0 && typeof this.startReload === 'function') {
           return this.startReload();
         }
+        if (isAutoRepeat) return false;
+        this.fireCooldown = 0.38;
         // Disparo en seco (0 / 0): el arma PERMANECE en las manos, suena clic vacío, sale humo del cañón y parpadea "SIN MUNICIÓN"
         window.chronoAudio.playEmptyClick();
         this.recoilZ = Math.max(this.recoilZ, 0.036);
@@ -6007,8 +6578,86 @@
         triggerNoAmmoPulse();
         return false;
       } else {
+        this.fireCooldown = 0.30;
         this.punch();
         return true;
+      }
+    }
+
+    knifeSlash() {
+      this.isKnifeSlashing = true;
+      this.knifeSlashProgress = 0;
+      this.knifeSlashSide = -(this.knifeSlashSide || 1);
+      if (window.chronoAudio && typeof window.chronoAudio.playKnifeSlash === 'function') {
+        window.chronoAudio.playKnifeSlash();
+      } else {
+        window.chronoAudio.playMelee();
+      }
+
+      const lookDir = new THREE.Vector3();
+      camera.getWorldDirection(lookDir);
+
+      const lookH = new THREE.Vector2(lookDir.x, lookDir.z);
+      if (lookH.lengthSq() > 0.0001) {
+        lookH.normalize();
+      } else {
+        lookH.set(0, 1);
+      }
+
+      const pX = this.position.x;
+      const pZ = this.position.z;
+
+      let closestEnemy = null;
+      let closestDist = Infinity;
+      let closestIndex = -1;
+
+      const slashRange = KNIFE_ITEM_BASE.range || 3.25;
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const en = enemies[i];
+        const dx = en.position.x - pX;
+        const dz = en.position.z - pZ;
+        const dy = Math.abs((en.position.y || 0) - (this.feetY || 0));
+        if (dy > 2.2) continue;
+        const horizDist = Math.hypot(dx, dz);
+
+        if (horizDist <= slashRange) {
+          const toEnemyH = new THREE.Vector2(dx, dz);
+          const lenSq = toEnemyH.lengthSq();
+          let dotH = 1.0;
+          if (lenSq > 0.0001) {
+            toEnemyH.multiplyScalar(1 / Math.sqrt(lenSq));
+            dotH = lookH.dot(toEnemyH);
+          }
+          const minDot = horizDist < 1.65 ? 0.05 : 0.35;
+          if (dotH >= minDot && horizDist < closestDist) {
+            closestDist = horizDist;
+            closestEnemy = en;
+            closestIndex = i;
+          }
+        }
+      }
+
+      if (closestEnemy) {
+        closestEnemy.position.x += lookH.x * 0.24;
+        closestEnemy.position.z += lookH.y * 0.24;
+        resolveCircleAABBCollision(closestEnemy.position, closestEnemy.radius, 'x', closestEnemy.position.y);
+        resolveCircleAABBCollision(closestEnemy.position, closestEnemy.radius, 'z', closestEnemy.position.y);
+
+        closestEnemy.telegraphTimer = 0;
+        if (closestEnemy.laserLine) closestEnemy.laserLine.visible = false;
+        closestEnemy.cooldownTimer = Math.max(closestEnemy.cooldownTimer, 0.85);
+
+        const hitPos = closestEnemy.position.clone();
+        hitPos.y += 1.2;
+        for (let s = 0; s < 6; s++) {
+          sparkParticles.push(new SparkParticle3D(hitPos, lookDir, 0x38e8ff));
+        }
+        if (typeof triggerHitmarker === 'function') triggerHitmarker();
+
+        if (closestEnemy.takeDamage(KNIFE_ITEM_BASE.damage || 75, lookDir)) {
+          enemies.splice(closestIndex, 1);
+          checkVictory();
+        }
       }
     }
 
@@ -6089,7 +6738,8 @@
     }
 
     throwWeapon() {
-      if (!this.weapon) return;
+      // Solo se lanzan armas de fuego (nunca el cuchillo ni el botiquín)
+      if (!this.weapon || this.weapon.kind !== 'gun') return;
 
       const shootDir = new THREE.Vector3();
       camera.getWorldDirection(shootDir);
@@ -6105,54 +6755,57 @@
       window.chronoAudio.playThrow();
       this.isAiming = false;
       this.adsBlend = 0;
-      this.weapon = null; // Queda desarmado (puños)
+      this.isReloading = false;
+      this.reloadTimer = 0;
+      this.slots[this.activeSlot] = null;
+      this.weapon = null; // La casilla queda libre (puños hasta recoger otra arma o cambiar con la rueda)
       this.updateViewWeaponModel();
-      updateHUD();
+      updateHUD(true);
     }
 
     checkWeaponPickup() {
-      const isDryEmpty = !!(this.weapon && this.weapon.ammo <= 0 && (this.weapon.reserveAmmo || 0) <= 0 && !this.isReloading);
-      const needsWeapon = !this.weapon || isDryEmpty;
-      if (!needsWeapon) return;
-
       for (let i = groundWeapons.length - 1; i >= 0; i--) {
         const gw = groundWeapons[i];
         if (gw.pickupDelay > 0) continue;
-        // Si ya tenemos un arma seca en mano, solo cambiar automáticamente por un arma del suelo que SÍ tenga balas
-        if (isDryEmpty && gw.ammo <= 0 && (gw.reserveAmmo || 0) <= 0) continue;
         const dist = this.position.distanceTo(gw.position);
         if (dist < 1.8) {
           const wBase = WEAPONS_BASE[gw.type] || {};
-          this.weapon = {
+          const incoming = {
+            kind: 'gun',
             type: gw.type,
             name: gw.name,
             ammo: gw.ammo,
             maxAmmo: gw.maxAmmo,
             reserveAmmo: (gw.reserveAmmo !== undefined) ? gw.reserveAmmo : (wBase.reserveAmmo || 0),
             maxReserve: wBase.maxReserve || 120,
-            reloadTime: wBase.reloadTime || 1.4
+            reloadTime: wBase.reloadTime || 1.4,
+            fireRate: wBase.fireRate || 0.20
           };
-          gw.destroy();
-          groundWeapons.splice(i, 1);
-          window.chronoAudio.playPickup();
-          this.updateViewWeaponModel();
-          updateHUD();
-          break;
+          const res = this.addWeaponToInventory(incoming, { autoEquip: false });
+          if (res.added) {
+            gw.destroy();
+            groundWeapons.splice(i, 1);
+            window.chronoAudio.playPickup();
+            updateHUD(true);
+            break;
+          }
         }
       }
     }
   }
 
-  // Perfiles calibrados de posición en cadera (hip) y elevación al ojo (ADS) para las 6 armas 3D (.glb)
+  // Perfiles calibrados de posición en cadera (hip) y elevación al ojo (ADS) para las 6 armas 3D (.glb) + cuchillo + botiquín
   // Nota: NO modifica WEAPON_GLB_CONFIG para mantener intactas las posturas de las manos 3D con esqueleto de Claude
   FPSPlayer.WEAPON_3D_PROFILES = {
-    fist:    { hip: [0.27, -0.22, -0.50], hipRot: [0.03, 0.00, 0.00],  ads: [0.27, -0.22, -0.50], adsRot: [0, 0, 0], adsFov: 75 },
-    pistol:  { hip: [0.23, -0.21, -0.47], hipRot: [0.02, 0.06, -0.03], ads: [0.00, -0.105, -0.34], adsRot: [0, 0, 0], adsFov: 58 },
-    smg:     { hip: [0.26, -0.22, -0.53], hipRot: [0.02, 0.07, -0.03], ads: [0.00, -0.105, -0.34], adsRot: [0, 0, 0], adsFov: 50 },
-    rifle:   { hip: [0.27, -0.22, -0.56], hipRot: [0.02, 0.07, -0.03], ads: [0.00, -0.102, -0.33], adsRot: [0, 0, 0], adsFov: 38 },
-    shotgun: { hip: [0.28, -0.23, -0.58], hipRot: [0.02, 0.06, -0.03], ads: [0.00, -0.098, -0.36], adsRot: [0, 0, 0], adsFov: 56 },
-    sniper:  { hip: [0.30, -0.23, -0.60], hipRot: [0.02, 0.06, -0.03], ads: [0.00, -0.108, -0.32], adsRot: [0, 0, 0], adsFov: 22 },
-    plasma:  { hip: [0.31, -0.24, -0.58], hipRot: [0.02, 0.06, -0.03], ads: [0.00, -0.104, -0.34], adsRot: [0, 0, 0], adsFov: 46 }
+    fist:    { hip: [0.27, -0.22, -0.50], hipRot: [0.03, 0.00, 0.00],   ads: [0.27, -0.22, -0.50], adsRot: [0, 0, 0], adsFov: 75 },
+    knife:   { hip: [0.23, -0.135, -0.42], hipRot: [0.14, 0.28, -0.10],  ads: [0.23, -0.135, -0.42], adsRot: [0.14, 0.28, -0.10], adsFov: 75 },
+    medkit:  { hip: [0.20, -0.24, -0.48], hipRot: [0.14, -0.26, 0.06],  ads: [0.20, -0.24, -0.48], adsRot: [0.14, -0.26, 0.06], adsFov: 75 },
+    pistol:  { hip: [0.23, -0.21, -0.47], hipRot: [0.02, 0.06, -0.03],  ads: [0.00, -0.105, -0.34], adsRot: [0, 0, 0], adsFov: 58 },
+    smg:     { hip: [0.26, -0.22, -0.53], hipRot: [0.02, 0.07, -0.03],  ads: [0.00, -0.105, -0.34], adsRot: [0, 0, 0], adsFov: 50 },
+    rifle:   { hip: [0.27, -0.22, -0.56], hipRot: [0.02, 0.07, -0.03],  ads: [0.00, -0.102, -0.33], adsRot: [0, 0, 0], adsFov: 38 },
+    shotgun: { hip: [0.28, -0.23, -0.58], hipRot: [0.02, 0.06, -0.03],  ads: [0.00, -0.098, -0.36], adsRot: [0, 0, 0], adsFov: 56 },
+    sniper:  { hip: [0.30, -0.23, -0.60], hipRot: [0.02, 0.06, -0.03],  ads: [0.00, -0.108, -0.32], adsRot: [0, 0, 0], adsFov: 22 },
+    plasma:  { hip: [0.31, -0.24, -0.58], hipRot: [0.02, 0.06, -0.03],  ads: [0.00, -0.104, -0.34], adsRot: [0, 0, 0], adsFov: 46 }
   };
 
   // Vectores reusables para IA y Raycasts (Cero Garbage Collection para máxima fluidez)
@@ -8199,33 +8852,34 @@
         rand -= item.weight;
       }
 
-      // Soltar arma recompensada que salta fuera del cofre con animación (en su mismo piso)
-      const groundW = new GroundWeapon3D(
-        this.position.x,
-        this.position.z + 1.25,
-        chosenLoot.type,
-        chosenLoot.name,
-        chosenLoot.ammo,
-        chosenLoot.maxAmmo,
-        0.2,
-        undefined,
-        this.position.y
-      );
-      groundW.hopAnim = 1.0;
-      groundWeapons.push(groundW);
-
-      const isPlayerDry = !!(player && player.weapon && player.weapon.ammo <= 0 && (player.weapon.reserveAmmo || 0) <= 0);
-      if (player && (!player.weapon || isPlayerDry)) {
-        const wBase = WEAPONS_BASE[chosenLoot.type] || {};
-        player.weapon = {
-          ...chosenLoot,
-          reserveAmmo: wBase.reserveAmmo !== undefined ? wBase.reserveAmmo : 60,
-          maxReserve: wBase.maxReserve || 120,
-          reloadTime: wBase.reloadTime || 1.4
-        };
-        player.updateViewWeaponModel();
-        updateHUD(true);
+      const wBase = WEAPONS_BASE[chosenLoot.type] || {};
+      const lootGun = {
+        kind: 'gun',
+        ...chosenLoot,
+        reserveAmmo: wBase.reserveAmmo !== undefined ? wBase.reserveAmmo : 60,
+        maxReserve: wBase.maxReserve || 120,
+        reloadTime: wBase.reloadTime || 1.4,
+        fireRate: wBase.fireRate || 0.20
+      };
+      const addedRes = player ? player.addWeaponToInventory(lootGun, { fromChest: true }) : { added: false };
+      if (addedRes.added) {
         window.chronoAudio.playPickup();
+        updateHUD(true);
+      } else {
+        // Si las 5 casillas están llenas, soltar el arma fuera del cofre para recogerla cuando se libere una casilla
+        const groundW = new GroundWeapon3D(
+          this.position.x,
+          this.position.z + 1.25,
+          chosenLoot.type,
+          chosenLoot.name,
+          chosenLoot.ammo,
+          chosenLoot.maxAmmo,
+          0.2,
+          wBase.reserveAmmo,
+          this.position.y
+        );
+        groundW.hopAnim = 1.0;
+        groundWeapons.push(groundW);
       }
     }
 
@@ -9712,7 +10366,8 @@
   }
 
   function getSafeZoneAmmoPrice() {
-    const wt = (player && player.weapon) ? player.weapon.type : 'pistol';
+    const gun = (player && typeof player.getFirearmForAmmoShop === 'function') ? player.getFirearmForAmmoShop() : (player && player.weapon);
+    const wt = gun ? gun.type : 'pistol';
     return (wt === 'sniper' || wt === 'plasma') ? SAFE_ZONE_PRICES.ammoHeavy : SAFE_ZONE_PRICES.ammoStandard;
   }
 
@@ -9735,7 +10390,7 @@
     if (stHp) stHp.textContent = `${Math.round(player.hp)}/${player.maxHp}`;
     if (stMed) stMed.textContent = `${player.medkits}/5`;
 
-    const w = player.weapon;
+    const w = (typeof player.getFirearmForAmmoShop === 'function') ? player.getFirearmForAmmoShop() : player.weapon;
     const wBase = w ? (WEAPONS_BASE[w.type] || {}) : null;
     if (stW) stW.textContent = w ? w.name.split(' ')[0] : 'SIN ARMA';
     if (stAmmo) stAmmo.textContent = w ? `${w.ammo}/${w.reserveAmmo || 0}` : '0/0';
@@ -9789,6 +10444,8 @@
   function openSafeZoneShop() {
     if (!isInSafeZone || !player || gameState !== 'playing') return;
     isSafeZoneModalOpen = true;
+    isMouseFireHeld = false;
+    isTouchFireHeld = false;
     for (const k in keys) keys[k] = false;
     if (player.isAiming) player.stopAiming();
     hideWeaponOpticOverlay();
@@ -9827,13 +10484,13 @@
     const btnAmmo = document.getElementById('btn-sz-buy-ammo');
     if (btnAmmo) {
       btnAmmo.addEventListener('click', () => {
-        if (!player || !player.weapon) return;
+        const w = (player && typeof player.getFirearmForAmmoShop === 'function') ? player.getFirearmForAmmoShop() : (player && player.weapon);
+        if (!player || !w) return;
         const price = getSafeZoneAmmoPrice();
         if (!spendCoins(price)) {
           setSafeZoneFeedback('Monedas insuficientes para munición.', true);
           return;
         }
-        const w = player.weapon;
         const wBase = WEAPONS_BASE[w.type] || {};
         const maxAmmo = w.maxAmmo || wBase.maxAmmo || 10;
         const maxCap = Math.max((wBase.maxReserve || 60), maxAmmo * 5);
@@ -9854,6 +10511,7 @@
           return;
         }
         player.medkits = Math.min(5, player.medkits + 1);
+        if (typeof player.syncMedkitSlot === 'function') player.syncMedkitSlot(false);
         window.chronoAudio.playBuy();
         setSafeZoneFeedback(`✔ +1 Botiquín añadido a tu mochila (${player.medkits}/5).`);
         updateHUD(true);
@@ -9907,12 +10565,16 @@
   })();
 
   function loadSafeZone(nextRoomIdx) {
+    isMouseFireHeld = false;
+    isTouchFireHeld = false;
     const carriedState = player ? {
       hp: Math.min(player.maxHp || 100, (player.hp || 100) + 5),
       maxHp: 100,
       shield: player.shield !== undefined ? player.shield : 100,
       medkits: player.medkits,
-      weapon: player.weapon ? { ...player.weapon } : null
+      weapon: player.weapon ? { ...player.weapon } : null,
+      slots: typeof player.serializeSlots === 'function' ? player.serializeSlots() : null,
+      activeSlot: player.activeSlot !== undefined ? player.activeSlot : 1
     } : null;
 
     closeSafeZoneShop(false);
@@ -9957,7 +10619,9 @@
       startWeapon,
       carriedState ? carriedState.hp : defaultHp,
       carriedState ? carriedState.medkits : defaultMedkits,
-      carriedState ? carriedState.shield : defaultShield
+      carriedState ? carriedState.shield : defaultShield,
+      carriedState ? carriedState.slots : null,
+      carriedState ? carriedState.activeSlot : -1
     );
     hadEnemiesInMatch = false;
     aimedChestTarget = null;
@@ -10702,13 +11366,17 @@
     currentMapTheme = roomCfg.palette || 'crimson';
     currentMapDifficultyMod = roomCfg.difficultyMod || 1.0;
 
-    // Preservar equipamiento, botiquines, escudo y vida entre salas (o 100% Escudo + Vida + 1 botiquín en nuevo Sector)
+    // Preservar equipamiento (5 casillas), botiquines, escudo y vida entre salas (o 100% Escudo + Vida + 1 botiquín en nuevo Sector)
+    isMouseFireHeld = false;
+    isTouchFireHeld = false;
     const carriedState = (carryPlayer && player) ? {
       hp: isNewSector ? 100 : (cameFromSafeZone ? (player.hp || 100) : Math.min(100, (player.hp || 100) + 10)),
       maxHp: 100,
       shield: isNewSector ? 100 : (player.shield !== undefined ? player.shield : 100),
       medkits: isNewSector ? Math.min(5, player.medkits + 1) : player.medkits,
-      weapon: player.weapon ? { ...player.weapon } : null
+      weapon: player.weapon ? { ...player.weapon } : null,
+      slots: typeof player.serializeSlots === 'function' ? player.serializeSlots() : null,
+      activeSlot: player.activeSlot !== undefined ? player.activeSlot : 1
     } : null;
 
     const wrapper = document.getElementById('canvas-wrapper');
@@ -10808,7 +11476,9 @@
       chosenStartWeapon,
       carriedState ? carriedState.maxHp : defaultHp,
       playerMedkits,
-      playerShield
+      playerShield,
+      carriedState ? carriedState.slots : null,
+      carriedState ? carriedState.activeSlot : -1
     );
     player.hp = playerHp;
     const _tPl1 = performance.now();
@@ -10893,6 +11563,8 @@
   function triggerPlayerDeath() {
     if (gameState !== 'playing') return;
     gameState = 'dead';
+    isMouseFireHeld = false;
+    isTouchFireHeld = false;
     hideWeaponOpticOverlay();
     window.chronoAudio.playPlayerDeath();
     modalDeath.classList.add('active');
@@ -10902,6 +11574,8 @@
   function triggerCampaignVictory() {
     if (gameState !== 'playing') return;
     gameState = 'won';
+    isMouseFireHeld = false;
+    isTouchFireHeld = false;
     hideWeaponOpticOverlay();
     updateBossHUD(true);
     window.chronoAudio.playVictory();
@@ -10958,8 +11632,24 @@
   let lastHudSkinKey = '';
   let lastHudRoomKey = '';
   let lastHudReloading = null;
+  let lastHudHotbarKey = '';
 
   // Referencias HUD cacheadas una sola vez (evita 9x getElementById + innerHTML 60 veces/seg)
+  const hudHotbarEl = document.getElementById('hud-hotbar');
+  const hudHotbarSlotEls = hudHotbarEl ? Array.from(hudHotbarEl.querySelectorAll('.hotbar-slot')) : [];
+  hudHotbarSlotEls.forEach((slotBtn) => {
+    const idx = parseInt(slotBtn.getAttribute('data-slot'), 10);
+    const selectThisSlot = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      window.chronoAudio.init();
+      if (gameState === 'playing' && player && !Number.isNaN(idx)) {
+        player.selectSlot(idx, true);
+      }
+    };
+    slotBtn.addEventListener('touchstart', selectThisSlot, { passive: false });
+    slotBtn.addEventListener('click', selectThisSlot);
+  });
   const hudShieldNum = document.getElementById('hud-shield-num');
   const hudShieldBarFill = document.getElementById('hud-shield-bar-fill');
   const hudShieldBarTrail = document.getElementById('hud-shield-bar-trail');
@@ -10994,7 +11684,20 @@
     shotgun: '<svg viewBox="0 0 72 28" fill="currentColor"><path d="M2 12l11-2h15V8h36v2.5H50V13h18v2.5H44l-3 2.5H27l-5 8h-7l4-8h-5l-4 4H2v-10z"/></svg>',
     sniper: '<svg viewBox="0 0 76 28" fill="currentColor"><path d="M2 12h12l3-2h11V6h-4V4h22v2h-4v4h32v2H50v2.5H38l-2 6h-5l1.5-6H25l-4 8h-6l3-8h-5l-3 4H2v-8.5z"/></svg>',
     plasma: '<svg viewBox="0 0 72 28" fill="currentColor"><path d="M6 10h12l4-3h26l6 2h12v3h-6v3h6v3H54l-6 2H32l-4 6h-7l3-6H15l-3 4H6V10zm28 2v4h12v-4H34z"/></svg>',
+    knife: '<svg viewBox="0 0 68 28" fill="currentColor"><path d="M5 17.5l14-2.5 2-4.5 3.5.5-1 3.2L62 7.5c-5.5 7.5-14 11.2-26.5 11.2H22l-1.5 3-3-.6 1-2.6-12.5 2a2 2 0 0 1-1-3z"/></svg>',
+    medkit: '<svg viewBox="0 0 40 28" fill="currentColor"><path d="M14 4h12a2 2 0 0 1 2 2v2h5a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V11a3 3 0 0 1 3-3h5V6a2 2 0 0 1 2-2zm2 4h8V6.5h-8V8zm2 4v3.5h-3.5v3H18V22h4v-3.5h3.5v-3H22V12h-4z"/></svg>',
     fist: '<svg viewBox="0 0 48 28" fill="currentColor"><path d="M14 9a3 3 0 0 1 6 0v3h1V8a3 3 0 0 1 6 0v4h1V9a3 3 0 0 1 6 0v9a8 8 0 0 1-8 8h-6a8 8 0 0 1-8-8v-5a3 3 0 0 1 2-4z"/></svg>'
+  };
+
+  const HOTBAR_SHORT_LABELS = {
+    knife: 'CUCHILLO',
+    medkit: 'BOTIQUÍN',
+    pistol: 'PISTOLA',
+    smg: 'VECTOR',
+    rifle: 'FUSIL M4',
+    shotgun: 'ESCOPETA',
+    sniper: 'FRANCO',
+    plasma: 'PLASMA'
   };
 
   function updateHUD(force = false) {
@@ -11015,6 +11718,7 @@
       lastHudRoomKey = '';
       lastHudReloading = null;
       lastHudMatchSec = -1;
+      lastHudHotbarKey = '';
     }
 
     // 1A. Escudo del jugador (0 / 100) con barra cian-azul y estela de impacto
@@ -11082,7 +11786,29 @@
       lastHudAmmo = currentAmmo;
       lastHudReserve = currentReserve;
       lastHudReloading = isReloadingNow;
-      if (player.weapon) {
+      if (player.weapon && player.weapon.type === 'knife') {
+        if (hudAmmoChip) hudAmmoChip.classList.remove('no-ammo');
+        if (hudNoAmmoAlert) hudNoAmmoAlert.classList.add('hidden');
+        if (hudWeaponName) {
+          hudWeaponName.textContent = player.weapon.name || 'CUCHILLO TÁCTICO';
+          hudWeaponName.className = 'fps-weapon-name';
+        }
+        if (hudAmmoPips) hudAmmoPips.innerHTML = '';
+        if (hudAmmoText) hudAmmoText.innerHTML = '<strong>FILO</strong><span class="fps-ammo-slash"> // MELEE</span>';
+        if (hudWeaponSilhouette) hudWeaponSilhouette.innerHTML = WEAPON_SILHOUETTE_SVGS.knife;
+        if (btnHudReload) btnHudReload.classList.add('hidden');
+      } else if (player.weapon && player.weapon.type === 'medkit') {
+        if (hudAmmoChip) hudAmmoChip.classList.remove('no-ammo');
+        if (hudNoAmmoAlert) hudNoAmmoAlert.classList.add('hidden');
+        if (hudWeaponName) {
+          hudWeaponName.textContent = 'BOTIQUÍN TÁCTICO';
+          hudWeaponName.className = 'fps-weapon-name';
+        }
+        if (hudAmmoPips) hudAmmoPips.innerHTML = '';
+        if (hudAmmoText) hudAmmoText.innerHTML = `<strong>×${player.medkits}</strong><span class="fps-ammo-slash"> +40 VIDA</span>`;
+        if (hudWeaponSilhouette) hudWeaponSilhouette.innerHTML = WEAPON_SILHOUETTE_SVGS.medkit;
+        if (btnHudReload) btnHudReload.classList.add('hidden');
+      } else if (player.weapon) {
         const wName = player.weapon.name;
         const ammo = player.weapon.ammo;
         const maxAmmo = player.weapon.maxAmmo || 6;
@@ -11222,6 +11948,60 @@
       hudSkinText.textContent = skinObj.name.split('(')[0].trim();
       if (hudSkinChip) {
         hudSkinChip.className = `fps-skin-sub skin-chip-${equippedHudSkin}`;
+      }
+    }
+
+    // 7. Barra Táctica de 5 Casillas (Armas, Cuchillo y Botiquín · Rueda del Ratón / 1-5)
+    if (hudHotbarSlotEls.length === HOTBAR_SLOT_COUNT && player.slots) {
+      let hbKey = `${player.activeSlot}|`;
+      for (let i = 0; i < HOTBAR_SLOT_COUNT; i++) {
+        const it = player.slots[i];
+        if (!it) {
+          hbKey += '-;';
+        } else if (it.type === 'medkit') {
+          hbKey += `m:${player.medkits};`;
+        } else if (it.type === 'knife') {
+          hbKey += 'k;';
+        } else {
+          hbKey += `${it.type}:${it.ammo}/${it.reserveAmmo || 0};`;
+        }
+      }
+      if (force || hbKey !== lastHudHotbarKey) {
+        lastHudHotbarKey = hbKey;
+        for (let i = 0; i < HOTBAR_SLOT_COUNT; i++) {
+          const el = hudHotbarSlotEls[i];
+          const it = player.slots[i];
+          const isActive = (i === player.activeSlot);
+          el.classList.toggle('active', isActive);
+          el.classList.toggle('empty', !it);
+          el.classList.toggle('slot-knife', !!(it && it.type === 'knife'));
+          el.classList.toggle('slot-medkit', !!(it && it.type === 'medkit'));
+
+          const iconEl = el.querySelector('.hotbar-icon');
+          const nameEl = el.querySelector('.hotbar-name');
+          const metaEl = el.querySelector('.hotbar-meta');
+          if (!it) {
+            if (iconEl) iconEl.innerHTML = '';
+            if (nameEl) nameEl.textContent = 'VACÍO';
+            if (metaEl) metaEl.textContent = '';
+            el.classList.remove('slot-dry');
+          } else if (it.type === 'knife') {
+            if (iconEl) iconEl.innerHTML = WEAPON_SILHOUETTE_SVGS.knife;
+            if (nameEl) nameEl.textContent = HOTBAR_SHORT_LABELS.knife;
+            if (metaEl) metaEl.textContent = 'MELEE';
+            el.classList.remove('slot-dry');
+          } else if (it.type === 'medkit') {
+            if (iconEl) iconEl.innerHTML = WEAPON_SILHOUETTE_SVGS.medkit;
+            if (nameEl) nameEl.textContent = HOTBAR_SHORT_LABELS.medkit;
+            if (metaEl) metaEl.textContent = `×${player.medkits}`;
+            el.classList.remove('slot-dry');
+          } else {
+            if (iconEl) iconEl.innerHTML = WEAPON_SILHOUETTE_SVGS[it.type] || WEAPON_SILHOUETTE_SVGS.pistol;
+            if (nameEl) nameEl.textContent = HOTBAR_SHORT_LABELS[it.type] || it.type.toUpperCase();
+            if (metaEl) metaEl.textContent = `${it.ammo}/${it.reserveAmmo || 0}`;
+            el.classList.toggle('slot-dry', it.ammo <= 0 && (it.reserveAmmo || 0) <= 0);
+          }
+        }
       }
     }
   }
@@ -12445,6 +13225,8 @@
     gameState = 'paused';
     for (const k in keys) keys[k] = false;
     isHoldingTouchChest = false;
+    isMouseFireHeld = false;
+    isTouchFireHeld = false;
     if (player && player.isAiming) player.stopAiming();
     hideWeaponOpticOverlay();
     if (player) {
@@ -12646,9 +13428,12 @@
     if (isPointerLocked) {
       if (pointerLockPrompt) pointerLockPrompt.classList.add('hidden');
       if (gameState === 'paused') hidePauseMenu(false);
-    } else if (wasLocked && gameState === 'playing' && !isTouchActive) {
-      // Al presionar ESC el navegador libera Pointer Lock -> abrir Menú de Pausa automáticamente
-      openPauseMenu();
+    } else {
+      isMouseFireHeld = false;
+      if (wasLocked && gameState === 'playing' && !isTouchActive) {
+        // Al presionar ESC el navegador libera Pointer Lock -> abrir Menú de Pausa automáticamente
+        openPauseMenu();
+      }
     }
   });
 
@@ -12682,17 +13467,38 @@
       player.startAiming();
     } else if (e.button === 0) {
       if (isPointerLocked) {
-        player.shoot();
+        isMouseFireHeld = true;
+        player.shoot(false);
       }
     }
   });
 
   window.addEventListener('mouseup', (e) => {
+    if (e.button === 0) {
+      isMouseFireHeld = false;
+    }
     if (gameState !== 'playing' || !player) return;
     if (e.button === 2) {
       player.stopAiming();
     }
   });
+
+  window.addEventListener('blur', () => {
+    isMouseFireHeld = false;
+    isTouchFireHeld = false;
+  });
+
+  // Rueda del ratón: cambiar entre las 5 casillas del inventario (armas, cuchillo, botiquín)
+  let _lastWheelSwitchMs = 0;
+  window.addEventListener('wheel', (e) => {
+    if (gameState !== 'playing' || !player || isSafeZoneModalOpen) return;
+    if (Math.abs(e.deltaY) < 4) return;
+    const now = performance.now();
+    if (now - _lastWheelSwitchMs < 55) return;
+    _lastWheelSwitchMs = now;
+    e.preventDefault();
+    player.cycleSlot(e.deltaY > 0 ? 1 : -1);
+  }, { passive: false });
 
   // Prevenir menú contextual para el clic derecho
   window.addEventListener('contextmenu', (e) => {
@@ -12745,6 +13551,15 @@
       e.preventDefault();
       if (gameState === 'playing' && player) {
         player.useMedkit();
+      }
+    }
+
+    // Teclas 1–5: selección directa de cualquiera de las 5 casillas
+    if (e.code >= 'Digit1' && e.code <= 'Digit5' && !e.repeat) {
+      if (gameState === 'playing' && player && !isSafeZoneModalOpen) {
+        e.preventDefault();
+        const slotIndex = parseInt(e.code.charAt(5), 10) - 1;
+        player.selectSlot(slotIndex, true);
       }
     }
 
@@ -12949,16 +13764,19 @@
       e.preventDefault(); e.stopPropagation();
       window.chronoAudio.init();
       if (gameState !== 'playing' || !player) return;
-      player.shoot();
+      isTouchFireHeld = true;
+      player.shoot(false);
       btnTouchShoot.classList.add('active-touch');
     }, { passive: false });
 
     btnTouchShoot.addEventListener('touchend', (e) => {
       e.preventDefault(); e.stopPropagation();
+      isTouchFireHeld = false;
       btnTouchShoot.classList.remove('active-touch');
     }, { passive: false });
 
     btnTouchShoot.addEventListener('touchcancel', () => {
+      isTouchFireHeld = false;
       btnTouchShoot.classList.remove('active-touch');
     });
 
@@ -12966,7 +13784,7 @@
       e.preventDefault(); e.stopPropagation();
       window.chronoAudio.init();
       if (gameState !== 'playing' || !player) return;
-      player.shoot();
+      player.shoot(false);
     });
   }
 

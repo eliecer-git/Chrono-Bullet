@@ -5118,8 +5118,9 @@ html[data-theme="white"] #screen-main-menu .menu-btn-primary .menu-btn-ico { col
   bottom: 16px;
   left: 18px;
   display: flex;
-  align-items: flex-end;
-  gap: 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
 }
 
 .fps-vitals-plate {
@@ -5783,7 +5784,7 @@ html[data-theme="white"] #screen-main-menu .menu-btn-primary .menu-btn-ico { col
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding-bottom: 66px;
+  padding-bottom: 102px;
   background: transparent !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -6166,4 +6167,190 @@ body.is-touch .fps-hp-bar-track {
   #mobile-actions-zone .reload-btn { width: 54px; height: 54px; right: 162px; bottom: 12px; }
   #mobile-actions-zone .throw-btn  { width: 54px; height: 54px; right: 212px; bottom: 74px; }
   #mobile-actions-zone .chest-btn  { width: 56px; height: 56px; right: 228px; bottom: 142px; }
+}
+
+/* ========================================================
+   BARRA TÁCTICA DE 5 CASILLAS (ARMAS, CUCHILLO Y BOTIQUÍN)
+   ======================================================== */
+#hud-hotbar {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 26;
+  display: flex;
+  align-items: flex-end;
+  gap: 7px;
+  pointer-events: auto;
+  user-select: none;
+}
+
+.hotbar-slot {
+  width: 78px;
+  height: 66px;
+  padding: 5px 6px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  color: #cbd5e1;
+  border-color: rgba(201, 164, 92, 0.55);
+  background: linear-gradient(165deg, rgba(13, 21, 34, 0.86) 0%, rgba(8, 13, 22, 0.90) 100%);
+  transition: transform 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.hotbar-slot:hover {
+  border-color: rgba(246, 220, 155, 0.88);
+  transform: translateY(-2px);
+}
+
+.hotbar-slot.active {
+  transform: translateY(-6px);
+  border-color: #f6dc9b;
+  color: #ffffff;
+  background: linear-gradient(165deg, rgba(22, 38, 60, 0.96) 0%, rgba(11, 20, 34, 0.96) 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(56, 232, 255, 0.55),
+    inset 0 0 18px rgba(56, 232, 255, 0.20),
+    0 0 16px rgba(246, 220, 155, 0.34),
+    0 8px 20px rgba(0, 0, 0, 0.58);
+}
+
+.hotbar-slot.active::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 0;
+  height: 2.5px;
+  background: linear-gradient(90deg, #38e8ff, #f6dc9b, #38e8ff);
+}
+
+.hotbar-slot.empty {
+  opacity: 0.46;
+  border-color: rgba(148, 163, 184, 0.28);
+}
+
+.hotbar-slot.empty.active {
+  opacity: 0.85;
+  border-color: #c9a45c;
+}
+
+.hotbar-slot.slot-knife .hotbar-icon {
+  color: #7dd3fc;
+}
+
+.hotbar-slot.slot-medkit .hotbar-icon {
+  color: #34d399;
+}
+
+.hotbar-slot.slot-medkit.active {
+  box-shadow:
+    inset 0 0 0 1px rgba(52, 211, 153, 0.65),
+    inset 0 0 18px rgba(52, 211, 153, 0.22),
+    0 0 14px rgba(52, 211, 153, 0.32),
+    0 8px 20px rgba(0, 0, 0, 0.58);
+}
+
+.hotbar-slot.slot-dry {
+  border-color: rgba(239, 68, 68, 0.75);
+}
+
+.hotbar-slot.slot-dry .hotbar-meta {
+  color: #f87171;
+}
+
+.hotbar-key {
+  position: absolute;
+  top: 3px;
+  left: 5px;
+  font-family: var(--font-display);
+  font-size: 0.58rem;
+  font-weight: 800;
+  color: rgba(246, 220, 155, 0.78);
+  line-height: 1;
+}
+
+.hotbar-slot.active .hotbar-key {
+  color: #38e8ff;
+}
+
+.hotbar-icon {
+  width: 54px;
+  height: 24px;
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #e2e8f0;
+}
+
+.hotbar-slot.active .hotbar-icon {
+  color: #f6dc9b;
+}
+
+.hotbar-icon svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.hotbar-name {
+  font-family: var(--font-display);
+  font-size: 0.54rem;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  color: #e2e8f0;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hotbar-slot.empty .hotbar-name {
+  color: rgba(148, 163, 184, 0.65);
+}
+
+.hotbar-meta {
+  font-family: var(--font-display);
+  font-size: 0.56rem;
+  font-weight: 700;
+  color: #7dd3fc;
+  min-height: 10px;
+  line-height: 1;
+}
+
+@media (max-width: 1120px) {
+  .hotbar-slot {
+    width: 64px;
+    height: 58px;
+    padding: 4px 4px 3px;
+  }
+  .hotbar-icon { width: 44px; height: 20px; }
+  .hotbar-name { font-size: 0.48rem; }
+  .hotbar-meta { font-size: 0.50rem; }
+}
+
+body.is-touch #hud-hotbar {
+  bottom: 10px;
+  gap: 5px;
+}
+
+body.is-touch .hotbar-slot {
+  width: 58px;
+  height: 52px;
+  padding: 3px 4px;
+}
+
+body.is-touch .hotbar-icon {
+  width: 40px;
+  height: 18px;
+  margin-top: 4px;
+}
+
+body.is-touch .hotbar-name {
+  font-size: 0.45rem;
 }
