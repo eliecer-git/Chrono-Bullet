@@ -6292,7 +6292,7 @@
 
     startAiming() {
       this.isAiming = true;
-      if (this.aimCooldown <= 0 && !this.isBulletTime) {
+      if (this.aimCooldown <= 0 && !this.isBulletTime && !brActive) {
         this.isBulletTime = true;
         // Bonus aéreo (+3.5s) si activas la mira saltando/cayendo desde una zona elevada
         const isHighAir = (!this.isGrounded && this.feetY >= 1.35);
@@ -7548,14 +7548,17 @@
       this.mesh.position.copy(this.position);
       this.mesh.rotation.y = this.rotY;
 
+      this.weaponRarity = 'common';
       this.isRigged = false;
       this.mixer = null;
       this.actions = {};
       this.currentAnim = null;
       this.soldierMats = [];
       this.rightHandBone = null;
+      this.gunMount = null;
       this.heldGun = null;
       this.fallbackGroup = null;
+      this._lodAnimAccum = 0;
 
       // Material de respaldo (cristal rojo) si el GLB aún está cargando
       const eGeos = getSharedEnemyGeos();
@@ -7795,6 +7798,8 @@
 
         gunMount.add(heldGun);
         this.rightHandBone.add(gunMount);
+        this.gunMount = gunMount;
+        this._invHandInMeshQuat = invHandInMeshQuat.clone();
       } else {
         heldGun.scale.setScalar(0.94);
         if (!isPlusZWeapon) heldGun.rotation.y = Math.PI;
@@ -7802,6 +7807,67 @@
         this.mesh.add(heldGun);
       }
       return true;
+    }
+
+    // Cambia el arma equipada del bot en tiempo real (modelo 3D en mano + cadencia + cargador + rareza)
+    equipWeapon(weaponType, rarity = 'common') {
+      if (!weaponType || !WEAPONS_BASE[weaponType]) return;
+      this.weaponType = weaponType;
+      this.weaponRarity = (rarity && WEAPON_RARITIES[rarity]) ? rarity : 'common';
+
+      const rDef = getRarityDef(this.weaponRarity);
+      const fireMult = rDef.fireRateMult || 1.0;
+      const baseTele = weaponType === 'sniper' ? 0.62 : (weaponType === 'smg' ? 0.38 : (weaponType === 'rifle' ? 0.42 : (weaponType === 'plasma' ? 0.56 : 0.52)));
+      const baseCool = weaponType === 'smg' ? 0.72 : (weaponType === 'rifle' ? 0.78 : (weaponType === 'sniper' ? 1.38 : (weaponType === 'plasma' ? 1.18 : 0.96)));
+      this.telegraphDuration = Math.max(0.24, baseTele * fireMult);
+      this.cooldownDuration = Math.max(0.45, baseCool * fireMult);
+      this.maxAmmoInMag = weaponType === 'plasma' ? 4 : (weaponType === 'sniper' ? 5 : (weaponType === 'smg' || weaponType === 'rifle' ? 8 : 6));
+      this.ammoInMag = this.maxAmmoInMag;
+      this.isReloading = false;
+      this.reloadTimer = 0;
+
+      // Reemplazar visualmente el arma 3D en la mano del soldado
+      if (this.heldGun && this.heldGun.parent) {
+        this.heldGun.parent.remove(this.heldGun);
+      }
+      const displayGunType = (weaponType === 'boss') ? 'plasma' : weaponType;
+      const themeColor = (this.weaponRarity === 'legendary' || this.isBoss) ? 'gold' : 'crimson';
+      const newGun = createWeaponMesh3D(displayGunType, false, themeColor, 'skin_default');
+      this.heldGun = newGun;
+      const isPlusZWeapon = !!(newGun.userData && newGun.userData.muzzleForwardSign === 1);
+
+      if (this.isRigged && this.gunMount && this._invHandInMeshQuat) {
+        const targetInMeshQuat = new THREE.Quaternion().setFromEuler(
+          new THREE.Euler(0, isPlusZWeapon ? 0 : Math.PI, 0, 'YXZ')
+        );
+        this.gunMount.quaternion.copy(this._invHandInMeshQuat).multiply(targetInMeshQuat);
+        if (!isPlusZWeapon) {
+          const enemyGripOffsets = {
+            pistol:  { y: 0.080, z: 0.065 },
+            smg:     { y: 0.060, z: 0.070 },
+            rifle:   { y: 0.070, z: 0.135 },
+            shotgun: { y: 0.060, z: 0.185 },
+            sniper:  { y: 0.080, z: 0.185 },
+            plasma:  { y: 0.080, z: 0.135 }
+          };
+          const gOff = enemyGripOffsets[displayGunType];
+          if (gOff) {
+            newGun.position.y += gOff.y;
+            newGun.position.z += gOff.z;
+          }
+        }
+        this.gunMount.add(newGun);
+      } else if (this.fallbackGroup) {
+        newGun.scale.setScalar(0.92);
+        if (!isPlusZWeapon) newGun.rotation.y = Math.PI;
+        newGun.position.set(0.35, 1.2, 0.45);
+        this.fallbackGroup.add(newGun);
+      } else if (this.mesh) {
+        newGun.scale.setScalar(0.94);
+        if (!isPlusZWeapon) newGun.rotation.y = Math.PI;
+        newGun.position.set(0.32, 1.25, 0.48);
+        this.mesh.add(newGun);
+      }
     }
 
     playAnim(name, fadeSec = 0.16, loopOnce = false) {
@@ -8179,10 +8245,24 @@
 
     update(dt, timeScale) {
       const scaledDt = dt * timeScale;
+      const distToRealPlayer = (brActive && player)
+        ? Math.hypot(player.position.x - this.position.x, player.position.z - this.position.z)
+        : 0;
+      const isFarBRBot = brActive && distToRealPlayer > 85;
+      const isCulledBRBot = brActive && distToRealPlayer > 165;
+      if (this.mesh) this.mesh.visible = !isCulledBRBot;
 
-      // Avanzar animaciones del esqueleto sincronizadas con el Bullet-Time
-      if (this.mixer) {
-        this.mixer.update(scaledDt);
+      // Avanzar animaciones del esqueleto sincronizadas con el Bullet-Time (con LOD y culling lejano en BR)
+      if (this.mixer && !isCulledBRBot) {
+        if (isFarBRBot) {
+          this._lodAnimAccum += scaledDt;
+          if (this._lodAnimAccum >= 0.068) {
+            this.mixer.update(this._lodAnimAccum);
+            this._lodAnimAccum = 0;
+          }
+        } else {
+          this.mixer.update(scaledDt);
+        }
       }
 
       // Gravedad real en todo momento (incluso al recibir daño, recargar o cruzar un borde)
@@ -8200,19 +8280,29 @@
       if (this.isTrainingDummy) return;
       if (!player) return;
 
+      // En Battle Royale: lógica inteligente de cofres, armas del suelo, cambio de arma y botiquines
+      if (brActive && brState) {
+        updateBattleRoyaleBotBrain(this, dt, scaledDt, distToRealPlayer);
+        if (this.isDying || !this.mesh) return;
+      }
+
       // En la isla cada bot apunta a su objetivo: el jugador u otro bot
       const pPos = brActive ? getBattleRoyaleAimPoint(this) : player.position;
       const dx = pPos.x - this.position.x;
       const dz = pPos.z - this.position.z;
       const distToPlayer = Math.sqrt(dx * dx + dz * dz);
 
-      // Comprobar línea de visión directa en 3D con caché (~12 Hz) para ahorrar CPU en salas llenas
+      // Comprobar línea de visión directa en 3D con caché (LOD en bots lejanos de BR)
       this._losTimer -= dt;
       if (this._losTimer <= 0) {
-        this._losTimer = 0.085;
-        _enemyRayStart.set(this.position.x, this.position.y + 1.45, this.position.z);
-        _enemyRayTarget.set(pPos.x, pPos.y - 0.15, pPos.z);
-        this._cachedLOS = checkLineOfSight3D(_enemyRayStart, _enemyRayTarget);
+        this._losTimer = isFarBRBot ? 0.24 : 0.085;
+        if (brActive && distToPlayer > getBattleRoyaleBotRange(this) + 4) {
+          this._cachedLOS = false;
+        } else {
+          _enemyRayStart.set(this.position.x, this.position.y + 1.45, this.position.z);
+          _enemyRayTarget.set(pPos.x, pPos.y - 0.15, pPos.z);
+          this._cachedLOS = checkLineOfSight3D(_enemyRayStart, _enemyRayTarget);
+        }
       }
       let hasLOS = this._cachedLOS;
       if (brActive && hasLOS && distToPlayer > getBattleRoyaleBotRange(this)) hasLOS = false;
@@ -8248,7 +8338,7 @@
       if (distToNav > desiredDist && scaledDt > 0.0004) {
         this._steerTimer -= dt;
         if (this._steerTimer <= 0 || this._cachedSteerAngle === null) {
-          this._steerTimer = 0.11;
+          this._steerTimer = isFarBRBot ? 0.24 : 0.11;
           const desiredAngle = Math.atan2(navDx, navDz);
           const s = this.flankSign;
           const offsets = [0, s * 0.44, -s * 0.44, s * 0.90, -s * 0.90, s * 1.38, -s * 1.38, s * 1.92, -s * 1.92, s * 2.45, -s * 2.45];
@@ -8329,7 +8419,9 @@
 
       this.mesh.position.set(this.position.x, this.position.y, this.position.z);
       if (this.healthPipsGroup && camera) {
-        this.healthPipsGroup.lookAt(camera.position);
+        const showBar = !brActive || distToRealPlayer < 65;
+        this.healthPipsGroup.visible = showBar;
+        if (showBar) this.healthPipsGroup.lookAt(camera.position);
       }
       if (this.isRigged) {
         this.playAnim(isWalking ? 'walk' : 'idle', 0.16, false);
@@ -8438,6 +8530,10 @@
       } else if (this.weaponType === 'sniper') {
         bullets.push(new Bullet3D(gunTip, shootDir, 55, true, 'sniper', 0xff2052));
         sfx.playSniper();
+
+      } else if (this.weaponType === 'plasma') {
+        bullets.push(new Bullet3D(gunTip, shootDir, 25, true, 'plasma', 0xff0a85));
+        sfx.playPlasma();
 
       } else if (this.weaponType === 'boss') {
         this.bossVolleyCount++;
@@ -9185,6 +9281,15 @@
       if (this.pickupDelay > 0) {
         this.pickupDelay = Math.max(0, this.pickupDelay - dt);
       }
+      if (brActive && player) {
+        const dx = player.position.x - this.position.x;
+        const dz = player.position.z - this.position.z;
+        const vis = (dx * dx + dz * dz) <= 7225; // 85 m
+        if (this.mesh) this.mesh.visible = vis;
+        if (this.floorRing) this.floorRing.visible = vis;
+        if (this.rarityBeam) this.rarityBeam.visible = vis;
+        if (!vis) return;
+      }
       if (this.hopAnim > 0) {
         this.hopAnim = Math.max(0, this.hopAnim - dt * 2.2);
         const arc = Math.sin(this.hopAnim * Math.PI) * 0.9;
@@ -9249,56 +9354,161 @@
   function getSharedChestAssets() {
     if (_sharedChestAssets) return _sharedChestAssets;
 
-    const navyArmorMat = applyFortniteShader(createStylizedPBR(0x111a2e, 0x000000, 0, 0.36, 0.45), { edge: 0.72, grad: 0.20, rim: 0.24 });
-    const darkObsidianMat = applyFortniteShader(createStylizedPBR(0x090d18, 0x000000, 0, 0.55, 0.30), { edge: 0.55, grad: 0.16, rim: 0.15 });
-    const ivoryPlateMat = applyFortniteShader(createStylizedPBR(0xd9c7a0, 0x000000, 0, 0.32, 0.22), { edge: 0.78, grad: 0.22, rim: 0.26 });
-    const chronoGoldMat = applyFortniteShader(createStylizedPBR(0xf59e0b, 0x92400e, 0.22, 0.24, 0.86), { edge: 0.82, grad: 0.14, rim: 0.28 });
-    const copperTrimMat = applyFortniteShader(createStylizedPBR(0xd97706, 0x7c2d12, 0.16, 0.28, 0.80), { edge: 0.75, grad: 0.14, rim: 0.22 });
+    // Texturas 2D ornamentales procedurales (256x256) para que los cofres luzcan blindados, grabados y premium
+    function makeChestPlateTex(isLeg) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 256, 256);
+      if (isLeg) {
+        g.addColorStop(0, '#5a380c'); g.addColorStop(0.5, '#3b2208'); g.addColorStop(1, '#261405');
+      } else {
+        g.addColorStop(0, '#1c2b4a'); g.addColorStop(0.5, '#111c33'); g.addColorStop(1, '#0b1222');
+      }
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 256);
+
+      // Marco biselado metálico doble
+      ctx.strokeStyle = isLeg ? '#facc15' : '#d99b26';
+      ctx.lineWidth = 12;
+      ctx.strokeRect(8, 8, 240, 240);
+      ctx.strokeStyle = isLeg ? 'rgba(255,230,130,0.65)' : 'rgba(56,232,255,0.55)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(22, 22, 212, 212);
+
+      // Remaches en las esquinas
+      const rivetCol = isLeg ? '#fde047' : '#e2b857';
+      for (const [rx, ry] of [[32, 32], [224, 32], [32, 224], [224, 224], [128, 30], [128, 226]]) {
+        ctx.fillStyle = rivetCol;
+        ctx.beginPath(); ctx.arc(rx, ry, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.beginPath(); ctx.arc(rx + 2, ry + 2, 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Filigrana Chrono central (circuito / engranaje grabado)
+      ctx.strokeStyle = isLeg ? 'rgba(255,215,90,0.45)' : 'rgba(56,232,255,0.38)';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(128, 128, 54, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(128, 128, 36, 0, Math.PI * 2); ctx.stroke();
+      for (let a = 0; a < 8; a++) {
+        const ang = (a / 8) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(128 + Math.cos(ang) * 38, 128 + Math.sin(ang) * 38);
+        ctx.lineTo(128 + Math.cos(ang) * 70, 128 + Math.sin(ang) * 70);
+        ctx.stroke();
+      }
+      // Líneas diagonales de refuerzo
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 2;
+      for (let i = -120; i <= 360; i += 28) {
+        ctx.beginPath(); ctx.moveTo(i, 24); ctx.lineTo(i - 60, 232); ctx.stroke();
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.LinearEncoding;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function makeChestIvoryTex(isLeg) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 128;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 0, 128);
+      if (isLeg) {
+        g.addColorStop(0, '#ffe89c'); g.addColorStop(0.5, '#eab308'); g.addColorStop(1, '#a16207');
+      } else {
+        g.addColorStop(0, '#f0e6d2'); g.addColorStop(0.5, '#d6c5a3'); g.addColorStop(1, '#ab9874');
+      }
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 128);
+      ctx.strokeStyle = isLeg ? '#713f12' : '#574a35';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(5, 5, 246, 118);
+      ctx.fillStyle = isLeg ? 'rgba(255,250,210,0.45)' : 'rgba(255,255,255,0.28)';
+      ctx.fillRect(14, 14, 228, 10);
+      // Ranuras tácticas grabadas
+      ctx.fillStyle = isLeg ? 'rgba(110,55,8,0.45)' : 'rgba(30,45,65,0.32)';
+      for (let x = 28; x < 228; x += 26) ctx.fillRect(x, 38, 14, 52);
+      const tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.LinearEncoding;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    const stdPlateTex = makeChestPlateTex(false);
+    const legPlateTex = makeChestPlateTex(true);
+    const stdIvoryTex = makeChestIvoryTex(false);
+    const legGoldTex  = makeChestIvoryTex(true);
+
+    const navyArmorMat = applyFortniteShader(createStylizedPBR(0xffffff, 0x091529, 0.14, 0.34, 0.52), { edge: 0.72, grad: 0.18, rim: 0.24 });
+    navyArmorMat.map = stdPlateTex;
+    const legArmorMat = applyFortniteShader(createStylizedPBR(0xffffff, 0x7c2d12, 0.26, 0.24, 0.78), { edge: 0.80, grad: 0.14, rim: 0.30 });
+    legArmorMat.map = legPlateTex;
+
+    const darkObsidianMat = applyFortniteShader(createStylizedPBR(0x0c111d, 0x000000, 0, 0.50, 0.35), { edge: 0.55, grad: 0.16, rim: 0.15 });
+    const ivoryPlateMat = applyFortniteShader(createStylizedPBR(0xffffff, 0x000000, 0, 0.30, 0.28), { edge: 0.78, grad: 0.20, rim: 0.26 });
+    ivoryPlateMat.map = stdIvoryTex;
+    const legGoldPlateMat = applyFortniteShader(createStylizedPBR(0xffffff, 0xb45309, 0.28, 0.20, 0.88), { edge: 0.85, grad: 0.14, rim: 0.32 });
+    legGoldPlateMat.map = legGoldTex;
+
+    const chronoGoldMat = applyFortniteShader(createStylizedPBR(0xfbbf24, 0x92400e, 0.26, 0.22, 0.88), { edge: 0.82, grad: 0.14, rim: 0.28 });
+    const copperTrimMat = applyFortniteShader(createStylizedPBR(0xd97706, 0x7c2d12, 0.18, 0.26, 0.82), { edge: 0.75, grad: 0.14, rim: 0.22 });
+    const legCrimsonTrimMat = applyFortniteShader(createStylizedPBR(0x991b1b, 0x7f1d1d, 0.25, 0.28, 0.65), { edge: 0.75, grad: 0.14, rim: 0.24 });
     const neonCyanMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff });
     const neonGoldMat = new THREE.MeshBasicMaterial({ color: 0xffea00 });
+    const neonAmberMat = new THREE.MeshBasicMaterial({ color: 0xffb703 });
 
     _sharedChestAssets = {
       navyArmorMat,
+      legArmorMat,
       darkObsidianMat,
       ivoryPlateMat,
+      legGoldPlateMat,
       chronoGoldMat,
       copperTrimMat,
+      legCrimsonTrimMat,
       neonCyanMat,
       neonGoldMat,
+      neonAmberMat,
       // Geometrías reutilizables
-      plinthGeo: new THREE.BoxGeometry(1.58, 0.12, 1.04),
-      footGeo: new THREE.BoxGeometry(0.24, 0.16, 0.24),
-      lowerHullGeo: new THREE.BoxGeometry(1.44, 0.52, 0.90),
-      wallFBGeo: new THREE.BoxGeometry(1.44, 0.24, 0.10),
-      wallLRGeo: new THREE.BoxGeometry(0.10, 0.24, 0.70),
-      ivoryPanelFBGeo: new THREE.BoxGeometry(1.12, 0.40, 0.04),
-      ivoryPanelSideGeo: new THREE.BoxGeometry(0.04, 0.38, 0.58),
-      cornerPillarGeo: new THREE.BoxGeometry(0.14, 0.72, 0.14),
-      pillarNeonGeo: new THREE.BoxGeometry(0.035, 0.54, 0.15),
-      goldBeltGeo: new THREE.BoxGeometry(1.50, 0.08, 0.96),
-      cyanBeltGeo: new THREE.BoxGeometry(1.48, 0.028, 0.94),
+      plinthGeo: new THREE.BoxGeometry(1.62, 0.13, 1.08),
+      footGeo: new THREE.BoxGeometry(0.26, 0.18, 0.26),
+      lowerHullGeo: new THREE.BoxGeometry(1.46, 0.54, 0.92),
+      wallFBGeo: new THREE.BoxGeometry(1.46, 0.24, 0.10),
+      wallLRGeo: new THREE.BoxGeometry(0.10, 0.24, 0.72),
+      ivoryPanelFBGeo: new THREE.BoxGeometry(1.14, 0.42, 0.05),
+      ivoryPanelSideGeo: new THREE.BoxGeometry(0.05, 0.40, 0.60),
+      cornerPillarGeo: new THREE.BoxGeometry(0.16, 0.74, 0.16),
+      pillarNeonGeo: new THREE.BoxGeometry(0.042, 0.56, 0.17),
+      goldBeltGeo: new THREE.BoxGeometry(1.54, 0.09, 1.00),
+      cyanBeltGeo: new THREE.BoxGeometry(1.50, 0.032, 0.96),
       handleBracketGeo: new THREE.BoxGeometry(0.06, 0.10, 0.08),
-      handleBarGeo: new THREE.CylinderGeometry(0.022, 0.022, 0.34, 10),
-      interiorTrayGeo: new THREE.BoxGeometry(1.18, 0.05, 0.64),
-      interiorRailGeo: new THREE.BoxGeometry(1.06, 0.03, 0.04),
-      coreCrystalGeo: new THREE.OctahedronGeometry(0.14, 0),
+      handleBarGeo: new THREE.CylinderGeometry(0.024, 0.024, 0.36, 10),
+      interiorTrayGeo: new THREE.BoxGeometry(1.20, 0.05, 0.66),
+      interiorRailGeo: new THREE.BoxGeometry(1.08, 0.035, 0.045),
+      coreCrystalGeo: new THREE.OctahedronGeometry(0.16, 0),
       // Geometrías de la Tapa Abovedada
-      lidBaseGeo: new THREE.BoxGeometry(1.48, 0.12, 0.94),
-      lidDomeMidGeo: new THREE.BoxGeometry(1.34, 0.12, 0.78),
-      lidDomeTopGeo: new THREE.BoxGeometry(1.14, 0.08, 0.56),
-      lidArchGeo: new THREE.BoxGeometry(0.12, 0.24, 0.96),
-      lidSpineGeo: new THREE.BoxGeometry(0.88, 0.04, 0.10),
-      hingeCylGeo: new THREE.CylinderGeometry(0.055, 0.055, 0.22, 12),
+      lidBaseGeo: new THREE.BoxGeometry(1.52, 0.13, 0.98),
+      lidDomeMidGeo: new THREE.BoxGeometry(1.36, 0.13, 0.80),
+      lidDomeTopGeo: new THREE.BoxGeometry(1.16, 0.09, 0.58),
+      lidArchGeo: new THREE.BoxGeometry(0.14, 0.26, 1.00),
+      lidSpineGeo: new THREE.BoxGeometry(0.92, 0.048, 0.12),
+      lidCrownGeo: new THREE.OctahedronGeometry(0.12, 0),
+      hingeCylGeo: new THREE.CylinderGeometry(0.06, 0.06, 0.24, 12),
       // Geometrías de la Cerradura de Reloj Chrono
-      lockHousingGeo: new THREE.CylinderGeometry(0.21, 0.23, 0.07, 16),
-      lockDialGeo: new THREE.CylinderGeometry(0.15, 0.15, 0.08, 16),
-      gearRingGeo: new THREE.TorusGeometry(0.16, 0.022, 8, 20),
-      gearToothGeo: new THREE.BoxGeometry(0.045, 0.38, 0.04),
-      gearHubGeo: new THREE.CylinderGeometry(0.04, 0.04, 0.10, 12),
-      handHourGeo: new THREE.BoxGeometry(0.024, 0.10, 0.02),
-      handMinGeo: new THREE.BoxGeometry(0.018, 0.14, 0.02),
+      lockHousingGeo: new THREE.CylinderGeometry(0.22, 0.24, 0.075, 16),
+      lockDialGeo: new THREE.CylinderGeometry(0.16, 0.16, 0.085, 16),
+      gearRingGeo: new THREE.TorusGeometry(0.17, 0.024, 8, 20),
+      gearToothGeo: new THREE.BoxGeometry(0.048, 0.40, 0.04),
+      gearHubGeo: new THREE.CylinderGeometry(0.045, 0.045, 0.10, 12),
+      handHourGeo: new THREE.BoxGeometry(0.026, 0.11, 0.02),
+      handMinGeo: new THREE.BoxGeometry(0.020, 0.15, 0.02),
       ringGeo: new THREE.RingGeometry(0.36, 0.44, 32),
-      outerRingGeo: new THREE.RingGeometry(0.48, 0.51, 6)
+      outerRingGeo: new THREE.RingGeometry(0.48, 0.51, 6),
+      // Aura luminosa del cofre (hace que brille como un cofre real de Fortnite/Chrono sin luces extra)
+      floorBeaconGeo: new THREE.RingGeometry(0.86, 1.08, 28),
+      auraBeamGeo: new THREE.CylinderGeometry(0.38, 0.82, 2.35, 16, 1, true)
     };
     return _sharedChestAssets;
   }
@@ -9311,86 +9521,90 @@
       this.isOpened = false;
       this.openAnim = 0;
       this.holdProgress = 0;
-      this.requiredHoldTime = this.isLegendary ? 0.55 : 1.1;
+      this.requiredHoldTime = this.isLegendary ? 0.55 : 1.0;
       this.animTime = Math.random() * Math.PI * 2;
 
       const A = getSharedChestAssets();
+      const hullMat   = this.isLegendary ? A.legArmorMat      : A.navyArmorMat;
+      const panelMat  = this.isLegendary ? A.legGoldPlateMat  : A.ivoryPlateMat;
+      const trimMat   = this.isLegendary ? A.chronoGoldMat    : A.copperTrimMat;
+      const accentMat = this.isLegendary ? A.neonGoldMat      : A.neonCyanMat;
+      const beltMat   = this.isLegendary ? A.legCrimsonTrimMat: A.chronoGoldMat;
 
       // Grupo raíz del Cofre 3D
       this.group = new THREE.Group();
       this.group.position.copy(this.position);
       if (this.isLegendary) {
-        this.group.scale.setScalar(1.18);
+        this.group.scale.setScalar(1.22);
       }
 
       // 1. ZÓCALO TÁCTICO Y PATAS DE ANCLAJE (BASE PLINTH)
       const plinth = new THREE.Mesh(A.plinthGeo, A.darkObsidianMat);
-      plinth.position.y = 0.06;
+      plinth.position.y = 0.065;
       plinth.castShadow = !forceMobileMode;
       plinth.receiveShadow = !forceMobileMode;
       this.group.add(plinth);
 
-      for (const sx of [-0.68, 0.68]) {
-        for (const sz of [-0.42, 0.42]) {
-          const foot = new THREE.Mesh(A.footGeo, A.copperTrimMat);
-          foot.position.set(sx, 0.08, sz);
+      for (const sx of [-0.70, 0.70]) {
+        for (const sz of [-0.44, 0.44]) {
+          const foot = new THREE.Mesh(A.footGeo, trimMat);
+          foot.position.set(sx, 0.09, sz);
           this.group.add(foot);
         }
       }
 
       // 2. CASCO PRINCIPAL ACORAZADO CON CAVIDAD INTERIOR REAL
-      const lowerHull = new THREE.Mesh(A.lowerHullGeo, A.navyArmorMat);
-      lowerHull.position.y = 0.36;
+      const lowerHull = new THREE.Mesh(A.lowerHullGeo, hullMat);
+      lowerHull.position.y = 0.37;
       lowerHull.castShadow = !forceMobileMode;
       lowerHull.receiveShadow = !forceMobileMode;
       this.group.add(lowerHull);
 
-      // Paredes del borde superior (crean el hueco interior al abrir la tapa)
-      const wallF = new THREE.Mesh(A.wallFBGeo, A.navyArmorMat);
-      wallF.position.set(0, 0.72, 0.40);
-      const wallB = new THREE.Mesh(A.wallFBGeo, A.navyArmorMat);
-      wallB.position.set(0, 0.72, -0.40);
-      const wallL = new THREE.Mesh(A.wallLRGeo, A.navyArmorMat);
-      wallL.position.set(-0.67, 0.72, 0);
-      const wallR = new THREE.Mesh(A.wallLRGeo, A.navyArmorMat);
-      wallR.position.set(0.67, 0.72, 0);
+      const wallF = new THREE.Mesh(A.wallFBGeo, hullMat);
+      wallF.position.set(0, 0.73, 0.41);
+      const wallB = new THREE.Mesh(A.wallFBGeo, hullMat);
+      wallB.position.set(0, 0.73, -0.41);
+      const wallL = new THREE.Mesh(A.wallLRGeo, hullMat);
+      wallL.position.set(-0.68, 0.73, 0);
+      const wallR = new THREE.Mesh(A.wallLRGeo, hullMat);
+      wallR.position.set(0.68, 0.73, 0);
       this.group.add(wallF, wallB, wallL, wallR);
 
-      // Paneles blindados en Marfil/Titanio (contraste Chrono Bullet)
-      for (const sz of [-0.455, 0.455]) {
-        const panelFB = new THREE.Mesh(A.ivoryPanelFBGeo, A.ivoryPlateMat);
-        panelFB.position.set(0, 0.44, sz);
+      // Paneles blindados grabados (Marfil en Estándar, Oro 24K en Legendario)
+      for (const sz of [-0.465, 0.465]) {
+        const panelFB = new THREE.Mesh(A.ivoryPanelFBGeo, panelMat);
+        panelFB.position.set(0, 0.45, sz);
         this.group.add(panelFB);
       }
-      for (const sx of [-0.725, 0.725]) {
-        const panelSide = new THREE.Mesh(A.ivoryPanelSideGeo, A.ivoryPlateMat);
-        panelSide.position.set(sx, 0.44, 0);
+      for (const sx of [-0.735, 0.735]) {
+        const panelSide = new THREE.Mesh(A.ivoryPanelSideGeo, panelMat);
+        panelSide.position.set(sx, 0.45, 0);
         this.group.add(panelSide);
       }
 
-      // 4 Pilares esquineros blindados en Cobre/Oro con venas de neón turquesa
-      for (const sx of [-0.69, 0.69]) {
-        for (const sz of [-0.42, 0.42]) {
-          const pillar = new THREE.Mesh(A.cornerPillarGeo, A.copperTrimMat);
-          pillar.position.set(sx, 0.48, sz);
-          const neonStrip = new THREE.Mesh(A.pillarNeonGeo, A.neonCyanMat);
-          neonStrip.position.set(sx, 0.48, sz);
+      // 4 Pilares esquineros blindados con venas luminosas
+      for (const sx of [-0.70, 0.70]) {
+        for (const sz of [-0.43, 0.43]) {
+          const pillar = new THREE.Mesh(A.cornerPillarGeo, trimMat);
+          pillar.position.set(sx, 0.49, sz);
+          const neonStrip = new THREE.Mesh(A.pillarNeonGeo, accentMat);
+          neonStrip.position.set(sx, 0.49, sz);
           this.group.add(pillar, neonStrip);
         }
       }
 
-      // Cinturón perimetral dorado + línea de energía turquesa bajo la unión de la tapa
-      const goldBelt = new THREE.Mesh(A.goldBeltGeo, A.chronoGoldMat);
-      goldBelt.position.y = 0.78;
-      const cyanBelt = new THREE.Mesh(A.cyanBeltGeo, A.neonCyanMat);
-      cyanBelt.position.y = 0.73;
+      // Cinturón perimetral + línea de energía bajo la unión de la tapa
+      const goldBelt = new THREE.Mesh(A.goldBeltGeo, beltMat);
+      goldBelt.position.y = 0.79;
+      const cyanBelt = new THREE.Mesh(A.cyanBeltGeo, accentMat);
+      cyanBelt.position.y = 0.74;
       this.group.add(goldBelt, cyanBelt);
 
       // Asas mecánicas laterales
-      for (const sx of [-0.75, 0.75]) {
-        const b1 = new THREE.Mesh(A.handleBracketGeo, A.copperTrimMat);
+      for (const sx of [-0.76, 0.76]) {
+        const b1 = new THREE.Mesh(A.handleBracketGeo, trimMat);
         b1.position.set(sx, 0.48, -0.14);
-        const b2 = new THREE.Mesh(A.handleBracketGeo, A.copperTrimMat);
+        const b2 = new THREE.Mesh(A.handleBracketGeo, trimMat);
         b2.position.set(sx, 0.48, 0.14);
         const bar = new THREE.Mesh(A.handleBarGeo, A.chronoGoldMat);
         bar.rotation.x = Math.PI / 2;
@@ -9400,46 +9614,49 @@
 
       // 3. CÁMARA DE ENERGÍA INTERIOR (VISIBLE AL ABRIR EL COFRE)
       const tray = new THREE.Mesh(A.interiorTrayGeo, A.darkObsidianMat);
-      tray.position.y = 0.63;
-      const rail1 = new THREE.Mesh(A.interiorRailGeo, A.neonCyanMat);
-      rail1.position.set(0, 0.66, -0.18);
-      const rail2 = new THREE.Mesh(A.interiorRailGeo, A.neonCyanMat);
-      rail2.position.set(0, 0.66, 0.18);
+      tray.position.y = 0.64;
+      const rail1 = new THREE.Mesh(A.interiorRailGeo, accentMat);
+      rail1.position.set(0, 0.67, -0.18);
+      const rail2 = new THREE.Mesh(A.interiorRailGeo, accentMat);
+      rail2.position.set(0, 0.67, 0.18);
       this.group.add(tray, rail1, rail2);
 
-      // Cristal de energía flotante en el interior del cofre
-      this.interiorCrystal = new THREE.Mesh(A.coreCrystalGeo, A.neonGoldMat);
-      this.interiorCrystal.position.set(0, 0.76, 0);
+      this.interiorCrystal = new THREE.Mesh(A.coreCrystalGeo, this.isLegendary ? A.neonAmberMat : A.neonGoldMat);
+      this.interiorCrystal.position.set(0, 0.77, 0);
       this.group.add(this.interiorCrystal);
 
       // 4. TAPA ABOVEDADA ARTICULADA (VAULTED SCI-FI LID)
       this.lidGroup = new THREE.Group();
-      this.lidGroup.position.set(0, 0.82, -0.46);
+      this.lidGroup.position.set(0, 0.83, -0.47);
 
-      const lidBase = new THREE.Mesh(A.lidBaseGeo, A.navyArmorMat);
-      lidBase.position.set(0, 0.06, 0.46);
+      const lidBase = new THREE.Mesh(A.lidBaseGeo, hullMat);
+      lidBase.position.set(0, 0.065, 0.47);
       lidBase.castShadow = !forceMobileMode;
 
-      const lidDomeMid = new THREE.Mesh(A.lidDomeMidGeo, A.ivoryPlateMat);
-      lidDomeMid.position.set(0, 0.16, 0.46);
+      const lidDomeMid = new THREE.Mesh(A.lidDomeMidGeo, panelMat);
+      lidDomeMid.position.set(0, 0.17, 0.47);
 
-      const lidDomeTop = new THREE.Mesh(A.lidDomeTopGeo, A.navyArmorMat);
-      lidDomeTop.position.set(0, 0.24, 0.46);
+      const lidDomeTop = new THREE.Mesh(A.lidDomeTopGeo, hullMat);
+      lidDomeTop.position.set(0, 0.255, 0.47);
 
-      // Arcos de refuerzo dorados sobre la tapa abovedada
-      for (const archX of [-0.46, 0.46]) {
+      for (const archX of [-0.47, 0.47]) {
         const arch = new THREE.Mesh(A.lidArchGeo, A.chronoGoldMat);
-        arch.position.set(archX, 0.13, 0.46);
+        arch.position.set(archX, 0.14, 0.47);
         this.lidGroup.add(arch);
       }
 
-      // Cresta central emisiva turquesa en el lomo de la tapa
-      const lidSpine = new THREE.Mesh(A.lidSpineGeo, A.neonCyanMat);
-      lidSpine.position.set(0, 0.275, 0.46);
+      const lidSpine = new THREE.Mesh(A.lidSpineGeo, accentMat);
+      lidSpine.position.set(0, 0.295, 0.47);
 
-      // Bisagras cilíndricas traseras de cobre pesado
-      for (const hx of [-0.46, 0.46]) {
-        const hinge = new THREE.Mesh(A.hingeCylGeo, A.copperTrimMat);
+      if (this.isLegendary) {
+        const crown = new THREE.Mesh(A.lidCrownGeo, A.neonGoldMat);
+        crown.position.set(0, 0.37, 0.47);
+        crown.scale.set(1.1, 1.35, 1.1);
+        this.lidGroup.add(crown);
+      }
+
+      for (const hx of [-0.47, 0.47]) {
+        const hinge = new THREE.Mesh(A.hingeCylGeo, trimMat);
         hinge.rotation.z = Math.PI / 2;
         hinge.position.set(hx, 0.02, 0.02);
         this.lidGroup.add(hinge);
@@ -9453,18 +9670,17 @@
       this.clockHands = [];
       for (const sideZ of [1, -1]) {
         const lockGroup = new THREE.Group();
-        lockGroup.position.set(0, 0.78, sideZ * 0.48);
+        lockGroup.position.set(0, 0.79, sideZ * 0.49);
         if (sideZ < 0) lockGroup.rotation.y = Math.PI;
 
-        const housing = new THREE.Mesh(A.lockHousingGeo, A.copperTrimMat);
+        const housing = new THREE.Mesh(A.lockHousingGeo, trimMat);
         housing.rotation.x = Math.PI / 2;
 
-        const dial = new THREE.Mesh(A.lockDialGeo, A.neonCyanMat);
+        const dial = new THREE.Mesh(A.lockDialGeo, accentMat);
         dial.rotation.x = Math.PI / 2;
 
-        // Engranaje rotatorio dorado de 8 dientes
         const gearRotor = new THREE.Group();
-        gearRotor.position.z = 0.03;
+        gearRotor.position.z = 0.032;
         const gearRing = new THREE.Mesh(A.gearRingGeo, A.chronoGoldMat);
         gearRotor.add(gearRing);
         for (let t = 0; t < 4; t++) {
@@ -9474,9 +9690,8 @@
         }
         this.clockGears.push(gearRotor);
 
-        // Manecillas del reloj en oro brillante
         const handsGroup = new THREE.Group();
-        handsGroup.position.z = 0.048;
+        handsGroup.position.z = 0.050;
         const hub = new THREE.Mesh(A.gearHubGeo, A.darkObsidianMat);
         hub.rotation.x = Math.PI / 2;
         const handH = new THREE.Mesh(A.handHourGeo, A.neonGoldMat);
@@ -9492,15 +9707,39 @@
         this.group.add(lockGroup);
       }
 
-      // 6. ANILLO HOLOGRÁFICO 3D DE PROGRESO RADIAL
+      // 6. AURA LUMINOSA Y BALIZA DE SUELO (hace los cofres irresistibles e identificables a distancia!)
+      this.beaconMat = new THREE.MeshBasicMaterial({
+        color: this.isLegendary ? 0xffd147 : 0x38e8ff,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: this.isLegendary ? 0.58 : 0.34,
+        depthWrite: false
+      });
+      this.floorBeacon = new THREE.Mesh(A.floorBeaconGeo, this.beaconMat);
+      this.floorBeacon.rotation.x = -Math.PI / 2;
+      this.floorBeacon.position.y = 0.04;
+      this.group.add(this.floorBeacon);
+
+      this.auraMat = new THREE.MeshBasicMaterial({
+        color: this.isLegendary ? 0xffc83d : 0x22d3ee,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: this.isLegendary ? 0.16 : 0.075,
+        depthWrite: false
+      });
+      this.auraBeam = new THREE.Mesh(A.auraBeamGeo, this.auraMat);
+      this.auraBeam.position.y = 1.32;
+      this.group.add(this.auraBeam);
+
+      // 7. ANILLO HOLOGRÁFICO 3D DE PROGRESO RADIAL
       this.ringMat = new THREE.MeshBasicMaterial({
-        color: 0x00f0ff,
+        color: this.isLegendary ? 0xffd147 : 0x00f0ff,
         side: THREE.DoubleSide,
         transparent: true,
         opacity: 0
       });
       this.ringMesh = new THREE.Mesh(A.ringGeo, this.ringMat);
-      this.ringMesh.position.y = 1.65;
+      this.ringMesh.position.y = 1.68;
 
       this.outerRingMat = new THREE.MeshBasicMaterial({
         color: 0xfbbf24,
@@ -9509,24 +9748,35 @@
         opacity: 0
       });
       this.outerRingMesh = new THREE.Mesh(A.outerRingGeo, this.outerRingMat);
-      this. ringMesh.add(this.outerRingMesh);
+      this.ringMesh.add(this.outerRingMesh);
       this.group.add(this.ringMesh);
 
-      // Sin PointLight dinámico por cofre (sus aros y cristal emisivo destacan igual sin multiplicar shaders PBR)
       this.light = null;
-
       scene.add(this.group);
     }
 
     update(dt) {
       this.animTime += dt;
 
+      if (brActive && player) {
+        const dx = player.position.x - this.position.x;
+        const dz = player.position.z - this.position.z;
+        const vis = (dx * dx + dz * dz) <= 14400; // 120 m
+        if (this.group) this.group.visible = vis;
+        if (!vis) return;
+      }
+
       if (this.isOpened) {
-        // Animación suave de apertura de la tapa abovedada y levitación del cristal interior
         if (this.openAnim < 1.0) {
           this.openAnim = Math.min(1.0, this.openAnim + dt * 4.2);
           const easeOut = 1 - Math.pow(1 - this.openAnim, 3);
           this.lidGroup.rotation.x = -easeOut * 1.95;
+          if (this.auraMat) this.auraMat.opacity = Math.max(0, (1 - this.openAnim) * (this.isLegendary ? 0.16 : 0.075));
+          if (this.beaconMat) this.beaconMat.opacity = Math.max(0, (1 - this.openAnim) * (this.isLegendary ? 0.58 : 0.34));
+          if (this.openAnim >= 1.0) {
+            if (this.auraBeam) this.auraBeam.visible = false;
+            if (this.floorBeacon) this.floorBeacon.visible = false;
+          }
         }
         if (this.interiorCrystal) {
           this.interiorCrystal.rotation.y += dt * 3.5;
@@ -9534,6 +9784,17 @@
           this.interiorCrystal.position.y = 0.85 + Math.sin(this.animTime * 4.0) * 0.08;
         }
         return;
+      }
+
+      // Pulso vivo del aura y baliza de suelo
+      const pulse = 0.82 + Math.sin(this.animTime * 3.2) * 0.18;
+      if (this.floorBeacon) {
+        this.floorBeacon.rotation.z += dt * (this.isLegendary ? 1.15 : 0.65);
+        this.beaconMat.opacity = (this.isLegendary ? 0.56 : 0.32) * pulse;
+      }
+      if (this.auraBeam) {
+        this.auraBeam.rotation.y -= dt * 0.55;
+        this.auraMat.opacity = (this.isLegendary ? 0.15 : 0.07) * pulse;
       }
 
       // Giro mecánico continuo del engranaje Chrono (acelera hasta 12x al cargar la apertura)
@@ -9563,13 +9824,13 @@
           this.ringMesh.scale.setScalar(0.82 + this.holdProgress * 0.42);
 
           if (this.holdProgress >= 1.0) {
-            this.open();
+            this.open(player);
           }
         } else {
           this.holdProgress = Math.max(0, this.holdProgress - dt * 2.8);
-          this.ringMat.color.setHex(0x00f0ff);
-          this.ringMat.opacity = 0.50;
-          this.outerRingMat.opacity = 0.35;
+          this.ringMat.color.setHex(this.isLegendary ? 0xffd147 : 0x00f0ff);
+          this.ringMat.opacity = 0.55;
+          this.outerRingMat.opacity = 0.38;
           this.ringMesh.scale.setScalar(0.82 + Math.sin(this.animTime * 4.0) * 0.04);
         }
       } else {
@@ -9579,11 +9840,18 @@
       }
     }
 
-    open() {
-      if (this.isOpened) return;
+    open(openerEntity = null) {
+      if (this.isOpened) return null;
       this.isOpened = true;
-      window.chronoAudio.playChestUnlock();
-      awardMatchCoins(this.isLegendary ? 15 : 5, this.isLegendary ? 'COFRE LEGENDARIO' : 'COFRE');
+      const openedByBot = !!(openerEntity && openerEntity !== player);
+      const distToP = player ? this.position.distanceTo(player.position) : 0;
+
+      if (!openedByBot || distToP < 48) {
+        window.chronoAudio.playChestUnlock();
+      }
+      if (!openedByBot) {
+        awardMatchCoins(this.isLegendary ? 15 : 5, this.isLegendary ? 'COFRE LEGENDARIO' : 'COFRE');
+      }
       this.ringMat.opacity = 0;
       this.outerRingMat.opacity = 0;
       if (this.light) {
@@ -9591,11 +9859,13 @@
         this.light.intensity = 2.2;
       }
 
-      // Ráfaga de chispas doradas al desbloquear la cerradura Chrono
-      const burstOrigin = new THREE.Vector3(this.position.x, this.position.y + 0.9, this.position.z);
-      const sparkCount = this.isLegendary ? 18 : 10;
-      for (let s = 0; s < sparkCount; s++) {
-        sparkParticles.push(new SparkParticle3D(burstOrigin, new THREE.Vector3(0, 1, 0), this.isLegendary ? 0xffd75e : undefined));
+      // Ráfaga de chispas doradas (solo si está cerca del jugador para ahorrar partículas)
+      if (!openedByBot || distToP < 65) {
+        const burstOrigin = new THREE.Vector3(this.position.x, this.position.y + 0.9, this.position.z);
+        const sparkCount = this.isLegendary ? 18 : 10;
+        for (let s = 0; s < sparkCount; s++) {
+          sparkParticles.push(new SparkParticle3D(burstOrigin, new THREE.Vector3(0, 1, 0), this.isLegendary ? 0xffd75e : undefined));
+        }
       }
 
       // ARMAS SORTEADAS EN LOS COFRES
@@ -9620,12 +9890,12 @@
 
       const chestRarity = rollWeaponRarity(this.isLegendary ? 'legendary_chest' : 'chest', currentRoomIndex, currentSector);
       const chestInst = createWeaponInstance(chosenLoot.type, chestRarity);
-      // Siempre hacer saltar el arma 3D fuera del cofre hacia el jugador para que se vea claramente antes de recogerla
+      const refEntity = openerEntity || player;
       let dropX = this.position.x;
       let dropZ = this.position.z + 1.15;
-      if (player) {
-        const toPX = player.position.x - this.position.x;
-        const toPZ = player.position.z - this.position.z;
+      if (refEntity && refEntity.position) {
+        const toPX = refEntity.position.x - this.position.x;
+        const toPZ = refEntity.position.z - this.position.z;
         const len = Math.hypot(toPX, toPZ);
         if (len > 0.05) {
           dropX = this.position.x + (toPX / len) * 1.15;
@@ -9645,7 +9915,7 @@
         chestInst.name,
         chestInst.ammo,
         chestInst.maxAmmo,
-        0.65,
+        openedByBot ? 0.25 : 0.65,
         chestInst.reserveAmmo,
         dropFloorY,
         chestInst.rarity
@@ -9653,17 +9923,20 @@
       groundW.hopAnim = 1.0;
       groundWeapons.push(groundW);
 
-      // Si es el Cofre Legendario central, además suelta 2 Botiquines 3D + 1 Caja de Munición 3D acorde al arma
-      if (this.isLegendary && window.ChronoMapEngine && window.ChronoMapEngine.portalWaveSystem) {
+      // Si es el Cofre Legendario central de campaña (no abierto por bot), suelta recompensas extra
+      if (!openedByBot && this.isLegendary && window.ChronoMapEngine && window.ChronoMapEngine.portalWaveSystem) {
         const refGun = (player && typeof player.getFirearmForAmmoShop === 'function') ? player.getFirearmForAmmoShop() : null;
         window.ChronoMapEngine.portalWaveSystem.spawnLegendaryRewards(scene, this.position, (refGun && refGun.type) || chestInst.type);
       }
+      return groundW;
     }
 
     destroy() {
       if (this.group) scene.remove(this.group);
       if (this.ringMat) this.ringMat.dispose();
       if (this.outerRingMat) this.outerRingMat.dispose();
+      if (this.beaconMat) this.beaconMat.dispose();
+      if (this.auraMat) this.auraMat.dispose();
     }
   }
 
@@ -10228,7 +10501,9 @@
 
   function dropEnemyWeapon3D(enemy) {
     const dropType = (enemy.weaponType === 'boss') ? 'plasma' : (WEAPONS_BASE[enemy.weaponType] ? enemy.weaponType : 'pistol');
-    const rolledRarity = rollWeaponRarity(enemy.isBoss ? 'boss' : 'enemy', currentRoomIndex, currentSector);
+    const rolledRarity = (brActive && enemy.weaponRarity && WEAPON_RARITIES[enemy.weaponRarity])
+      ? enemy.weaponRarity
+      : rollWeaponRarity(enemy.isBoss ? 'boss' : 'enemy', currentRoomIndex, currentSector);
     const dropInst = createWeaponInstance(dropType, rolledRarity);
 
     groundWeapons.push(new GroundWeapon3D(
@@ -13142,19 +13417,245 @@
   //       cofres, tormenta que se cierra y victoria al quedar solo.
   // ========================================================
   const BR_STORM_STAGES = [
-    { wait: 50, shrink: 40, radius: 88, dps: 1 },
-    { wait: 40, shrink: 35, radius: 58, dps: 2 },
-    { wait: 35, shrink: 30, radius: 34, dps: 4 },
-    { wait: 30, shrink: 25, radius: 16, dps: 7 },
-    { wait: 25, shrink: 25, radius: 3, dps: 10 }
+    { wait: 55, shrink: 45, radius: 145, dps: 1 },
+    { wait: 45, shrink: 40, radius: 96,  dps: 2 },
+    { wait: 40, shrink: 35, radius: 56,  dps: 4 },
+    { wait: 35, shrink: 30, radius: 26,  dps: 6 },
+    { wait: 25, shrink: 25, radius: 4,   dps: 10 }
   ];
-  // Ajustes de la pelea entre bots (súbalos o bájelos para más o menos caos)
-  const BR_BOT_TRUCE_SEC = 25;       // segundos iniciales sin pelea entre bots
-  const BR_BOT_VS_BOT_RANGE = 32;    // a cuántos metros un bot decide atacar a otro bot
-  const BR_BOT_VS_BOT_DMG = 0.6;     // daño de bot a bot (1 = igual que contra usted)
+  // Ajustes de la pelea y saqueo inteligente de bots en la Gran Isla (420 m)
+  const BR_BOT_TRUCE_SEC = 24;       // segundos iniciales para abrir cofres y recoger armas antes de pelear entre sí
+  const BR_BOT_VS_BOT_RANGE = 36;    // a cuántos metros un bot decide atacar a otro bot
+  const BR_BOT_VS_BOT_DMG = 0.36;    // daño de bot a bot (mantiene partidas vivas y dinámicas con 38 bots)
   const BR_SILENT_AUDIO = new Proxy({}, { get: () => () => {} }); // para disparos muy lejanos
-  const BR_BOT_WEAPONS = ['pistol', 'pistol', 'smg', 'smg', 'rifle', 'rifle', 'shotgun', 'sniper'];
+  const BR_BOT_WEAPONS = ['pistol', 'pistol', 'pistol', 'smg', 'smg', 'shotgun', 'rifle'];
   const BR_LOOT_WEAPONS = ['pistol', 'smg', 'smg', 'rifle', 'rifle', 'shotgun', 'shotgun', 'sniper', 'plasma'];
+
+  const BR_WEAPON_BASE_SCORE = { pistol: 15, shotgun: 34, smg: 36, rifle: 46, sniper: 50, plasma: 56 };
+  const BR_RARITY_SCORE_MULT = { common: 1.0, rare: 1.28, epic: 1.58, legendary: 1.95 };
+
+  function brWeaponScore(type, rarity = 'common') {
+    return (BR_WEAPON_BASE_SCORE[type] || 15) * (BR_RARITY_SCORE_MULT[rarity] || 1.0);
+  }
+
+  function brInitBotLoadout(bot, startType, startRarity = 'common') {
+    bot.brLoadout = [{ type: startType, rarity: startRarity }, null];
+    bot.brMedkits = 1 + (Math.random() < 0.55 ? 1 : 0);
+    bot.brTargetChest = null;
+    bot.brTargetLoot = null;
+    bot.brChestOpenTimer = 0;
+    bot.brNextLootScan = Math.random() * 1.4;
+    bot.brLastSwitchTime = -10;
+    bot.brHealCooldown = 0;
+    bot.brStormDmgTimer = 0;
+    bot.weaponRarity = startRarity;
+  }
+
+  function brBotTryEquipBetterSlot(bot, targetDist) {
+    if (!bot.brLoadout || !bot.brLoadout[0] || !bot.brLoadout[1]) return;
+    const now = brState ? brState.clock : 0;
+    if (now - (bot.brLastSwitchTime || -10) < 2.6) return;
+    const scoreForDist = (slot) => {
+      let sc = brWeaponScore(slot.type, slot.rarity);
+      if (targetDist < 13) {
+        if (slot.type === 'shotgun') sc += 26;
+        else if (slot.type === 'smg') sc += 16;
+        else if (slot.type === 'sniper') sc -= 20;
+      } else if (targetDist > 26) {
+        if (slot.type === 'sniper') sc += 24;
+        else if (slot.type === 'rifle' || slot.type === 'plasma') sc += 12;
+        else if (slot.type === 'shotgun') sc -= 28;
+      }
+      return sc;
+    };
+    const s0 = scoreForDist(bot.brLoadout[0]);
+    const s1 = scoreForDist(bot.brLoadout[1]);
+    const desired = (s1 > s0 + 5) ? bot.brLoadout[1] : bot.brLoadout[0];
+    if (desired && (desired.type !== bot.weaponType || desired.rarity !== bot.weaponRarity)) {
+      bot.equipWeapon(desired.type, desired.rarity);
+      bot.brLastSwitchTime = now;
+    }
+  }
+
+  function brBotPickupGroundWeapon(bot, gw) {
+    const idx = groundWeapons.indexOf(gw);
+    if (idx === -1) return false;
+    if (!bot.brLoadout) brInitBotLoadout(bot, bot.weaponType, bot.weaponRarity);
+
+    const newItem = { type: gw.type, rarity: gw.rarity || 'common' };
+    const newScore = brWeaponScore(newItem.type, newItem.rarity);
+    let droppedOld = null;
+
+    if (!bot.brLoadout[1] && bot.brLoadout[0].type !== newItem.type) {
+      bot.brLoadout[1] = newItem;
+    } else {
+      const s0 = brWeaponScore(bot.brLoadout[0].type, bot.brLoadout[0].rarity);
+      const s1 = bot.brLoadout[1] ? brWeaponScore(bot.brLoadout[1].type, bot.brLoadout[1].rarity) : -1;
+      const replaceIdx = (s1 >= 0 && s1 < s0) ? 1 : 0;
+      const curSlot = bot.brLoadout[replaceIdx];
+      if (newScore <= brWeaponScore(curSlot.type, curSlot.rarity) + 6) return false;
+      droppedOld = curSlot;
+      bot.brLoadout[replaceIdx] = newItem;
+    }
+
+    // Quitar el arma recogida del suelo
+    gw.destroy();
+    groundWeapons.splice(idx, 1);
+
+    // Soltar su arma vieja al suelo (límite sano de 95 armas en el mapa)
+    if (droppedOld && groundWeapons.length < 95) {
+      const floorY = getSupportHeightAt(bot.position.x, bot.position.z, 0.35, bot.position.y);
+      groundWeapons.push(new GroundWeapon3D(
+        bot.position.x + (Math.random() - 0.5) * 0.9,
+        bot.position.z + (Math.random() - 0.5) * 0.9,
+        droppedOld.type, undefined, undefined, undefined, 0.5, undefined, floorY, droppedOld.rarity
+      ));
+    }
+
+    // Equipar inmediatamente si es mejor que el arma actual en mano
+    if (newScore > brWeaponScore(bot.weaponType, bot.weaponRarity)) {
+      bot.equipWeapon(newItem.type, newItem.rarity);
+      bot.brLastSwitchTime = brState ? brState.clock : 0;
+    }
+    if (brState) brState.botPickups = (brState.botPickups || 0) + 1;
+    return true;
+  }
+
+  function updateBattleRoyaleBotBrain(bot, dt, scaledDt, distToRealPlayer) {
+    if (!brState || bot.isDying) return;
+    const now = brState.clock;
+    const st = brState.storm;
+    if (!bot.brLoadout) brInitBotLoadout(bot, bot.weaponType, bot.weaponRarity);
+
+    // 1) Daño de tormenta también para bots fuera de zona
+    const dStorm = Math.hypot(bot.position.x - st.cx, bot.position.z - st.cz);
+    if (dStorm > st.radius + 1.5) {
+      bot.brStormDmgTimer = (bot.brStormDmgTimer || 0) + scaledDt;
+      if (bot.brStormDmgTimer >= 1.5) {
+        bot.brStormDmgTimer = 0;
+        const dps = (BR_STORM_STAGES[Math.min(st.stage, BR_STORM_STAGES.length - 1)] || { dps: 10 }).dps;
+        bot.brHitByBot = true;
+        const dead = bot.takeDamage(Math.max(2, Math.round(dps * 1.4)), null, 'body', null);
+        bot.brHitByBot = false;
+        if (dead) {
+          const bi = enemies.indexOf(bot);
+          if (bi !== -1) enemies.splice(bi, 1);
+          checkVictory();
+          return;
+        }
+      }
+    } else {
+      bot.brStormDmgTimer = 0;
+    }
+
+    // 2) Auto-curación con botiquín si tiene poca vida
+    if (bot.hp > 0 && bot.hp < bot.maxHp * 0.48 && bot.brMedkits > 0 && now > (bot.brHealCooldown || 0) && bot.hitStaggerTimer <= 0) {
+      bot.brMedkits--;
+      bot.brHealCooldown = now + 9.0;
+      bot.hp = Math.min(bot.maxHp, bot.hp + 42);
+      if (bot.hpFillMesh && bot.hpFillMat) {
+        const pct = Math.max(0, Math.min(1, bot.hp / Math.max(1, bot.maxHp)));
+        bot.hpFillMesh.scale.x = Math.max(0.001, pct);
+        if (pct > 0.58) bot.hpFillMat.color.setHex(bot.modelType === 'soldadoGris' ? 0x38bdf8 : 0xff2a55);
+      }
+      if (distToRealPlayer < 55) {
+        const healPos = bot.position.clone().add(new THREE.Vector3(0, 1.2, 0));
+        for (let s = 0; s < 5; s++) sparkParticles.push(new SparkParticle3D(healPos, new THREE.Vector3(0, 1, 0), 0x4ade80));
+      }
+    }
+
+    // 3) Cambio táctico de arma según la distancia al enemigo
+    if (bot.brLoadout[1]) {
+      const targetPos = bot.brTargetBot ? bot.brTargetBot.position : (player ? player.position : null);
+      if (targetPos) {
+        const tDist = Math.hypot(targetPos.x - bot.position.x, targetPos.z - bot.position.z);
+        brBotTryEquipBetterSlot(bot, tDist);
+      }
+    }
+
+    // 4) Interacción al llegar junto a un cofre objetivo -> ¡lo abre físicamente!
+    if (bot.brTargetChest) {
+      if (bot.brTargetChest.isOpened || !chests.includes(bot.brTargetChest)) {
+        bot.brTargetChest = null;
+        bot.brChestOpenTimer = 0;
+      } else {
+        const cd = Math.hypot(bot.brTargetChest.position.x - bot.position.x, bot.brTargetChest.position.z - bot.position.z);
+        const dy = Math.abs(bot.brTargetChest.position.y - bot.position.y);
+        if (cd < 2.6 && dy < 1.8) {
+          bot.brChestOpenTimer = (bot.brChestOpenTimer || 0) + scaledDt;
+          if (bot.brChestOpenTimer >= 0.65) {
+            const spawnedGw = bot.brTargetChest.open(bot);
+            if (brState) brState.botChestsOpened = (brState.botChestsOpened || 0) + 1;
+            bot.brTargetChest = null;
+            bot.brChestOpenTimer = 0;
+            if (spawnedGw) bot.brTargetLoot = spawnedGw;
+          }
+        }
+      }
+    }
+
+    // 5) Recoger arma del suelo al llegar junto a ella
+    if (bot.brTargetLoot) {
+      if (!groundWeapons.includes(bot.brTargetLoot)) {
+        bot.brTargetLoot = null;
+      } else {
+        const ld = Math.hypot(bot.brTargetLoot.position.x - bot.position.x, bot.brTargetLoot.position.z - bot.position.z);
+        const dy = Math.abs((bot.brTargetLoot.baseY || 0) - bot.position.y);
+        if (ld < 2.35 && dy < 1.8) {
+          brBotPickupGroundWeapon(bot, bot.brTargetLoot);
+          bot.brTargetLoot = null;
+        }
+      }
+    }
+
+    // 6) Escaneo periódico de cofres cerrados y mejores armas cercanas (cada ~1.4 s)
+    if (now >= (bot.brNextLootScan || 0)) {
+      bot.brNextLootScan = now + 1.35 + Math.random() * 0.7;
+      const inDanger = bot.brAlert && distToRealPlayer < 26;
+      const bestSlotScore = Math.max(
+        brWeaponScore(bot.brLoadout[0].type, bot.brLoadout[0].rarity),
+        bot.brLoadout[1] ? brWeaponScore(bot.brLoadout[1].type, bot.brLoadout[1].rarity) : 0
+      );
+      const weakestSlotScore = bot.brLoadout[1]
+        ? Math.min(brWeaponScore(bot.brLoadout[0].type, bot.brLoadout[0].rarity), brWeaponScore(bot.brLoadout[1].type, bot.brLoadout[1].rarity))
+        : 0;
+
+      if (!inDanger && dStorm < st.radius - 6) {
+        // Prioridad A: arma mejor en el suelo cercana (<= 26 m)
+        let bestGw = null, bestGwVal = 0;
+        for (let i = 0; i < groundWeapons.length; i++) {
+          const gw = groundWeapons[i];
+          const d = Math.hypot(gw.position.x - bot.position.x, gw.position.z - bot.position.z);
+          if (d > 26 || Math.abs((gw.baseY || 0) - bot.position.y) > 2.2) continue;
+          const sc = brWeaponScore(gw.type, gw.rarity);
+          const fillsEmpty = !bot.brLoadout[1] && gw.type !== bot.brLoadout[0].type && sc >= 30;
+          const upgrades = sc > weakestSlotScore + 8;
+          if (!fillsEmpty && !upgrades) continue;
+          const val = sc - d * 0.75;
+          if (val > bestGwVal) { bestGwVal = val; bestGw = gw; }
+        }
+        bot.brTargetLoot = bestGw;
+
+        // Prioridad B: cofre cerrado cercano (<= 38 m) si aún quiere mejor loot
+        if (!bestGw && (!bot.brLoadout[1] || bestSlotScore < 76)) {
+          let bestCh = null, bestChDist = 38;
+          for (let i = 0; i < chests.length; i++) {
+            const ch = chests[i];
+            if (ch.isOpened) continue;
+            if (Math.hypot(ch.position.x - st.cx, ch.position.z - st.cz) > st.radius - 4) continue;
+            if (Math.abs(ch.position.y - bot.position.y) > 2.2) continue;
+            const d = Math.hypot(ch.position.x - bot.position.x, ch.position.z - bot.position.z);
+            const effD = ch.isLegendary ? d * 0.78 : d;
+            if (effD < bestChDist) { bestChDist = effD; bestCh = ch; }
+          }
+          bot.brTargetChest = bestCh;
+        }
+      } else {
+        bot.brTargetLoot = null;
+        bot.brTargetChest = null;
+      }
+    }
+  }
 
   // Las lomas de la isla tapan la línea de visión (muestreo sobre el terreno)
   function isTerrainLineClear(a, b) {
@@ -13206,7 +13707,15 @@
     }
     bot.brSafe = null;
 
-    // 2) Alerta: usa la persecución táctica normal del juego
+    // 2) Si está abriendo un cofre o yendo por un arma mejor (y no está bajo fuego cercano), prioriza lootear
+    if (bot.brTargetLoot && groundWeapons.includes(bot.brTargetLoot) && (!bot.brAlert || dP > 24)) {
+      return { x: bot.brTargetLoot.position.x, z: bot.brTargetLoot.position.z, forceMove: true };
+    }
+    if (bot.brTargetChest && !bot.brTargetChest.isOpened && (!bot.brAlert || dP > 26)) {
+      return { x: bot.brTargetChest.position.x, z: bot.brTargetChest.position.z, forceMove: true };
+    }
+
+    // 3) Alerta: usa la persecución táctica normal del juego
     if (bot.brAlert) return null;
 
     // 3) Patrulla: camina a puntos dentro de la zona y a ratos se queda vigilando
@@ -13464,13 +13973,15 @@
 
     // 3) Bots: los más lejanos al jugador primero (nadie aparece encima de usted)
     spawns.sort((a, b) => Math.hypot(b.x - ps.x, b.z - ps.z) - Math.hypot(a.x - ps.x, a.z - ps.z));
-    const botCount = Math.min(spawns.length, forceMobileMode ? 11 : 19);
+    const botCount = Math.min(spawns.length, forceMobileMode ? 22 : 38);
     for (let i = 0; i < botCount; i++) {
       const s = spawns[i];
       const wType = BR_BOT_WEAPONS[Math.floor(Math.random() * BR_BOT_WEAPONS.length)];
-      const model = Math.random() < 0.3 ? 'soldadoGris' : 'soldadoNegro';
+      const startRarity = Math.random() < 0.72 ? 'common' : 'rare';
+      const model = Math.random() < 0.32 ? 'soldadoGris' : 'soldadoNegro';
       const sy = brMap.heightAt(s.x, s.z);
       const bot = new Enemy3D(s.x, s.z, wType, s.rotY, sy, model, false, '');
+      brInitBotLoadout(bot, wType, startRarity);
       resolveCircleAABBCollision(bot.position, bot.radius, 'x', bot.position.y);
       resolveCircleAABBCollision(bot.position, bot.radius, 'z', bot.position.y);
       if (bot.mesh) bot.mesh.position.copy(bot.position);
@@ -13604,10 +14115,16 @@
 
   // Datos rápidos para depurar desde la consola: __chronoBR()
   window.__chronoBR = () => (brActive && player && brMap) ? {
+    islandSize: brMap.islandSize,
+    pois: brMap.pois ? brMap.pois.length : 0,
     x: +player.position.x.toFixed(1), z: +player.position.z.toFixed(1), feetY: +player.feetY.toFixed(2),
     suelo: +brMap.heightAt(player.position.x, player.position.z).toFixed(2),
-    bots: enemies.length, zona: brState ? { r: +brState.storm.radius.toFixed(1), fase: brState.storm.phase } : null,
-    botsCerca: enemies.filter((e) => Math.hypot(e.position.x - player.position.x, e.position.z - player.position.z) < 40).length
+    bots: enemies.length,
+    cofresTotal: chests.length,
+    cofresAbiertosPorBots: brState ? (brState.botChestsOpened || 0) : 0,
+    armasRecogidasPorBots: brState ? (brState.botPickups || 0) : 0,
+    zona: brState ? { r: +brState.storm.radius.toFixed(1), fase: brState.storm.phase } : null,
+    botsCerca: enemies.filter((e) => Math.hypot(e.position.x - player.position.x, e.position.z - player.position.z) < 55).length
   } : null;
 
   function triggerBattleRoyaleVictory() {
@@ -16234,7 +16751,11 @@
       }
 
       // En Zona Segura el tiempo fluye al 100% y la terminal 3D rota suavemente
-      if (isInSafeZone) {
+      if (brActive) {
+        // Battle Royale: sin cámara lenta, el tiempo siempre fluye al 100% (justo para todos)
+        targetTimeScale = TIME_SCALE_ACTIVE;
+        timeScale = TIME_SCALE_ACTIVE;
+      } else if (isInSafeZone) {
         targetTimeScale = TIME_SCALE_ACTIVE;
       } else if (player && player.isBulletTime) {
         targetTimeScale = 0.025;

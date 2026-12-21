@@ -43,7 +43,7 @@ function cargarScript(nombre, cb) {
     document.head.appendChild(sc);
   })();
 }
-cargarScript('three.min.js', () => cargarScript('map-battle-royale.js', iniciarMundo));
+cargarScript('three.min.js', () => cargarScript('br-buildings.js', () => cargarScript('map-battle-royale.js', iniciarMundo)));
 function iniciarMundo() {
 (function () {
   const canvas = document.getElementById('view');
