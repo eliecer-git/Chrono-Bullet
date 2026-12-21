@@ -91,6 +91,13 @@
 - Al iniciar cada sesión definimos **1 solo Objetivo Principal** con sus subtareas y dependencias.
 - Cualquier idea nueva que aparezca durante el día se anota en el **Buzón de Ideas Futuras** (abajo) y solo se evalúa cuando el objetivo actual esté 100 % terminado y probado.
 
+### Completado (21/12/2026)
+- [x] **Isla Battle Royale mejorada a nivel Blood Strike / Free Fire (`map-battle-royale.js`, `v=20261221_br3`)**:
+  - **Cielo degradado con Sol y nubes (`SkyDome`)**, océano turquesa animado y terreno suave con textura de grano 2D (sin facetado poligonal).
+  - **Red de carreteras asfaltadas en cinta 3D nítida (1 solo draw call):** cruz + anillo perimetral conectando los 5 POIs con bordes blancos y línea amarilla discontinua real, puestos de control viales, barreras amarillo/negro y camionetas/camiones militares como cobertura.
+  - **5 POIs tácticos con edificios transitables, ventanas abiertas y escaleras reales (cero rampas planas):** *Base Cronal* (edificio de mando 2 pisos + escalera real + Monolito Cronal giratorio), *Hangar Militar* (hangar corrugado abierto + torre de vigía con escalera), *Colina Observatorio* (búnker de concreto 2 pisos + escalera + radar 3D giratorio), *Puerto Contenedores* (muelle + patio CQB de contenedores corrugados `CB-01`/`CB-04`/`PORT-7`/`MIL-9` + grúa pórtico amarilla) y *Complejo Ruinas* (2 casas tácticas transitables con ventanas + escalera a azotea + arco cronal dorado).
+  - **Árboles con texturas de follaje frondoso y corteza** + **batching estático** por material para rendimiento estable en PC y móvil (`0` errores de consola).
+
 ### Completado (20/12/2026)
 - [x] **Salas híbridas 2D+3D (Bóveda Cronal), Escaleras reales, Portales de oleadas y Cofre Legendario central (`map-chrono.js`, `v=20261220_2`)**:
   - **Arquitectura 2D+3D optimizada:** paredes azul-acero remachadas con columnas LED cian, piso industrial con circuitos cian y reloj romano incrustado, techo con tragaluz de vidrio y vigas iluminadas, reloj gigante con manecillas y engranajes giratorios sincronizados a `timeScale` sobre la puerta Norte verde con flechas `>>>`, plataforma central con 4 escalones, cajas tácticas Chrono, barreras amarillo/negro y barriles energéticos cian (fusionados por batching + `MeshLambertMaterial` para 60 FPS).
@@ -284,3 +291,18 @@
 ### Manos más grandes (estilo Fortnite en primera persona) — 18 dic 2026, Claude (v11)
 - Mismo modelo de `guante.glb`, escalado 1.35x desde la palma (constante `K_BIG` en `scripts/build_glove2.py`). Huesos y pesos no cambian, así que las poses y el agarre siguen en el mismo punto.
 - Bundle en `?v=20261218_m13`. Si queda muy grande o muy pequeño se ajusta `K_BIG`.
+
+## Estado Battle Royale — 21 dic 2026
+### Hecho
+- [x] Mapa 3D isla 260x260 m (map-battle-royale.js), 5 POIs, integrado en game.js (loadBattleRoyale), probado con bots.
+- [x] Inicio de partida BR y partidas contra bots (19 bots PC / 11 móvil).
+- [x] Zona segura: tormenta de 5 etapas con daño creciente, HUD de vivos y cierre.
+- [x] IA base de bots: huir de tormenta, patrullar, alerta, perseguir/disparar, pelea bot vs bot, línea de visión con terreno.
+### Pendiente
+- [ ] Mapa: apariencia, rendimiento, dimensiones/distribución.
+- [ ] IA bots: recoger armas, buscar enemigos, cubrirse, desplazamiento inteligente.
+- [ ] 100 participantes (ej. 37 reales + 63 bots): requiere LOD, presupuesto de IA, más spawns; no hay multijugador real.
+- [ ] Calidad gráfica (estilo Free Fire / Blood Strike), texturas, modelos.
+- [ ] Pruebas de partida completa, rendimiento y bugs.
+### Orden de trabajo
+1 mapa -> 2 IA bots -> 3 afinar zona -> 4 100 participantes -> 5 integrar/probar -> 6 pulir.
