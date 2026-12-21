@@ -94,14 +94,21 @@
   function rawHeight(x, z) {
     const d = Math.hypot(x, z);
     const t = d / coastRadiusAt(x, z);
-    // Lomitas suaves
+    // Colinas grandes y suaves
     const hills = fbm(x / 40 + 3.1, z / 40 - 1.7, 1234, 4);
-    let h = 0.55 + Math.pow(hills, 1.35) * 3.6;
+    let h = 0.7 + Math.pow(hills, 1.35) * 3.4;
+    // Ondulaciones medianas: lomitas y hondonadas de 10-20 m
+    h += (fbm(x / 15 + 11, z / 15 - 5, 4321, 3) - 0.5) * 1.7;
+    // Crestas suaves aquí y allá (bordes de colina naturales)
+    const ridge = 1 - Math.abs(2 * fbm(x / 26 - 7, z / 26 + 3, 2468, 3) - 1);
+    h += Math.pow(ridge, 3) * 1.1;
+    // Desniveles pequeños del suelo (montículos de 3-6 m)
+    h += (valueNoise(x / 5.5, z / 5.5, 999) - 0.5) * 0.42;
     // Colinas del Este un poco más altas (buenas para francotiradores)
     h += 2.4 * Math.exp(-((x - 72) * (x - 72) + (z - 6) * (z - 6)) / (2 * 26 * 26));
-    // Bajada suave hacia la playa
+    // Bajada suave hacia la playa (tierra adentro nunca queda bajo el agua)
     const land = smoothstep(1.0, 0.78, t);
-    h = lerp(0.12, h, land);
+    h = lerp(0.12, Math.max(h, 0.5), land);
     if (t > 1.0) h = lerp(0.12, SEABED_Y - 1.2, smoothstep(1.0, 1.12, t));
     return h;
   }
@@ -156,18 +163,55 @@
     return Math.hypot(x, z) < coastRadiusAt(x, z) * margin;
   }
 
-  // Caminos de tierra: del claro central hacia cada zona
+  // Caminos de tierra (del claro hacia cada zona) y senderos angostos que serpentean por la isla.
+  // pathDist devuelve una distancia normalizada: < 1 = encima del camino.
+  const PATHS = [];
+  (function buildPaths() {
+    function addPath(pts, hw) {
+      let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
+      pts.forEach(([x, z]) => { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z); });
+      PATHS.push({ pts, hw, minX: minX - hw * 2, maxX: maxX + hw * 2, minZ: minZ - hw * 2, maxZ: maxZ + hw * 2 });
+    }
+    // Caminos principales con curva suave
+    for (let i = 1; i < POIS.length; i++) {
+      const p = POIS[i], len = Math.hypot(p.x, p.z), nx = -p.z / len, nz = p.x / len;
+      const pts = [];
+      for (let k = 0; k <= 14; k++) {
+        const t = k / 14, wob = Math.sin(t * Math.PI * 2 + i) * 4.5 * Math.sin(t * Math.PI);
+        pts.push([p.x * t + nx * wob, p.z * t + nz * wob]);
+      }
+      addPath(pts, 2.6);
+    }
+    // Senderos que serpentean (caminata aleatoria suave, siempre sobre tierra)
+    const r = mulberry32(777001);
+    for (let n = 0, tries = 0; n < 9 && tries < 200; tries++) {
+      let x = (r() * 2 - 1) * 85, z = (r() * 2 - 1) * 85;
+      if (Math.hypot(x, z) > coastRadiusAt(x, z) * 0.75) continue;
+      let ang = r() * Math.PI * 2;
+      const pts = [[x, z]];
+      for (let k = 0; k < 12; k++) {
+        ang += (r() - 0.5) * 0.9;
+        x += Math.cos(ang) * 5.5; z += Math.sin(ang) * 5.5;
+        if (Math.hypot(x, z) > coastRadiusAt(x, z) * 0.82) break;
+        pts.push([x, z]);
+      }
+      if (pts.length >= 6) { addPath(pts, 1.25); n++; }
+    }
+  })();
+
   function pathDist(x, z) {
     let best = 1e9;
-    for (let i = 1; i < POIS.length; i++) {
-      const p = POIS[i];
-      const len2 = p.x * p.x + p.z * p.z;
-      let t = clamp((x * p.x + z * p.z) / len2, 0, 1);
-      // leve curva para que no se vea tan recto
-      const wob = Math.sin(t * Math.PI * 2 + i) * 4 * Math.sin(t * Math.PI);
-      const px = p.x * t + (-p.z / Math.sqrt(len2)) * wob;
-      const pz = p.z * t + (p.x / Math.sqrt(len2)) * wob;
-      best = Math.min(best, Math.hypot(x - px, z - pz));
+    for (let i = 0; i < PATHS.length; i++) {
+      const P = PATHS[i];
+      if (x < P.minX || x > P.maxX || z < P.minZ || z > P.maxZ) continue;
+      const pts = P.pts;
+      for (let k = 0; k < pts.length - 1; k++) {
+        const ax = pts[k][0], az = pts[k][1], bx = pts[k + 1][0], bz = pts[k + 1][1];
+        const vx = bx - ax, vz = bz - az, l2 = vx * vx + vz * vz;
+        const t = l2 > 0 ? clamp(((x - ax) * vx + (z - az) * vz) / l2, 0, 1) : 0;
+        const d = Math.hypot(x - (ax + vx * t), z - (az + vz * t)) / P.hw;
+        if (d < best) best = d;
+      }
     }
     return best;
   }
@@ -198,9 +242,9 @@
     scene.background = new THREE.Color(0x8fc8f0);
     scene.fog = new THREE.Fog(0xa9d4f2, 70, IS_MOBILE ? 170 : 230);
 
-    if (ambientLight) { ambientLight.color.setHex(0xffffff); ambientLight.intensity = 0.36; }
-    if (hemiLight) { hemiLight.color.setHex(0xdff1ff); hemiLight.groundColor.setHex(0x4a6a3a); hemiLight.intensity = 0.5; }
-    if (dirLight) { dirLight.color.setHex(0xfff1d6); dirLight.intensity = 1.05; dirLight.position.set(90, 140, 50); }
+    if (ambientLight) { ambientLight.color.setHex(0xffffff); ambientLight.intensity = 0.3; }
+    if (hemiLight) { hemiLight.color.setHex(0xdff1ff); hemiLight.groundColor.setHex(0x3e5230); hemiLight.intensity = 0.42; }
+    if (dirLight) { dirLight.color.setHex(0xfff1d6); dirLight.intensity = 1.0; dirLight.position.set(120, 95, 55); }
 
     // Materiales compartidos
     const matStone = new THREE.MeshStandardMaterial({ color: 0x8a8f86, roughness: 0.95, metalness: 0.02, flatShading: true });
@@ -245,7 +289,17 @@
       const dir = highEnd > lowEnd ? 1 : -1;
       if (axis === 'z') mesh.rotation.x = -dir * angle; else mesh.rotation.z = dir * angle;
       addMesh(mesh);
-      walkableRamps.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, axis, startVal: lowEnd, endVal: highEnd, yStart, yEnd });
+      // Puntos de entrada/salida que usa la IA de los bots para subir y bajar
+      const sgn = highEnd > lowEnd ? 1 : -1;
+      const top = highEnd + sgn * 0.78, bottom = lowEnd - sgn * 0.85;
+      walkableRamps.push({
+        minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2,
+        axis, startVal: lowEnd, endVal: highEnd, yStart, yEnd,
+        centerX: x,
+        topX: axis === 'z' ? x : top, topZ: axis === 'z' ? top : z,
+        bottomX: axis === 'z' ? x : bottom, bottomZ: axis === 'z' ? bottom : z,
+        boundsBox: new THREE.Box3(new THREE.Vector3(x - w / 2, yStart, z - d / 2), new THREE.Vector3(x + w / 2, yEnd + 0.95, z + d / 2))
+      });
     }
 
     function addLootCrate(x, z, tier) {
@@ -264,39 +318,52 @@
     groundGeo.rotateX(-Math.PI / 2);
     const pos = groundGeo.attributes.position;
     const colors = new Float32Array(pos.count * 3);
-    const cSand = new THREE.Color(0xe2cf98), cSandWet = new THREE.Color(0xb9a571);
-    const cGrassA = new THREE.Color(0x5f9e3c), cGrassB = new THREE.Color(0x7fb84a), cGrassDark = new THREE.Color(0x3f7a33);
-    const cDirt = new THREE.Color(0x9a7a4e), cRock = new THREE.Color(0x8b8d84), cPlaza = new THREE.Color(0xa89a7c);
+    const cSand = new THREE.Color(0xd9c690), cSandWet = new THREE.Color(0xb09c6a);
+    const cGrassA = new THREE.Color(0x4d7634), cGrassB = new THREE.Color(0x5f843e);   // verdes base
+    const cGrassDark = new THREE.Color(0x37602b), cMoss = new THREE.Color(0x426833);  // sombra de bosque
+    const cDry = new THREE.Color(0x858a52), cLight = new THREE.Color(0x6e9046);       // pasto seco / claro
+    const cDirt = new THREE.Color(0x8c6c45), cDirtLight = new THREE.Color(0xa1855a);
+    const cRock = new THREE.Color(0x85877d), cPlaza = new THREE.Color(0x9c9073);
+    const tmp = new THREE.Color();
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), z = pos.getZ(i);
       const ix = Math.round((x + HALF) / CELL), iz = Math.round((z + HALF) / CELL);
       const h = heights[iz * (GRID + 1) + ix];
       pos.setY(i, h);
 
-      const n = fbm(x / 18, z / 18, 555, 3);
-      col.copy(cGrassA).lerp(cGrassB, n);
+      // Mezcla de verdes a varias escalas (manchas grandes + medianas)
+      col.copy(cGrassA).lerp(cGrassB, fbm(x / 22, z / 22, 555, 3));
+      col.lerp(cLight, smoothstep(0.55, 0.8, fbm(x / 9 + 4, z / 9 - 2, 556, 2)) * 0.45);
+      // Parches de pasto seco en zonas abiertas y altas
+      const dry = fbm(x / 34 - 6, z / 34 + 8, 909, 3);
+      col.lerp(cDry, smoothstep(0.58, 0.75, dry) * smoothstep(1.2, 3.5, h) * 0.6);
+      // Bosques: verde más oscuro y con musgo
       const forest = fbm(x / 55 + 9, z / 55 - 4, 777, 3);
-      if (forest > 0.56) col.lerp(cGrassDark, smoothstep(0.56, 0.72, forest) * 0.7);
-      // caminos de tierra
-      const pd = pathDist(x, z);
-      if (pd < 3.2) col.lerp(cDirt, smoothstep(3.2, 1.6, pd) * 0.85);
-      // plazas de las zonas
+      if (forest > 0.5) col.lerp(valueNoise(x / 4, z / 4, 31) > 0.5 ? cGrassDark : cMoss, smoothstep(0.5, 0.7, forest) * 0.65);
+      // Hondonadas un poquito más oscuras, cimas un poquito más claras
+      col.multiplyScalar(0.92 + smoothstep(0.5, 5.5, h) * 0.12);
+      // Caminos y senderos de tierra (bordes irregulares)
+      const pd = pathDist(x, z) + (valueNoise(x / 2.2, z / 2.2, 71) - 0.5) * 0.5;
+      if (pd < 1.35) col.lerp(tmp.copy(cDirt).lerp(cDirtLight, valueNoise(x / 3, z / 3, 72)), smoothstep(1.35, 0.7, pd) * 0.9);
+      // Plazas de las zonas
       const poi = nearPoi(x, z, 0);
       if (poi) {
         const dd = Math.hypot(x - poi.x, z - poi.z) / poi.radius;
-        col.lerp(poi.id === 'playa' ? cSand : cPlaza, smoothstep(1.0, 0.65, dd) * (poi.id === 'playa' ? 0.9 : 0.55));
+        col.lerp(poi.id === 'playa' ? cSand : cPlaza, smoothstep(1.0, 0.65, dd) * (poi.id === 'playa' ? 0.9 : 0.5));
       }
-      // playa y orilla
-      if (h < 0.75) col.lerp(cSand, smoothstep(0.75, 0.35, h));
+      // Playa y orilla
+      if (h < 0.8) col.lerp(cSand, smoothstep(0.8, 0.4, h));
       if (h < 0.05) col.lerp(cSandWet, smoothstep(0.05, -0.3, h));
+      // Variación por vértice: le da el "facetado" low-poly con tonos distintos
+      col.multiplyScalar(0.95 + hash2(ix, iz, 4242) * 0.1);
       colors[i * 3] = col.r; colors[i * 3 + 1] = col.g; colors[i * 3 + 2] = col.b;
     }
     // Roca en pendientes (segunda pasada, ya con alturas puestas)
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), z = pos.getZ(i);
-      const s = slopeAt(x, z);
-      if (s > 0.32 && pos.getY(i) > 0.8) {
-        col.setRGB(colors[i * 3], colors[i * 3 + 1], colors[i * 3 + 2]).lerp(cRock, smoothstep(0.32, 0.55, s) * 0.8);
+      const sl = slopeAt(x, z);
+      if (sl > 0.3 && pos.getY(i) > 0.8) {
+        col.setRGB(colors[i * 3], colors[i * 3 + 1], colors[i * 3 + 2]).lerp(cRock, smoothstep(0.3, 0.55, sl) * 0.75);
         colors[i * 3] = col.r; colors[i * 3 + 1] = col.g; colors[i * 3 + 2] = col.b;
       }
     }
@@ -431,196 +498,315 @@
     }
 
     // --------------------------------------------------------
-    // 4. NATURALEZA (InstancedMesh)
+    // 4. NATURALEZA (todo con InstancedMesh: pocas draw calls)
     // --------------------------------------------------------
-    function goodSpot(x, z, poiMargin, pathMargin) {
+    const forestAt = (x, z) => fbm(x / 55 + 9, z / 55 - 4, 777, 3);
+    const nearNorthForest = (x, z) => Math.hypot(x - POIS[1].x, z - POIS[1].z) < 46;
+    const randLand = (margin) => [(rng() * 2 - 1) * (BORDER_R - margin), (rng() * 2 - 1) * (BORDER_R - margin)];
+
+    function goodSpot(x, z, poiMargin, pathMargin, minH = 0.65) {
       if (!isLand(x, z, 0.9)) return false;
-      if (heightAt(x, z) < 0.6) return false;               // no en la playa
+      if (heightAt(x, z) < minH) return false;            // no en la playa
       if (nearPoi(x, z, poiMargin)) return false;
-      if (pathDist(x, z) < pathMargin) return false;
+      if (pathDist(x, z) < pathMargin) return false;       // 1 = borde del camino
       return true;
     }
 
-    // 4.1 Árboles: pinos y árboles redondos, agrupados en bosques
-    const pines = [], rounds = [];
-    const TREE_TARGET = IS_MOBILE ? 170 : 260;
-    for (let a = 0; a < 4000 && pines.length + rounds.length < TREE_TARGET; a++) {
-      const x = (rng() * 2 - 1) * (BORDER_R - 8);
-      const z = (rng() * 2 - 1) * (BORDER_R - 8);
-      if (!goodSpot(x, z, 6, 4)) continue;
-      const forest = fbm(x / 55 + 9, z / 55 - 4, 777, 3);
-      const nearNorth = Math.hypot(x - POIS[1].x, z - POIS[1].z) < 46;
-      const keep = forest > 0.52 || nearNorth ? 0.9 : 0.12;
-      if (rng() > keep) continue;
-      let ok = true;
-      const all = pines.concat(rounds);
-      for (let j = 0; j < all.length; j++) {
-        if (Math.hypot(x - all[j].x, z - all[j].z) < 4.6) { ok = false; break; }
+    // Rejilla espacial para separar árboles rápido
+    const SP = 6, spGrid = new Map();
+    const spKey = (x, z) => Math.floor(x / SP) + ',' + Math.floor(z / SP);
+    function spaceFree(x, z, minD) {
+      const cx = Math.floor(x / SP), cz = Math.floor(z / SP);
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+        const arr = spGrid.get((cx + i) + ',' + (cz + j));
+        if (arr) for (const p of arr) if (Math.hypot(p.x - x, p.z - z) < Math.max(minD, p.minD)) return false;
       }
-      if (!ok) continue;
-      const t = { x, z, y: heightAt(x, z), s: 0.8 + rng() * 0.6, r: rng() * Math.PI * 2 };
-      (nearNorth || rng() < 0.55 ? pines : rounds).push(t);
+      return true;
+    }
+    function spaceAdd(x, z, minD) {
+      const k = spKey(x, z);
+      if (!spGrid.has(k)) spGrid.set(k, []);
+      spGrid.get(k).push({ x, z, minD });
     }
 
-    const trunkGeo = new THREE.CylinderGeometry(0.26, 0.42, 2.6, 6);
-    trunkGeo.translate(0, 1.3, 0);
-    const pineGeo = new THREE.ConeGeometry(2.2, 5.6, 7);
-    pineGeo.translate(0, 4.9, 0);
-    const pineGeo2 = new THREE.ConeGeometry(1.6, 3.6, 7);
-    pineGeo2.translate(0, 7.2, 0);
-    const roundGeo = new THREE.IcosahedronGeometry(2.4, 0);
-    roundGeo.scale(1, 0.9, 1);
-    roundGeo.translate(0, 4.2, 0);
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4a30, roughness: 0.95, flatShading: true });
-    const leafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, flatShading: true });
-
-    const allTrees = pines.concat(rounds);
-    const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, allTrees.length);
-    const pineLow = new THREE.InstancedMesh(pineGeo, leafMat, pines.length);
-    const pineTop = new THREE.InstancedMesh(pineGeo2, leafMat, pines.length);
-    const roundCrowns = new THREE.InstancedMesh(roundGeo, leafMat, rounds.length);
-    const pineCols = [0x2f6b3a, 0x2a5f34, 0x367a40, 0x24553a];
-    const roundCols = [0x5c9e3a, 0x4f8f35, 0x72ad45, 0x8bb94a, 0xc9a53c]; // uno que otro amarillito de otoño
-
-    function placeTree(t, idx, mesh) {
-      dummy.position.set(t.x, t.y - 0.15, t.z);
-      dummy.rotation.set(0, t.r, 0);
-      dummy.scale.setScalar(t.s);
+    function finishInstanced(mesh, cast = false) {
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.castShadow = cast;
+      addMesh(mesh);
+      return mesh;
+    }
+    function setInst(mesh, idx, x, y, z, ry, sx, sy, sz, hex, mul = 1) {
+      dummy.position.set(x, y, z);
+      dummy.rotation.set(0, ry, 0);
+      dummy.scale.set(sx, sy === undefined ? sx : sy, sz === undefined ? sx : sz);
       dummy.updateMatrix();
       mesh.setMatrixAt(idx, dummy.matrix);
+      if (hex !== undefined) mesh.setColorAt(idx, col.setHex(hex).multiplyScalar(mul));
     }
-    allTrees.forEach((t, i) => {
-      placeTree(t, i, trunks);
-      const r = 0.45 * t.s;
+
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, flatShading: true });
+    const barkMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, flatShading: true });
+    const plantMat = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+
+    // 4.1 Árboles: pinos, árboles redondos, abedules y arbolitos jóvenes.
+    //     Las copas empiezan por encima de los ojos (~2.4 m) para no tapar la vista al caminar.
+    const pines = [], rounds = [], birches = [];
+    const TREE_TARGET = IS_MOBILE ? 160 : 235;
+    let treeCount = 0;
+    for (let a = 0; a < 6000 && treeCount < TREE_TARGET; a++) {
+      const [x, z] = randLand(8);
+      if (!goodSpot(x, z, 6, 1.5)) continue;
+      const forest = forestAt(x, z);
+      const north = nearNorthForest(x, z);
+      const keep = north ? 0.9 : forest > 0.56 ? 0.85 : forest > 0.48 ? 0.35 : 0.05; // bosques densos, praderas abiertas
+      if (rng() > keep) continue;
+      const young = rng() < 0.16;
+      const minD = young ? 3.0 : 4.6;
+      if (!spaceFree(x, z, minD)) continue;
+      spaceAdd(x, z, minD);
+      const t = { x, z, y: heightAt(x, z) - 0.12, r: rng() * Math.PI * 2, s: young ? 0.5 + rng() * 0.15 : 0.82 + rng() * 0.28 };
+      const roll = rng();
+      if (north || forest > 0.6) (roll < 0.62 ? pines : roll < 0.84 ? rounds : birches).push(t);
+      else (roll < 0.25 ? pines : roll < 0.65 ? rounds : birches).push(t);
+      treeCount++;
+    }
+
+    const trunkGeo = new THREE.CylinderGeometry(0.2, 0.32, 3.0, 6); trunkGeo.translate(0, 1.5, 0);
+    const pineLowGeo = new THREE.ConeGeometry(1.65, 3.6, 7); pineLowGeo.translate(0, 4.2, 0);
+    const pineTopGeo = new THREE.ConeGeometry(1.1, 2.8, 7); pineTopGeo.translate(0, 5.9, 0);
+    const roundGeo = new THREE.IcosahedronGeometry(1.85, 0); roundGeo.scale(1, 0.85, 1); roundGeo.translate(0, 4.2, 0);
+    const birchTrunkGeo = new THREE.CylinderGeometry(0.11, 0.16, 4.4, 5); birchTrunkGeo.translate(0, 2.2, 0);
+    const birchCrownGeo = new THREE.IcosahedronGeometry(1.15, 0); birchCrownGeo.scale(0.9, 1.25, 0.9); birchCrownGeo.translate(0, 4.7, 0);
+
+    const pineCols = [0x2e5a36, 0x355f3a, 0x2a5233, 0x3b6640, 0x31583a];
+    const roundCols = [0x4f7f36, 0x5a8a3d, 0x46752f, 0x67913f, 0x547f3a];
+    const birchCols = [0x7d9c45, 0x8aa64c, 0x6f9240, 0x95a850];
+    const trunkCols = [0x6b4a30, 0x5e412b, 0x74513a];
+
+    const thick = pines.concat(rounds);
+    const trunks = new THREE.InstancedMesh(trunkGeo, barkMat, thick.length);
+    thick.forEach((t, i) => setInst(trunks, i, t.x, t.y, t.z, t.r, t.s, t.s, t.s, trunkCols[i % 3]));
+    const pineLow = new THREE.InstancedMesh(pineLowGeo, leafMat, pines.length);
+    const pineTop = new THREE.InstancedMesh(pineTopGeo, leafMat, pines.length);
+    pines.forEach((t, i) => {
+      const c = pineCols[(i * 3) % pineCols.length];
+      setInst(pineLow, i, t.x, t.y, t.z, t.r, t.s, t.s * (0.95 + (i % 4) * 0.05), t.s, c);
+      setInst(pineTop, i, t.x, t.y, t.z, t.r, t.s, t.s * (0.95 + (i % 4) * 0.05), t.s, c, 1.12);
+    });
+    const roundCrowns = new THREE.InstancedMesh(roundGeo, leafMat, rounds.length);
+    rounds.forEach((t, i) => {
+      const autumn = i % 13 === 5;   // de vez en cuando un árbol con tonos de otoño
+      setInst(roundCrowns, i, t.x, t.y, t.z, t.r, t.s, t.s, t.s, autumn ? 0xa8893c : roundCols[(i * 7) % roundCols.length]);
+    });
+    const birchTrunks = new THREE.InstancedMesh(birchTrunkGeo, barkMat, birches.length);
+    const birchCrowns = new THREE.InstancedMesh(birchCrownGeo, leafMat, birches.length);
+    birches.forEach((t, i) => {
+      setInst(birchTrunks, i, t.x, t.y, t.z, t.r, t.s, t.s, t.s, 0xd6d0c2);
+      setInst(birchCrowns, i, t.x, t.y, t.z, t.r, t.s, t.s, t.s, birchCols[i % birchCols.length]);
+    });
+    [trunks, pineLow, pineTop, roundCrowns, birchTrunks, birchCrowns].forEach((m) => finishInstanced(m, true));
+    // Colisión de troncos (cobertura real)
+    pines.concat(rounds, birches).forEach((t) => {
+      const r = (birches.includes(t) ? 0.22 : 0.36) * t.s;
       mapColliders.push(new THREE.Box3(new THREE.Vector3(t.x - r, t.y - 0.2, t.z - r), new THREE.Vector3(t.x + r, t.y + 3.2 * t.s, t.z + r)));
     });
-    pines.forEach((t, i) => {
-      placeTree(t, i, pineLow);
-      placeTree(t, i, pineTop);
-      col.setHex(pineCols[i % pineCols.length]);
-      pineLow.setColorAt(i, col);
-      pineTop.setColorAt(i, col.multiplyScalar(1.12));
-    });
-    rounds.forEach((t, i) => {
-      placeTree(t, i, roundCrowns);
-      col.setHex(roundCols[(i * 7) % roundCols.length]);
-      roundCrowns.setColorAt(i, col);
-    });
-    [trunks, pineLow, pineTop, roundCrowns].forEach((m) => {
-      m.instanceMatrix.needsUpdate = true;
-      if (m.instanceColor) m.instanceColor.needsUpdate = true;
-      m.castShadow = true;
-      addMesh(m);
-    });
 
-    // 4.2 Arbustos (sin colisión: esconden pero no tapan las balas)
-    const bushes = [];
-    for (let a = 0; a < 2500 && bushes.length < (IS_MOBILE ? 110 : 180); a++) {
-      const x = (rng() * 2 - 1) * (BORDER_R - 8), z = (rng() * 2 - 1) * (BORDER_R - 8);
-      if (!goodSpot(x, z, 2, 2.5)) continue;
-      bushes.push({ x, z, y: heightAt(x, z), s: 0.7 + rng() * 0.7 });
+    // 4.2 Troncos caídos y tocones (en bosques y bordes de bosque)
+    const logs = [], stumps = [];
+    for (let a = 0; a < 3000 && logs.length < (IS_MOBILE ? 14 : 22); a++) {
+      const [x, z] = randLand(12);
+      if (!goodSpot(x, z, 4, 1.6) || forestAt(x, z) < 0.45 || !spaceFree(x, z, 3.5)) continue;
+      const len = 3 + rng() * 2.6, yaw = rng() * Math.PI;
+      const ex = Math.cos(yaw) * len / 2, ez = -Math.sin(yaw) * len / 2;
+      const y = Math.min(heightAt(x + ex, z + ez), heightAt(x - ex, z - ez), heightAt(x, z)) + 0.22;
+      spaceAdd(x, z, 3.5);
+      logs.push({ x, z, y, len, yaw, ex, ez, s: 0.85 + rng() * 0.3 });
     }
-    const bushGeo = new THREE.IcosahedronGeometry(1.0, 0);
-    bushGeo.scale(1.2, 0.75, 1.2);
-    bushGeo.translate(0, 0.45, 0);
-    const bushMesh = new THREE.InstancedMesh(bushGeo, leafMat, bushes.length);
-    bushes.forEach((b, i) => {
-      dummy.position.set(b.x, b.y, b.z);
-      dummy.rotation.set(0, rng() * 6.28, 0);
-      dummy.scale.setScalar(b.s);
+    for (let a = 0; a < 3000 && stumps.length < (IS_MOBILE ? 16 : 26); a++) {
+      const [x, z] = randLand(12);
+      if (!goodSpot(x, z, 4, 1.4) || forestAt(x, z) < 0.42 || !spaceFree(x, z, 2.2)) continue;
+      spaceAdd(x, z, 2.2);
+      stumps.push({ x, z, y: heightAt(x, z) - 0.05, s: 0.8 + rng() * 0.5 });
+    }
+    const logGeo = new THREE.CylinderGeometry(0.3, 0.34, 1, 7); logGeo.rotateZ(Math.PI / 2);
+    const logMesh = new THREE.InstancedMesh(logGeo, barkMat, logs.length);
+    logs.forEach((l, i) => {
+      dummy.position.set(l.x, l.y, l.z);
+      dummy.rotation.set(0, l.yaw, (rng() - 0.5) * 0.06);
+      dummy.scale.set(l.len, l.s, l.s);
       dummy.updateMatrix();
-      bushMesh.setMatrixAt(i, dummy.matrix);
-      col.setHex([0x4f8f35, 0x3f7f30, 0x5e9a3c][i % 3]);
-      bushMesh.setColorAt(i, col);
+      logMesh.setMatrixAt(i, dummy.matrix);
+      logMesh.setColorAt(i, col.setHex(i % 2 ? 0x5e432c : 0x6e5236));
+      // colisión: 3 cajitas a lo largo del tronco (sirve de cobertura baja)
+      for (let k = -1; k <= 1; k++) {
+        const cx = l.x + l.ex * k * 0.66, cz = l.z + l.ez * k * 0.66, r = 0.45;
+        mapColliders.push(new THREE.Box3(new THREE.Vector3(cx - r, l.y - 0.35, cz - r), new THREE.Vector3(cx + r, l.y + 0.3 * l.s, cz + r)));
+      }
     });
-    bushMesh.instanceMatrix.needsUpdate = true;
-    if (bushMesh.instanceColor) bushMesh.instanceColor.needsUpdate = true;
-    addMesh(bushMesh);
+    finishInstanced(logMesh, true);
+    const stumpGeo = new THREE.CylinderGeometry(0.32, 0.42, 0.5, 7); stumpGeo.translate(0, 0.25, 0);
+    const stumpMesh = new THREE.InstancedMesh(stumpGeo, barkMat, stumps.length);
+    stumps.forEach((t, i) => {
+      setInst(stumpMesh, i, t.x, t.y, t.z, rng() * 6.28, t.s, t.s * 0.9, t.s, i % 2 ? 0x6b4c31 : 0x7a5a3b);
+      mapColliders.push(new THREE.Box3(new THREE.Vector3(t.x - 0.35 * t.s, t.y, t.z - 0.35 * t.s), new THREE.Vector3(t.x + 0.35 * t.s, t.y + 0.45, t.z + 0.35 * t.s)));
+    });
+    finishInstanced(stumpMesh);
 
-    // 4.3 Matas de pasto (decorativas, 1 draw call)
+    // 4.3 Arbustos (sin colisión: esconden pero no paran balas)
+    const bushes = [];
+    for (let a = 0; a < 3000 && bushes.length < (IS_MOBILE ? 110 : 170); a++) {
+      const [x, z] = randLand(8);
+      if (!goodSpot(x, z, 2, 1.1) || !spaceFree(x, z, 1.6)) continue;
+      const f = forestAt(x, z);
+      if (f < 0.42 && rng() < 0.45) continue;   // más arbustos cerca de los bosques
+      bushes.push({ x, z, y: heightAt(x, z), s: 0.6 + rng() * 0.6 });
+    }
+    const bushGeo = new THREE.IcosahedronGeometry(1.0, 0); bushGeo.scale(1.2, 0.72, 1.2); bushGeo.translate(0, 0.42, 0);
+    const bushMesh = new THREE.InstancedMesh(bushGeo, leafMat, bushes.length);
+    const bushCols = [0x4b7634, 0x557f3a, 0x3f6a2f, 0x5e8540, 0x46703a];
+    bushes.forEach((b, i) => setInst(bushMesh, i, b.x, b.y, b.z, rng() * 6.28, b.s, b.s * (0.8 + rng() * 0.4), b.s, bushCols[i % bushCols.length]));
+    finishInstanced(bushMesh);
+
+    // 4.4 Helechos (sombra de los bosques)
+    const fernGeo = new THREE.BufferGeometry();
+    {
+      const v = [];
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a), pc = Math.cos(a + 1.57) * 0.1, ps = Math.sin(a + 1.57) * 0.1;
+        v.push(pc, 0.02, ps, -pc, 0.02, -ps, c * 0.75, 0.38, sn * 0.75);
+      }
+      fernGeo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+      fernGeo.computeVertexNormals();
+    }
+    const ferns = [];
+    for (let a = 0; a < 6000 && ferns.length < (IS_MOBILE ? 260 : 520); a++) {
+      const [x, z] = randLand(8);
+      if (forestAt(x, z) < 0.5 && !nearNorthForest(x, z)) continue;
+      if (!goodSpot(x, z, 1, 1.0)) continue;
+      ferns.push({ x, z });
+    }
+    const fernMesh = new THREE.InstancedMesh(fernGeo, plantMat, ferns.length);
+    const fernCols = [0x3f6f30, 0x4a7a35, 0x36622b, 0x55833b];
+    ferns.forEach((f, i) => { const sc = 0.8 + rng() * 0.7; setInst(fernMesh, i, f.x, heightAt(f.x, f.z) - 0.04, f.z, rng() * 6.28, sc, sc, sc, fernCols[i % 4]); });
+    finishInstanced(fernMesh);
+
+    // 4.5 Matas de pasto (más en praderas, menos en el bosque)
     const tuftGeo = new THREE.BufferGeometry();
     {
       const v = [];
       for (let k = 0; k < 3; k++) {
-        const a = (k / 3) * Math.PI;
-        const dx = Math.cos(a) * 0.22, dz = Math.sin(a) * 0.22;
-        const lean = (k - 1) * 0.12;
+        const a = (k / 3) * Math.PI, dx = Math.cos(a) * 0.2, dz = Math.sin(a) * 0.2, lean = (k - 1) * 0.12;
         v.push(-dx, 0, -dz, dx, 0, dz, lean, 0.42 + k * 0.06, lean * 0.5);
       }
       tuftGeo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
       tuftGeo.computeVertexNormals();
     }
-    const grassMat = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide });
-    const GRASS = IS_MOBILE ? 2200 : 5000;
+    const GRASS = IS_MOBILE ? 2200 : 5200;
     const grassPts = [];
     for (let a = 0; a < GRASS * 3 && grassPts.length < GRASS; a++) {
-      const x = (rng() * 2 - 1) * (BORDER_R - 6), z = (rng() * 2 - 1) * (BORDER_R - 6);
-      if (!isLand(x, z, 0.9) || heightAt(x, z) < 0.7) continue;
-      if (pathDist(x, z) < 2.2) continue;
-      const p = nearPoi(x, z, -4);
-      if (p) continue;
-      grassPts.push({ x, z });
+      const [x, z] = randLand(6);
+      if (!isLand(x, z, 0.9) || heightAt(x, z) < 0.75 || pathDist(x, z) < 0.9 || nearPoi(x, z, -4)) continue;
+      if (forestAt(x, z) > 0.6 && rng() < 0.6) continue;
+      grassPts.push({ x, z, dry: fbm(x / 34 - 6, z / 34 + 8, 909, 3) > 0.6 });
     }
-    const grass = new THREE.InstancedMesh(tuftGeo, grassMat, grassPts.length);
+    const grass = new THREE.InstancedMesh(tuftGeo, plantMat, grassPts.length);
+    const cG1 = new THREE.Color(0x4f7c33), cG2 = new THREE.Color(0x6a8c40), cGD = new THREE.Color(0x9a9a5a);
     grassPts.forEach((g, i) => {
-      dummy.position.set(g.x, heightAt(g.x, g.z) - 0.05, g.z);
-      dummy.rotation.set(0, rng() * 6.28, 0);
-      dummy.scale.setScalar(0.7 + rng() * 0.6);
-      dummy.updateMatrix();
+      const sc = 0.7 + rng() * 0.6;
+      dummy.position.set(g.x, heightAt(g.x, g.z) - 0.05, g.z); dummy.rotation.set(0, rng() * 6.28, 0); dummy.scale.setScalar(sc); dummy.updateMatrix();
       grass.setMatrixAt(i, dummy.matrix);
-      col.setHex(0x5d9a36).lerp(new THREE.Color(0x7fb347), rng());
+      col.copy(cG1).lerp(cG2, rng()); if (g.dry) col.lerp(cGD, 0.5 + rng() * 0.3);
       grass.setColorAt(i, col);
     });
-    grass.instanceMatrix.needsUpdate = true;
-    if (grass.instanceColor) grass.instanceColor.needsUpdate = true;
-    addMesh(grass);
+    finishInstanced(grass);
 
-    // 4.4 Flores (puntitos de color en el pasto)
-    const flowerGeo = new THREE.IcosahedronGeometry(0.13, 0);
-    const flowerCount = IS_MOBILE ? 350 : 800;
-    const flowers = new THREE.InstancedMesh(flowerGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), flowerCount);
-    const fCols = [0xfde047, 0xf472b6, 0xffffff, 0x60a5fa];
-    for (let i = 0; i < flowerCount; i++) {
-      const g = grassPts[Math.floor(rng() * grassPts.length)];
-      const x = g.x + (rng() - 0.5) * 1.5, z = g.z + (rng() - 0.5) * 1.5;
-      dummy.position.set(x, heightAt(x, z) + 0.25, z);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.setScalar(1);
-      dummy.updateMatrix();
-      flowers.setMatrixAt(i, dummy.matrix);
-      flowers.setColorAt(i, col.setHex(fCols[i % fCols.length]));
+    // 4.6 Flores en grupitos (praderas abiertas)
+    const flowerHeadGeo = new THREE.IcosahedronGeometry(0.1, 0); flowerHeadGeo.translate(0, 0.3, 0);
+    const flowerCols = [0xf2d14b, 0xf3f0e6, 0xb07cc6, 0xe58fb0, 0x8fb6e8, 0xe8964a];
+    const flowerPts = [];
+    const FLOWER_MAX = IS_MOBILE ? 450 : 950;
+    for (let c = 0, tries = 0; c < 80 && tries < 1500 && flowerPts.length < FLOWER_MAX; tries++) {
+      const [cx, cz] = randLand(10);
+      if (!goodSpot(cx, cz, 0, 1.2, 0.9) || forestAt(cx, cz) > 0.5) continue;
+      const hex = flowerCols[Math.floor(rng() * flowerCols.length)];
+      const n = 7 + Math.floor(rng() * 9);
+      for (let k = 0; k < n && flowerPts.length < FLOWER_MAX; k++) {
+        const a = rng() * 6.28, r = Math.sqrt(rng()) * 2.3;
+        const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+        if (pathDist(x, z) < 1) continue;
+        flowerPts.push({ x, z, hex: rng() < 0.85 ? hex : flowerCols[Math.floor(rng() * flowerCols.length)] });
+      }
+      c++;
     }
-    flowers.instanceMatrix.needsUpdate = true;
-    if (flowers.instanceColor) flowers.instanceColor.needsUpdate = true;
-    addMesh(flowers);
+    const flowers = new THREE.InstancedMesh(flowerHeadGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), flowerPts.length);
+    flowerPts.forEach((f, i) => { const sc = 0.8 + rng() * 0.5; setInst(flowers, i, f.x, heightAt(f.x, f.z) - 0.05, f.z, 0, sc, sc * (0.8 + rng() * 0.5), sc, f.hex); });
+    finishInstanced(flowers);
 
-    // 4.5 Rocas (con colisión: buena cobertura)
+    // 4.7 Juncos en la orilla
+    const reedGeo = new THREE.BufferGeometry();
+    {
+      const v = [];
+      for (let k = 0; k < 4; k++) {
+        const a = (k / 4) * Math.PI * 2, ox = Math.cos(a) * 0.12, oz = Math.sin(a) * 0.12;
+        v.push(ox - 0.04, 0, oz, ox + 0.04, 0, oz, ox * 2.2, 1.05 + k * 0.12, oz * 2.2);
+      }
+      reedGeo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+      reedGeo.computeVertexNormals();
+    }
+    const reeds = [];
+    for (let a = 0; a < 8000 && reeds.length < (IS_MOBILE ? 150 : 280); a++) {
+      const [x, z] = randLand(4);
+      const h = heightAt(x, z);
+      if (h < 0.05 || h > 0.75 || nearPoi(x, z, 2) || pathDist(x, z) < 1) continue;
+      reeds.push({ x, z, y: h });
+    }
+    const reedMesh = new THREE.InstancedMesh(reedGeo, plantMat, reeds.length);
+    reeds.forEach((r, i) => { const sc = 0.7 + rng() * 0.6; setInst(reedMesh, i, r.x, r.y - 0.05, r.z, rng() * 6.28, sc, sc, sc, i % 2 ? 0x7d8f4a : 0x6f8642); });
+    finishInstanced(reedMesh);
+
+    // 4.8 Rocas (con colisión: buena cobertura) y piedritas decorativas
     const rocks = [];
-    for (let a = 0; a < 3000 && rocks.length < 75; a++) {
-      const x = (rng() * 2 - 1) * (BORDER_R - 10), z = (rng() * 2 - 1) * (BORDER_R - 10);
-      if (!isLand(x, z, 0.92) || nearPoi(x, z, 4) || pathDist(x, z) < 4) continue;
-      const big = rng() < 0.3;
-      rocks.push({ x, z, y: heightAt(x, z), sx: (big ? 2.2 : 1.1) + rng() * 1.3, sy: (big ? 1.6 : 0.8) + rng() * 0.9, sz: (big ? 2.0 : 1.0) + rng() * 1.3 });
+    for (let a = 0; a < 3000 && rocks.length < 70; a++) {
+      const [x, z] = randLand(10);
+      if (!isLand(x, z, 0.92) || nearPoi(x, z, 4) || pathDist(x, z) < 1.4 || !spaceFree(x, z, 2.5)) continue;
+      const big = rng() < 0.28;
+      spaceAdd(x, z, 2.5);
+      rocks.push({ x, z, y: heightAt(x, z), sx: (big ? 2.0 : 1.0) + rng() * 1.2, sy: (big ? 1.4 : 0.7) + rng() * 0.8, sz: (big ? 1.9 : 1.0) + rng() * 1.2 });
     }
     const rockGeo = new THREE.DodecahedronGeometry(1.0, 0);
     const rockMesh = new THREE.InstancedMesh(rockGeo, matStone, rocks.length);
     rocks.forEach((r, i) => {
-      dummy.position.set(r.x, r.y + r.sy * 0.35, r.z);
+      dummy.position.set(r.x, r.y + r.sy * 0.32, r.z);
       dummy.rotation.set(rng() * 0.5, rng() * 6.28, rng() * 0.5);
       dummy.scale.set(r.sx, r.sy, r.sz);
       dummy.updateMatrix();
       rockMesh.setMatrixAt(i, dummy.matrix);
-      rockMesh.setColorAt(i, col.setHex(0x8a8f86).multiplyScalar(0.8 + rng() * 0.35));
+      rockMesh.setColorAt(i, col.setHex(i % 3 ? 0x8a8c84 : 0x7c8078).multiplyScalar(0.85 + rng() * 0.3));
       mapColliders.push(new THREE.Box3(
         new THREE.Vector3(r.x - r.sx * 0.75, r.y - 0.3, r.z - r.sz * 0.75),
-        new THREE.Vector3(r.x + r.sx * 0.75, r.y + r.sy * 1.2, r.z + r.sz * 0.75)
+        new THREE.Vector3(r.x + r.sx * 0.75, r.y + r.sy * 1.15, r.z + r.sz * 0.75)
       ));
-      if (r.sx > 2.2) minimapBuildings.push({ x: r.x, z: r.z, w: r.sx * 1.5, d: r.sz * 1.5, color: '#6b7280' });
+      if (r.sx > 2.0) minimapBuildings.push({ x: r.x, z: r.z, w: r.sx * 1.5, d: r.sz * 1.5, color: '#6b7280' });
     });
-    rockMesh.instanceMatrix.needsUpdate = true;
-    if (rockMesh.instanceColor) rockMesh.instanceColor.needsUpdate = true;
-    rockMesh.castShadow = true;
-    addMesh(rockMesh);
+    finishInstanced(rockMesh, true);
+
+    const pebbles = [];
+    for (let a = 0; a < 4000 && pebbles.length < (IS_MOBILE ? 140 : 260); a++) {
+      const [x, z] = randLand(6);
+      if (!isLand(x, z, 0.93) || nearPoi(x, z, -2)) continue;
+      const pd = pathDist(x, z);
+      if (pd > 2.2 && rng() < 0.7) continue;   // más piedritas al borde de los caminos
+      pebbles.push({ x, z });
+    }
+    const pebbleMesh = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.22, 0), matStone, pebbles.length);
+    pebbles.forEach((p, i) => {
+      const sc = 0.6 + rng() * 1.0;
+      dummy.position.set(p.x, heightAt(p.x, p.z) + 0.04, p.z); dummy.rotation.set(rng(), rng() * 6.28, rng()); dummy.scale.set(sc, sc * 0.6, sc); dummy.updateMatrix();
+      pebbleMesh.setMatrixAt(i, dummy.matrix);
+      pebbleMesh.setColorAt(i, col.setHex(0x8e9088).multiplyScalar(0.8 + rng() * 0.35));
+    });
+    finishInstanced(pebbleMesh);
 
     // --------------------------------------------------------
     // 5. CAJAS DE LOOT REGADAS POR LA ISLA

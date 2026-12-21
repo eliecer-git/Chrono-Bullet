@@ -1943,6 +1943,11 @@
   let mapColliders = []; // cajas de colisión AABB 3D para paredes, bloques y plataformas
   let walkableRamps = []; // rampas inclinadas transitables { minX, maxX, minZ, maxZ, axis, startVal, endVal, yStart, yEnd }
   let envMeshes = []; // mallas del entorno del mapa actual
+  // --- BATTLE ROYALE (isla abierta, map-battle-royale.js) ---
+  let brActive = false;      // true mientras se juega en la isla
+  let brMap = null;          // datos de la isla (heightAt, spawns, zonas...)
+  let brState = null;        // tormenta, contadores y HUD de la partida BR
+  let brSavedLights = null;  // luces de las salas para restaurarlas al salir de la isla
   let currentMapTheme = 'lab';
   let currentRoomBounds = null; // Límites infranqueables de la sala { minX, maxX, minZ, maxZ }
   let currentMapDifficultyMod = 1.0; // Multiplicador de agresividad enemiga por mapa (1.0 = normal, >1 = más difícil)
@@ -6620,7 +6625,7 @@
             this.landDip = Math.min(0.18, impactSpeed * 0.014);
           }
         }
-        this.feetY = Math.max(0, nextFeetY);
+        this.feetY = Math.max(brActive ? -5 : 0, nextFeetY);
       }
 
       this.landDip = THREE.MathUtils.lerp(this.landDip, 0, dt * 12);
@@ -7850,6 +7855,7 @@
 
     takeDamage(amount = 22, impactDir = null, hitZone = 'body', hitWorldPos = null) {
       if (this.isDying) return false;
+      if (brActive && !this.brHitByBot) { this.brLastAttacker = 'player'; this.brAlert = true; }
       const isHeadshot = (hitZone === 'head');
       const actualDmg = Math.max(1, Math.round(amount));
       this.hp = Math.max(0, this.hp - actualDmg);
@@ -7875,9 +7881,9 @@
         }
       }
 
-      window.chronoAudio.playEnemyHurt();
+      if (!this.brHitByBot || (player && this.position.distanceTo(player.position) < 30)) window.chronoAudio.playEnemyHurt();
       const markerPos = hitWorldPos ? hitWorldPos.clone() : this.position.clone().add(new THREE.Vector3(0, isHeadshot ? (this.hitboxHeight || 1.82) * 0.92 : 1.35, 0));
-      triggerHitmarker(actualDmg, markerPos, isHeadshot, false, hitZone);
+      if (!this.brHitByBot) triggerHitmarker(actualDmg, markerPos, isHeadshot, false, hitZone);
 
       // Actualizar barra 3D porcentual de salud sobre el enemigo y barra superior de Jefe si aplica
       if (this.hpFillMesh && this.hpFillMat) {
@@ -7909,7 +7915,7 @@
 
       // Recompensa inmediata en monedas por cada soldado abatido (+5 Negro / +8 Heavy / +120 Jefe Final!)
       const killReward = this.isBoss ? 45 : ((this.modelType === 'soldadoGris') ? 4 : 2);
-      awardMatchCoins(killReward, this.isBoss ? 'JEFE' : (this.modelType === 'soldadoGris' ? 'HEAVY' : 'BAJA'));
+      if (!this.brHitByBot) awardMatchCoins(killReward, this.isBoss ? 'JEFE' : (this.modelType === 'soldadoGris' ? 'HEAVY' : 'BAJA'));
       if (this.isBoss) updateBossHUD(true);
 
       // Soltar arma cargada al suelo en el mismo piso del soldado
@@ -8086,9 +8092,17 @@
 
     // Decide el punto objetivo táctico (usa rampas para subir/bajar de piso y rodea obstáculos)
     getNavigationTarget(pPos) {
-      const playerFeetY = (player && player.feetY !== undefined) ? player.feetY : Math.max(0, pPos.y - PLAYER_HEIGHT);
-      const enemyUpper = this.position.y > 1.5;
-      const playerUpper = playerFeetY > 1.5;
+      if (brActive && brMap) {
+        const brTarget = getBattleRoyaleBotTarget(this, pPos);
+        if (brTarget) return brTarget;
+      }
+      const playerFeetY = (brActive && this.brTargetBot) ? this.brTargetBot.position.y
+        : ((player && player.feetY !== undefined) ? player.feetY : Math.max(0, pPos.y - PLAYER_HEIGHT));
+      // En la isla la "altura de piso" se mide sobre el terreno (las lomas no cuentan como 2.º piso)
+      const enemyGroundY = (brActive && brMap) ? brMap.heightAt(this.position.x, this.position.z) : 0;
+      const playerGroundY = (brActive && brMap) ? brMap.heightAt(pPos.x, pPos.z) : 0;
+      const enemyUpper = this.position.y - enemyGroundY > 1.5;
+      const playerUpper = playerFeetY - playerGroundY > 1.5;
 
       // Comprobar si ya estamos subiendo/bajando una rampa
       let currentRamp = null;
@@ -8096,7 +8110,7 @@
         const r = walkableRamps[i];
         if (this.position.x >= r.minX - 0.15 && this.position.x <= r.maxX + 0.15 &&
             this.position.z >= r.minZ - 0.25 && this.position.z <= r.maxZ + 0.25 &&
-            this.position.y > 0.25 && this.position.y < 3.0) {
+            this.position.y - enemyGroundY > 0.25 && this.position.y - enemyGroundY < 5.0) {
           currentRamp = r;
           break;
         }
@@ -8133,7 +8147,7 @@
             return { x: r.bottomX, z: r.bottomZ, forceMove: true };
           }
           // Si vamos de la galería Norte hacia la rampa Oeste o Este, pasar primero por la esquina de la pasarela
-          if (this.position.z < -8.6 && r.topZ > -8.0) {
+          if (!brActive && this.position.z < -8.6 && r.topZ > -8.0) {
             const cornerX = r.topX;
             const cornerZ = -11.4;
             if (Math.abs(this.position.x - cornerX) > 1.8) {
@@ -8186,7 +8200,8 @@
       if (this.isTrainingDummy) return;
       if (!player) return;
 
-      const pPos = player.position;
+      // En la isla cada bot apunta a su objetivo: el jugador u otro bot
+      const pPos = brActive ? getBattleRoyaleAimPoint(this) : player.position;
       const dx = pPos.x - this.position.x;
       const dz = pPos.z - this.position.z;
       const distToPlayer = Math.sqrt(dx * dx + dz * dz);
@@ -8199,7 +8214,8 @@
         _enemyRayTarget.set(pPos.x, pPos.y - 0.15, pPos.z);
         this._cachedLOS = checkLineOfSight3D(_enemyRayStart, _enemyRayTarget);
       }
-      const hasLOS = this._cachedLOS;
+      let hasLOS = this._cachedLOS;
+      if (brActive && hasLOS && distToPlayer > getBattleRoyaleBotRange(this)) hasLOS = false;
 
       // 1) Si está aturdido por un impacto
       if (this.hitStaggerTimer > 0) {
@@ -8366,8 +8382,11 @@
 
     shoot() {
       if (!player) return;
+      const sfx = (brActive && this.position.distanceTo(player.position) > 50) ? BR_SILENT_AUDIO : window.chronoAudio;
 
-      const playerTarget = player.position.clone().add(new THREE.Vector3(0, -0.18, 0));
+      const playerTarget = (brActive && this.brTargetBot && !this.brTargetBot.isDying)
+        ? this.brTargetBot.position.clone().add(new THREE.Vector3(0, 1.25, 0))
+        : player.position.clone().add(new THREE.Vector3(0, -0.18, 0));
       const gunTip = this.getGunMuzzleWorldPos(new THREE.Vector3());
       const shootDir = playerTarget.clone().sub(gunTip).normalize();
 
@@ -8376,7 +8395,7 @@
         shootDir.z += (Math.random() - 0.5) * 0.05;
         shootDir.normalize();
         bullets.push(new Bullet3D(gunTip, shootDir, 28, true, 'pistol', 0xff2052));
-        window.chronoAudio.playPistol();
+        sfx.playPistol();
 
       } else if (this.weaponType === 'shotgun') {
         for (let i = 0; i < 5; i++) {
@@ -8387,7 +8406,7 @@
           spreadDir.normalize();
           bullets.push(new Bullet3D(gunTip, spreadDir, 26 + Math.random() * 4, true, 'shotgun', 0xff2052));
         }
-        window.chronoAudio.playShotgun();
+        sfx.playShotgun();
 
       } else if (this.weaponType === 'smg') {
         for (let r = 0; r < 4; r++) {
@@ -8399,7 +8418,7 @@
             rDir.z += (Math.random() - 0.5) * 0.09;
             rDir.normalize();
             bullets.push(new Bullet3D(gunTip, rDir, 36, true, 'smg', 0xff2052));
-            window.chronoAudio.playRifle();
+            sfx.playRifle();
           }, r * 78);
         }
 
@@ -8412,20 +8431,20 @@
             rDir.z += (Math.random() - 0.5) * 0.06;
             rDir.normalize();
             bullets.push(new Bullet3D(gunTip, rDir, 34, true, 'rifle', 0xff2052));
-            window.chronoAudio.playRifle();
+            sfx.playRifle();
           }, r * 110);
         }
 
       } else if (this.weaponType === 'sniper') {
         bullets.push(new Bullet3D(gunTip, shootDir, 55, true, 'sniper', 0xff2052));
-        window.chronoAudio.playSniper();
+        sfx.playSniper();
 
       } else if (this.weaponType === 'boss') {
         this.bossVolleyCount++;
         if (this.bossVolleyCount % 3 === 0) {
           // Orbe de plasma pesado dorado/magenta cada 3 ráfagas
           bullets.push(new Bullet3D(gunTip, shootDir, 24, true, 'plasma', 0xff0a85));
-          window.chronoAudio.playPlasma();
+          sfx.playPlasma();
         } else {
           // Ráfaga de 3 tiros en abanico dorado-carmesí
           const fanOffsets = [-0.07, 0, 0.07];
@@ -8438,7 +8457,7 @@
             bDir.normalize();
             bullets.push(new Bullet3D(gunTip, bDir, 33, true, 'rifle', 0xfacc15));
           }
-          window.chronoAudio.playRifle();
+          sfx.playRifle();
         }
       }
     }
@@ -8560,6 +8579,7 @@
       this.velocity = dir.clone().multiplyScalar(speed);
       this.speed = speed;
       this.isEnemy = isEnemy;
+      this.brOrigin = isEnemy ? pos.clone() : null; // de dónde salió (para saber qué bot disparó)
       this.weaponType = weaponType;
       this.hexColor = hexColor;
       this.damageMult = damageMult || 1.0;
@@ -8730,6 +8750,11 @@
           const diffDmg = (currentDifficultyConfig && currentDifficultyConfig.enemyDmgMod) ? currentDifficultyConfig.enemyDmgMod : 1.0;
           const sectorDmg = 1 + Math.max(0, currentSector - 1) * 0.12;
           player.takeDamage(Math.max(4, Math.round(baseDmg * diffDmg * sectorDmg)));
+          this.destroy();
+          return true;
+        }
+        // En la isla las balas de los bots también le pegan a otros bots
+        if (brActive && brBulletHitsBot(this)) {
           this.destroy();
           return true;
         }
@@ -10126,7 +10151,7 @@
   }
 
   function getSupportHeightAt(x, z, radius, currentFeetY, boxFootFactor = 0.65) {
-    let supportY = 0;
+    let supportY = (brActive && brMap) ? brMap.heightAt(x, z) : 0;
     for (let i = 0; i < walkableRamps.length; i++) {
       const r = walkableRamps[i];
       const padX = (r.axis === 'z') ? 0.04 : 0.22;
@@ -10155,6 +10180,7 @@
 
   const _losSamplePt = new THREE.Vector3();
   function checkLineOfSight3D(startPos, endPos) {
+    if (brActive && brMap && !isTerrainLineClear(startPos, endPos)) return false;
     _tempRayDir.subVectors(endPos, startPos);
     const maxDistSq = _tempRayDir.lengthSq();
     if (maxDistSq < 0.0001) return true;
@@ -10960,6 +10986,7 @@
   }
 
   function buildSafeZoneEnvironment() {
+    teardownBattleRoyale();
     for (const mesh of envMeshes) {
       scene.remove(mesh);
       if (mesh.geometry && (!mesh.geometry.userData || !mesh.geometry.userData.isSharedGLBAsset)) {
@@ -12168,6 +12195,7 @@
   let currentVaultRoomMeta = null;
 
   function buildMapEnvironment(stageData) {
+    teardownBattleRoyale();
     for (const mesh of envMeshes) {
       scene.remove(mesh);
       if (mesh.geometry && (!mesh.geometry.userData || !mesh.geometry.userData.isSharedGLBAsset)) {
@@ -12813,6 +12841,8 @@
 
     updateCoinDisplays();
 
+    const brHudEl = document.getElementById('br-hud');
+    if (brHudEl) brHudEl.style.display = (screenElement === screenGame && brActive) ? 'flex' : 'none';
     if (screenElement === screenGame) {
       window.chronoAudio.startDrone();
     } else {
@@ -13099,6 +13129,510 @@
     }
   }
 
+  // ========================================================
+  // 14-B. MODO BATTLE ROYALE · ISLA CRONAL (map-battle-royale.js)
+  //       Jugador + bots en mundo abierto, loot en el suelo,
+  //       cofres, tormenta que se cierra y victoria al quedar solo.
+  // ========================================================
+  const BR_STORM_STAGES = [
+    { wait: 50, shrink: 40, radius: 88, dps: 1 },
+    { wait: 40, shrink: 35, radius: 58, dps: 2 },
+    { wait: 35, shrink: 30, radius: 34, dps: 4 },
+    { wait: 30, shrink: 25, radius: 16, dps: 7 },
+    { wait: 25, shrink: 25, radius: 3, dps: 10 }
+  ];
+  // Ajustes de la pelea entre bots (súbalos o bájelos para más o menos caos)
+  const BR_BOT_TRUCE_SEC = 25;       // segundos iniciales sin pelea entre bots
+  const BR_BOT_VS_BOT_RANGE = 32;    // a cuántos metros un bot decide atacar a otro bot
+  const BR_BOT_VS_BOT_DMG = 0.6;     // daño de bot a bot (1 = igual que contra usted)
+  const BR_SILENT_AUDIO = new Proxy({}, { get: () => () => {} }); // para disparos muy lejanos
+  const BR_BOT_WEAPONS = ['pistol', 'pistol', 'smg', 'smg', 'rifle', 'rifle', 'shotgun', 'sniper'];
+  const BR_LOOT_WEAPONS = ['pistol', 'smg', 'smg', 'rifle', 'rifle', 'shotgun', 'shotgun', 'sniper', 'plasma'];
+
+  // Las lomas de la isla tapan la línea de visión (muestreo sobre el terreno)
+  function isTerrainLineClear(a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist < 3) return true;
+    const steps = Math.min(48, Math.ceil(dist / 2.5));
+    for (let k = 1; k < steps; k++) {
+      const t = k / steps;
+      const x = a.x + dx * t, z = a.z + dz * t;
+      if (a.y + dy * t < brMap.heightAt(x, z) + 0.15) return false;
+    }
+    return true;
+  }
+
+  // Alcance de disparo de cada bot según su arma
+  function getBattleRoyaleBotRange(bot) {
+    if (bot.weaponType === 'sniper') return 95;
+    if (bot.weaponType === 'shotgun') return 28;
+    return 60;
+  }
+
+  function brRandomLandPoint(cx, cz, radius) {
+    for (let i = 0; i < 30; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.sqrt(Math.random()) * radius;
+      const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+      if (brMap.isLand(x, z, 0.85)) return { x, z };
+    }
+    return { x: cx, z: cz };
+  }
+
+  // Cerebro del bot en la isla: huir de la tormenta > perseguir si está alerta > patrullar
+  function getBattleRoyaleBotTarget(bot, pPos) {
+    if (!brState) return null;
+    const st = brState.storm;
+    const now = brState.clock;
+    const dP = Math.hypot(pPos.x - bot.position.x, pPos.z - bot.position.z);
+    if (bot.hp < bot.maxHp || dP < 38) bot.brAlert = true;
+    if (bot.brAlert && dP > 110) bot.brAlert = false;
+
+    // 1) Si está fuera (o al borde) de la zona segura, se mete al círculo
+    const dC = Math.hypot(bot.position.x - st.cx, bot.position.z - st.cz);
+    if (dC > st.radius - 4) {
+      if (!bot.brSafe || Math.hypot(bot.brSafe.x - st.tcx, bot.brSafe.z - st.tcz) > st.targetRadius) {
+        bot.brSafe = brRandomLandPoint(st.tcx, st.tcz, Math.max(3, st.targetRadius * 0.6));
+      }
+      return { x: bot.brSafe.x, z: bot.brSafe.z, forceMove: true };
+    }
+    bot.brSafe = null;
+
+    // 2) Alerta: usa la persecución táctica normal del juego
+    if (bot.brAlert) return null;
+
+    // 3) Patrulla: camina a puntos dentro de la zona y a ratos se queda vigilando
+    if (bot.brPauseUntil && now < bot.brPauseUntil) {
+      return { x: bot.position.x, z: bot.position.z, forceMove: true };
+    }
+    const reached = bot.brWp && Math.hypot(bot.brWp.x - bot.position.x, bot.brWp.z - bot.position.z) < 3;
+    if (!bot.brWp || reached || now > bot.brWpUntil) {
+      if (reached && Math.random() < 0.45) bot.brPauseUntil = now + 2.5 + Math.random() * 4;
+      bot.brWp = brRandomLandPoint(st.tcx, st.tcz, Math.max(6, st.targetRadius * 0.85));
+      bot.brWpUntil = now + 22 + Math.random() * 18;
+    }
+    return { x: bot.brWp.x, z: bot.brWp.z, forceMove: true };
+  }
+
+  function getBattleRoyaleHud() {
+    let el = document.getElementById('br-hud');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'br-hud';
+      el.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:40;pointer-events:none;' +
+        'display:flex;gap:10px;font-family:Rajdhani,Orbitron,sans-serif;font-weight:700;font-size:15px;letter-spacing:1px;color:#e6fbff;';
+      document.body.appendChild(el);
+    }
+    el.style.display = 'flex';
+    return el;
+  }
+
+  function brSaveLights() {
+    if (brSavedLights) return;
+    brSavedLights = {
+      background: scene.background,
+      fog: scene.fog,
+      amb: [ambientLight.color.getHex(), ambientLight.intensity],
+      hemi: hemiLight ? [hemiLight.color.getHex(), hemiLight.groundColor.getHex(), hemiLight.intensity] : null,
+      dir: [dirLight.color.getHex(), dirLight.intensity, dirLight.position.clone(), dirLight.castShadow]
+    };
+  }
+
+  // Apaga el modo isla y deja todo como estaba para las Salas
+  function teardownBattleRoyale() {
+    if (brState) {
+      [brState.stormMesh, brState.nextMesh].forEach((m) => {
+        if (!m) return;
+        scene.remove(m);
+        if (m.geometry) m.geometry.dispose();
+        if (m.material) m.material.dispose();
+      });
+    }
+    const hud = document.getElementById('br-hud');
+    if (hud) hud.style.display = 'none';
+    if (brSavedLights) {
+      const L = brSavedLights;
+      scene.background = L.background;
+      scene.fog = L.fog;
+      ambientLight.color.setHex(L.amb[0]); ambientLight.intensity = L.amb[1];
+      if (hemiLight && L.hemi) { hemiLight.color.setHex(L.hemi[0]); hemiLight.groundColor.setHex(L.hemi[1]); hemiLight.intensity = L.hemi[2]; }
+      dirLight.color.setHex(L.dir[0]); dirLight.intensity = L.dir[1]; dirLight.position.copy(L.dir[2]); dirLight.castShadow = L.dir[3];
+      brSavedLights = null;
+      if (renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = true;
+    }
+    brActive = false;
+    brMap = null;
+    brState = null;
+  }
+
+  function buildBattleRoyaleEnvironment() {
+    for (const mesh of envMeshes) {
+      scene.remove(mesh);
+      if (mesh.geometry && (!mesh.geometry.userData || !mesh.geometry.userData.isSharedGLBAsset)) mesh.geometry.dispose();
+      if (mesh.material) {
+        const disposeM = (m) => { if (m && (!m.userData || !m.userData.isSharedGLBAsset)) m.dispose(); };
+        if (Array.isArray(mesh.material)) mesh.material.forEach(disposeM); else disposeM(mesh.material);
+      }
+    }
+    envMeshes = [];
+    mapColliders = [];
+    walkableRamps = [];
+    currentVaultRoomMeta = null;
+    disposeRoomExitDoor();
+
+    brSaveLights();
+    brMap = window.ChronoBattleRoyaleMap.build({ scene, envMeshes, mapColliders, walkableRamps, ambientLight, hemiLight, dirLight });
+    // La sombra horneada de las salas no cubre una isla de 260 m: se apaga mientras se juega aquí
+    dirLight.castShadow = false;
+    if (renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = true;
+
+    const b = brMap.bounds;
+    currentRoomBounds = { minX: b.minX + PLAYER_RADIUS, maxX: b.maxX - PLAYER_RADIUS, minZ: b.minZ + PLAYER_RADIUS, maxZ: b.maxZ - PLAYER_RADIUS };
+    brActive = true;
+  }
+
+  function createBattleRoyaleStorm() {
+    const R0 = brMap.borderRadius;
+    const stormMat = new THREE.MeshBasicMaterial({ color: 0x8b5cf6, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false, fog: false });
+    const stormMesh = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 120, 72, 1, true), stormMat);
+    stormMesh.position.set(0, 40, 0);
+    stormMesh.scale.set(R0, 1, R0);
+    stormMesh.renderOrder = 5;
+    scene.add(stormMesh);
+    const nextMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false, fog: false });
+    const nextMesh = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 120, 72, 1, true), nextMat);
+    nextMesh.position.set(0, 40, 0);
+    nextMesh.renderOrder = 4;
+    scene.add(nextMesh);
+    const storm = { stage: 0, phase: 'wait', t: 0, cx: 0, cz: 0, radius: R0, tcx: 0, tcz: 0, targetRadius: R0, fromX: 0, fromZ: 0, fromR: R0, dmgTimer: 0 };
+    return { storm, stormMesh, nextMesh };
+  }
+
+  function brPickNextStormCircle(st) {
+    const stage = BR_STORM_STAGES[st.stage];
+    if (!stage) return;
+    const maxShift = Math.max(0, st.radius - stage.radius) * 0.7;
+    const p = brRandomLandPoint(st.cx, st.cz, maxShift);
+    st.tcx = p.x;
+    st.tcz = p.z;
+    st.targetRadius = stage.radius;
+    for (const en of enemies) { en.brWp = null; en.brSafe = null; }
+  }
+
+  function updateBattleRoyale(dt, ts) {
+    if (!brState || !brMap) return;
+    const sdt = dt * ts; // la tormenta respeta el Bullet-Time: si el tiempo se para, ella también
+    brState.clock += sdt;
+    brMap.update(dt);
+
+    const st = brState.storm;
+    const stage = BR_STORM_STAGES[st.stage];
+    st.t += sdt;
+    if (stage && st.phase === 'wait' && st.t >= stage.wait) {
+      st.phase = 'shrink';
+      st.t = 0;
+      st.fromR = st.radius; st.fromX = st.cx; st.fromZ = st.cz;
+      showRoomBanner('⚠ LA ZONA SE ESTÁ CERRANDO', 'Muévete al círculo blanco', 'info', 2600);
+    } else if (stage && st.phase === 'shrink') {
+      const k = Math.min(1, st.t / stage.shrink);
+      st.radius = st.fromR + (st.targetRadius - st.fromR) * k;
+      st.cx = st.fromX + (st.tcx - st.fromX) * k;
+      st.cz = st.fromZ + (st.tcz - st.fromZ) * k;
+      if (k >= 1) {
+        st.stage++;
+        st.t = 0;
+        if (st.stage < BR_STORM_STAGES.length) {
+          st.phase = 'wait';
+          brPickNextStormCircle(st);
+        } else {
+          st.phase = 'final';
+        }
+      }
+    }
+
+    brState.stormMesh.position.set(st.cx, 40, st.cz);
+    brState.stormMesh.scale.set(Math.max(0.5, st.radius), 1, Math.max(0.5, st.radius));
+    brState.nextMesh.visible = st.phase !== 'final';
+    brState.nextMesh.position.set(st.tcx, 40, st.tcz);
+    brState.nextMesh.scale.set(Math.max(0.5, st.targetRadius), 1, Math.max(0.5, st.targetRadius));
+
+    // Daño de tormenta al jugador (1 golpe por segundo, primero al escudo)
+    let outside = false;
+    if (player && gameState === 'playing') {
+      outside = Math.hypot(player.position.x - st.cx, player.position.z - st.cz) > st.radius;
+      if (outside) {
+        st.dmgTimer += sdt;
+        if (st.dmgTimer >= 1) {
+          st.dmgTimer = 0;
+          const dps = (BR_STORM_STAGES[Math.min(st.stage, BR_STORM_STAGES.length - 1)] || { dps: 10 }).dps;
+          player.takeDamage(dps);
+        }
+      } else {
+        st.dmgTimer = 0;
+      }
+    }
+
+    // HUD superior: vivos + estado de la zona
+    brState.hudTimer -= dt;
+    if (brState.hudTimer <= 0 || brState.hudDirty) {
+      brState.hudTimer = 0.2;
+      brState.hudDirty = false;
+      const chip = (txt, bg) => `<span style="background:${bg};padding:5px 12px;border-radius:8px;border:1px solid #38e8ff66;box-shadow:0 0 8px #0006">${txt}</span>`;
+      let zoneTxt;
+      if (st.phase === 'wait' && stage) {
+        const left = Math.max(0, Math.ceil(stage.wait - st.t));
+        zoneTxt = `🌀 LA ZONA SE CIERRA EN ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+      } else if (st.phase === 'shrink') {
+        zoneTxt = '🌀 LA ZONA SE ESTÁ CERRANDO';
+      } else {
+        zoneTxt = '🌀 ZONA FINAL';
+      }
+      brState.hud.innerHTML =
+        chip(`👤 ${enemies.length + 1} VIVOS`, '#0b1220cc') +
+        chip(zoneTxt, '#2e1065cc') +
+        (outside ? chip('⚠ FUERA DE LA ZONA', '#7f1d1dcc') : '');
+    }
+  }
+
+  function loadBattleRoyale() {
+    if (!window.ChronoBattleRoyaleMap) { loadBaseStage(); return; }
+    if (!weaponModelsReady && weaponModelsPreloadPromise) {
+      weaponModelsPreloadPromise.then(() => loadBattleRoyale());
+      return;
+    }
+    teardownBattleRoyale();
+    isInSafeZone = false;
+    closeSafeZoneShop(false);
+    closeInventoryModal(false);
+    disposeSafeZoneTerminal();
+    currentSector = 1;
+    currentRoomIndex = 0;
+    updateProgressiveDifficulty(0);
+    currentMapTheme = 'crimson';
+    currentMapDifficultyMod = 1.0;
+    isMouseFireHeld = false;
+    isTouchFireHeld = false;
+
+    const wrapper = document.getElementById('canvas-wrapper');
+    if (wrapper) wrapper.className = '';
+
+    if (player) { player.destroy(); player = null; }
+    if (window.ChronoMapEngine && window.ChronoMapEngine.portalWaveSystem) {
+      window.ChronoMapEngine.portalWaveSystem.clear(scene);
+    }
+    for (const b of bullets) b.destroy();
+    for (const tw of thrownWeapons) tw.destroy();
+    for (const gw of groundWeapons) gw.destroy();
+    for (const ch of chests) ch.destroy();
+    for (const en of enemies) en.destroy();
+    for (const de of dyingEnemies) de.destroy();
+    for (const cs of crystalShards) cs.destroy();
+    for (const es of ejectedShells) es.destroy();
+    for (const sp of sparkParticles) sp.destroy();
+    for (const sm of smokeParticles) sm.destroy();
+    for (const mf of muzzleFlashes) mf.destroy();
+    for (const db of debrisParticles) db.destroy();
+    for (const pe of plasmaExplosions) pe.destroy();
+    bullets = []; thrownWeapons = []; groundWeapons = []; chests = []; enemies = []; dyingEnemies = [];
+    crystalShards = []; ejectedShells = []; sparkParticles = []; smokeParticles = []; muzzleFlashes = [];
+    debrisParticles = []; plasmaExplosions = [];
+    isTransitioningRoom = false;
+    if (window.chronoWeapon2D && typeof window.chronoWeapon2D.reset === 'function') window.chronoWeapon2D.reset();
+
+    // 1) La isla
+    buildBattleRoyaleEnvironment();
+
+    // 2) Jugador en un punto de aparición al azar
+    const spawns = brMap.botSpawns.slice();
+    const pIdx = Math.floor(Math.random() * spawns.length);
+    const ps = spawns.splice(pIdx, 1)[0];
+    const defaultHp = (currentDifficultyConfig && currentDifficultyConfig.hp) ? currentDifficultyConfig.hp : 100;
+    const defaultShield = (currentDifficultyConfig && currentDifficultyConfig.shield !== undefined) ? currentDifficultyConfig.shield : 100;
+    const defaultMedkits = (currentDifficultyConfig && currentDifficultyConfig.medkits !== undefined) ? currentDifficultyConfig.medkits : 2;
+    player = new FPSPlayer(ps.x, ps.z, ps.rotY, createWeaponInstance('pistol', 'common'), defaultHp, defaultMedkits, defaultShield, null, -1, null);
+    player.hp = defaultHp;
+    player.feetY = brMap.heightAt(ps.x, ps.z);
+    player.position.y = player.feetY + PLAYER_HEIGHT;
+
+    // 3) Bots: los más lejanos al jugador primero (nadie aparece encima de usted)
+    spawns.sort((a, b) => Math.hypot(b.x - ps.x, b.z - ps.z) - Math.hypot(a.x - ps.x, a.z - ps.z));
+    const botCount = Math.min(spawns.length, forceMobileMode ? 11 : 19);
+    for (let i = 0; i < botCount; i++) {
+      const s = spawns[i];
+      const wType = BR_BOT_WEAPONS[Math.floor(Math.random() * BR_BOT_WEAPONS.length)];
+      const model = Math.random() < 0.3 ? 'soldadoGris' : 'soldadoNegro';
+      const sy = brMap.heightAt(s.x, s.z);
+      const bot = new Enemy3D(s.x, s.z, wType, s.rotY, sy, model, false, '');
+      resolveCircleAABBCollision(bot.position, bot.radius, 'x', bot.position.y);
+      resolveCircleAABBCollision(bot.position, bot.radius, 'z', bot.position.y);
+      if (bot.mesh) bot.mesh.position.copy(bot.position);
+      bot.isTrainingDummy = false;
+      enemies.push(bot);
+    }
+
+    // 4) Loot en el suelo y cofres
+    for (const l of brMap.lootSpawns) {
+      const type = BR_LOOT_WEAPONS[Math.floor(Math.random() * BR_LOOT_WEAPONS.length)];
+      let rarity;
+      if (l.tier === 'high') rarity = rollWeaponRarity('chest', 4, 1);
+      else if (l.tier === 'mid') rarity = rollWeaponRarity('enemy', 4, 1);
+      else rarity = Math.random() < 0.75 ? 'common' : 'rare';
+      groundWeapons.push(new GroundWeapon3D(l.x, l.z, type, undefined, undefined, undefined, 0, undefined, l.y || 0, rarity));
+    }
+    for (const c of brMap.chestSpawns) {
+      chests.push(new CyberChest3D(c.x, c.z, null, c.y || 0, !!c.legendary));
+    }
+
+    // 5) Tormenta y estado de la partida
+    const stormParts = createBattleRoyaleStorm();
+    brState = {
+      clock: 0,
+      totalBots: botCount,
+      storm: stormParts.storm,
+      stormMesh: stormParts.stormMesh,
+      nextMesh: stormParts.nextMesh,
+      hud: getBattleRoyaleHud(),
+      hudTimer: 0,
+      hudDirty: true
+    };
+    brPickNextStormCircle(brState.storm);
+
+    hadEnemiesInMatch = true;
+    matchElapsedSec = 0;
+    matchCoinsEarned = 0;
+    aimedChestTarget = null;
+    aimedGroundWeapon = null;
+    if (hudPickupPrompt) hudPickupPrompt.classList.add('hidden');
+    updateCoinDisplays();
+    modalDeath.classList.remove('active');
+    modalVictory.classList.remove('active');
+    if (typeof hidePauseMenu === 'function') hidePauseMenu(false);
+    const doorPrompt = document.getElementById('door-status-prompt');
+    if (doorPrompt) doorPrompt.classList.add('hidden');
+    updateBossHUD(true);
+    updateHUD(true);
+
+    gameState = 'playing';
+    timeScale = TIME_SCALE_STOPPED;
+    targetTimeScale = TIME_SCALE_STOPPED;
+    showScreen(screenGame);
+    onWindowResize();
+    startDeferredWeaponPreload();
+
+    showRoomBanner('BATTLE ROYALE · ISLA CRONAL', `☠ ${botCount} BOTS EN LA ISLA · SÉ EL ÚLTIMO EN PIE`, 'info', 3600);
+    if (pointerLockPrompt && !isPointerLocked && !isTouchActive) pointerLockPrompt.classList.remove('hidden');
+  }
+
+  // ---------- Bots contra bots ----------
+  // Cada bot elige a quién atacar: el más cercano (jugador u otro bot), con preferencia por quien le disparó
+  function getBattleRoyaleAimPoint(bot) {
+    const now = brState ? brState.clock : 0;
+    const cur = bot.brTargetBot;
+    const curDead = cur && (cur.isDying || cur.hp <= 0 || !enemies.includes(cur));
+    if (curDead) bot.brTargetBot = null;
+    if (!bot.brNextPick || now >= bot.brNextPick || curDead) {
+      bot.brNextPick = now + 1.2 + Math.random() * 0.6;
+      if (bot.brLastAttacker && bot.brLastAttacker !== 'player' && (bot.brLastAttacker.isDying || !enemies.includes(bot.brLastAttacker))) {
+        bot.brLastAttacker = null;
+      }
+      let best = null; // null = el jugador
+      let bestScore = player ? Math.hypot(player.position.x - bot.position.x, player.position.z - bot.position.z) : 1e9;
+      if (bot.brLastAttacker === 'player') bestScore -= 35;
+      // Los primeros 25 s los bots no pelean entre ellos (tiempo para lootear)
+      const botsFight = now > BR_BOT_TRUCE_SEC;
+      for (let i = 0; botsFight && i < enemies.length; i++) {
+        const o = enemies[i];
+        if (o === bot || o.isDying) continue;
+        let d = Math.hypot(o.position.x - bot.position.x, o.position.z - bot.position.z);
+        const isAttacker = o === bot.brLastAttacker;
+        if (d > (isAttacker ? 60 : BR_BOT_VS_BOT_RANGE)) continue;
+        if (isAttacker) d -= 35;
+        if (d < bestScore) { bestScore = d; best = o; }
+      }
+      bot.brTargetBot = best;
+    }
+    const t = bot.brTargetBot;
+    if (t) {
+      if (!bot._brAim) bot._brAim = new THREE.Vector3();
+      return bot._brAim.set(t.position.x, t.position.y + PLAYER_HEIGHT - 0.05, t.position.z);
+    }
+    return player.position;
+  }
+
+  // Bala de bot contra otros bots (hitbox de cilindro sencillo)
+  function brBulletHitsBot(b) {
+    const enemyDmgMap = { pistol: 18, smg: 12, rifle: 15, shotgun: 10, sniper: 45, plasma: 35 };
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const en = enemies[i];
+      if (en.isDying) continue;
+      if (b.brOrigin && Math.hypot(b.brOrigin.x - en.position.x, b.brOrigin.z - en.position.z) < 1.4) continue; // no se pega a sí mismo
+      const relY = b.position.y - en.position.y;
+      if (relY < 0 || relY > (en.hitboxHeight || 1.82) + 0.1) continue;
+      if (Math.hypot(b.position.x - en.position.x, b.position.z - en.position.z) > en.radius + b.radius + 0.1) continue;
+
+      // Quién disparó: el bot más cercano al punto de salida de la bala
+      let attacker = null, ad = 2.5;
+      if (b.brOrigin) {
+        for (const o of enemies) {
+          if (o === en) continue;
+          const d = Math.hypot(o.position.x - b.brOrigin.x, o.position.z - b.brOrigin.z);
+          if (d < ad) { ad = d; attacker = o; }
+        }
+      }
+      if (attacker) en.brLastAttacker = attacker;
+      en.brAlert = true;
+      en.brNextPick = 0; // reacciona al instante
+      en.brHitByBot = true;
+      const killed = en.takeDamage(Math.round((enemyDmgMap[b.weaponType] || 15) * BR_BOT_VS_BOT_DMG), b.velocity.clone().normalize(), 'body', b.position.clone());
+      en.brHitByBot = false;
+      if (killed) {
+        enemies.splice(i, 1);
+        checkVictory();
+      }
+      return true;
+    }
+    return false;
+  }
+
+  // Datos rápidos para depurar desde la consola: __chronoBR()
+  window.__chronoBR = () => (brActive && player && brMap) ? {
+    x: +player.position.x.toFixed(1), z: +player.position.z.toFixed(1), feetY: +player.feetY.toFixed(2),
+    suelo: +brMap.heightAt(player.position.x, player.position.z).toFixed(2),
+    bots: enemies.length, zona: brState ? { r: +brState.storm.radius.toFixed(1), fase: brState.storm.phase } : null,
+    botsCerca: enemies.filter((e) => Math.hypot(e.position.x - player.position.x, e.position.z - player.position.z) < 40).length
+  } : null;
+
+  function triggerBattleRoyaleVictory() {
+    if (gameState !== 'playing') return;
+    closeInventoryModal(false);
+    gameState = 'won';
+    isMouseFireHeld = false;
+    isTouchFireHeld = false;
+    hideWeaponOpticOverlay();
+    updateBossHUD(true);
+    window.chronoAudio.playVictory();
+    awardMatchCoins(150, 'BATTLE ROYALE #1');
+    setTimeout(() => { window.chronoAudio.playCoin(); }, 350);
+
+    const secs = Math.floor(matchElapsedSec);
+    const victoryTitle = document.getElementById('victory-modal-title');
+    const victoryDesc = document.getElementById('victory-modal-desc');
+    const victoryTag = document.getElementById('victory-modal-tag');
+    if (victoryTag) victoryTag.textContent = '#1 · ÚLTIMO EN PIE';
+    if (victoryTitle) victoryTitle.textContent = '¡VICTORIA CRONAL!';
+    if (victoryDesc) victoryDesc.textContent = `Eliminaste a los ${brState ? brState.totalBots : ''} bots de la isla en ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}.`;
+    const btnNext = document.getElementById('btn-next-sector');
+    if (btnNext) btnNext.textContent = '🔁 JUGAR OTRA VEZ';
+    const victoryCoinsEarned = document.getElementById('victory-coins-earned');
+    const victoryTotalCoins = document.getElementById('victory-total-coins');
+    if (victoryCoinsEarned) victoryCoinsEarned.textContent = matchCoinsEarned;
+    if (victoryTotalCoins) victoryTotalCoins.textContent = playerCoins;
+
+    modalVictory.classList.add('active');
+    if (document.exitPointerLock) document.exitPointerLock();
+  }
+
   function triggerPlayerDeath() {
     if (gameState !== 'playing') return;
     closeInventoryModal(false);
@@ -13153,6 +13687,12 @@
 
   // Cuando muere el último enemigo de la ola final: se cierran los portales, aparece el Cofre Legendario central y se abre la puerta verde
   function checkVictory() {
+    if (brActive) {
+      updateHUD(true);
+      if (brState) brState.hudDirty = true;
+      if (gameState === 'playing' && enemies.length === 0) triggerBattleRoyaleVictory();
+      return;
+    }
     const waveSys = (window.ChronoMapEngine && window.ChronoMapEngine.portalWaveSystem) ? window.ChronoMapEngine.portalWaveSystem : null;
     const totalRemaining = (waveSys && !isInSafeZone) ? waveSys.getRemainingCount(enemies.length) : enemies.length;
     updateHUD(true);
@@ -13476,11 +14016,17 @@
       : null;
     const hudRemainingEnemies = waveSysHud ? waveSysHud.getRemainingCount(enemies.length) : enemies.length;
     const hudWaveTag = (waveSysHud && waveSysHud.totalWaves > 1) ? `W${waveSysHud.currentWave}/${waveSysHud.totalWaves}` : '';
-    const roomKey = `${isInSafeZone ? 1 : 0}_${safeZoneNextRoomIndex}_${currentSector}_${currentRoomIndex}_${hudRemainingEnemies}_${hudWaveTag}_${roomExitDoor && roomExitDoor.isOpen ? 1 : 0}`;
+    const roomKey = `${brActive ? 'BR' : ''}${isInSafeZone ? 1 : 0}_${safeZoneNextRoomIndex}_${currentSector}_${currentRoomIndex}_${hudRemainingEnemies}_${hudWaveTag}_${roomExitDoor && roomExitDoor.isOpen ? 1 : 0}`;
     if (roomKey !== lastHudRoomKey) {
       lastHudRoomKey = roomKey;
       const rCfg = CAMPAIGN_ROOMS[currentRoomIndex] || CAMPAIGN_ROOMS[0];
-      if (isInSafeZone) {
+      if (brActive) {
+        if (hudRoomLabel) hudRoomLabel.textContent = 'BATTLE ROYALE';
+        if (hudEnemiesLeft) {
+          hudEnemiesLeft.textContent = `☠ BOTS: ${enemies.length}`;
+          hudEnemiesLeft.className = 'fps-room-status locked';
+        }
+      } else if (isInSafeZone) {
         if (hudRoomLabel) hudRoomLabel.textContent = 'ZONA SEGURA';
         if (hudEnemiesLeft) {
           hudEnemiesLeft.textContent = `✦ REFUGIO · SALA ${safeZoneNextRoomIndex + 1}`;
@@ -13955,13 +14501,16 @@
 
   document.getElementById('btn-start-game').addEventListener('click', () => {
     window.chronoAudio.init();
+    // Modo elegido en el lobby (por defecto BATTLE ROYALE). "Salas" sigue usando la campaña de siempre.
+    const selMode = window.CHRONO_SELECTED_MODE || 'battle_royale';
+    const startFn = (selMode === 'battle_royale' && window.ChronoBattleRoyaleMap) ? loadBattleRoyale : loadBaseStage;
     if (!weaponModelsReady && weaponModelsPreloadPromise) {
       weaponModelsPreloadPromise.then(() => {
-        loadBaseStage();
+        startFn();
       });
       return;
     }
-    loadBaseStage();
+    startFn();
   });
 
   document.getElementById('btn-view-instructions').addEventListener('click', () => {
@@ -14807,6 +15356,7 @@
 
   document.getElementById('btn-retry-death').addEventListener('click', () => {
     modalDeath.classList.remove('active');
+    if (brActive) { loadBattleRoyale(); return; }
     // Al morir, reintentar desde el inicio de la sala actual con 100% de vida
     loadRoom(currentRoomIndex, false);
   });
@@ -14819,6 +15369,7 @@
     btnNextSector.addEventListener('click', () => {
       window.chronoAudio.init();
       modalVictory.classList.remove('active');
+      if (brActive) { loadBattleRoyale(); return; }
       currentSector++;
       loadRoom(0, true, true);
     });
@@ -14860,7 +15411,7 @@
     window.chronoAudio.init();
     if (gameState === 'playing' || gameState === 'paused' || gameState === 'dead' || gameState === 'won') {
       hidePauseMenu(false);
-      loadBaseStage();
+      if (brActive) loadBattleRoyale(); else loadBaseStage();
     }
   });
 
@@ -15703,6 +16254,8 @@
       if (!isInSafeZone && window.ChronoMapEngine && window.ChronoMapEngine.portalWaveSystem) {
         window.ChronoMapEngine.portalWaveSystem.update(dt, timeScale, player, enemies, scene);
       }
+
+      if (brActive) updateBattleRoyale(dt, timeScale);
 
       // Actualizar Enemigos según timeScale
       for (let i = enemies.length - 1; i >= 0; i--) {
