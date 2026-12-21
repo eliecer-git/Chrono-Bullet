@@ -92,6 +92,12 @@
 - Cualquier idea nueva que aparezca durante el día se anota en el **Buzón de Ideas Futuras** (abajo) y solo se evalúa cuando el objetivo actual esté 100 % terminado y probado.
 
 ### Completado (21/12/2026)
+- [x] **Colisiones corregidas + Biomas diferenciados (Aldea Rural de cabañas, Ciudad Cronal urbana y 2 Lagos naturales) (`v=20261221_br4`)**:
+  - **Escaleras abiertas por debajo (`openUnder: true` en `game.js`):** ya se puede caminar y disparar libremente por debajo de la parte alta de las escaleras (sin pared invisible), y ninguna escalera cruza calles.
+  - **Puertas y ventanas 100 % sólidas:** los dinteles superiores de puertas y ventanas tienen colisión sólida (`solid = true`), y las ventanas llevan antepecho alto (`1.25 m`) + parteluz sólido central (puedes disparar por ellas pero ni jugador ni balas atraviesan el marco ni los dinteles).
+  - **2 Lagos naturales interiores:** *Lago del Bosque* (NO, con muelle pesquero de madera y cofre) y *Lago Esmeralda* (SE, con puente de madera transitable y juncos).
+  - **Aldea Rural (Norte, cero asfalto):** 3 cabañas de troncos de madera con cimiento de piedra, porche, techo a dos aguas de tejas, cercas rústicas, torre de madera, cabaña aislada en el bosque NE y caminos de tierra.
+  - **Ciudad Cronal (Centro):** zona urbana con 3 edificios transitables (2 de 2 pisos con azotea + 1 comercial), calles asfaltadas limitadas al eje urbano (Ciudad ↔ Puerto/Sur), plaza del Monolito Cronal y vehículos.
 - [x] **Isla Battle Royale mejorada a nivel Blood Strike / Free Fire (`map-battle-royale.js`, `v=20261221_br3`)**:
   - **Cielo degradado con Sol y nubes (`SkyDome`)**, océano turquesa animado y terreno suave con textura de grano 2D (sin facetado poligonal).
   - **Red de carreteras asfaltadas en cinta 3D nítida (1 solo draw call):** cruz + anillo perimetral conectando los 5 POIs con bordes blancos y línea amarilla discontinua real, puestos de control viales, barreras amarillo/negro y camionetas/camiones militares como cobertura.

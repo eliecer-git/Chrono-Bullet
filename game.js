@@ -10016,7 +10016,8 @@
       const r = walkableRamps[i];
       if (p.x >= r.minX && p.x <= r.maxX && p.z >= r.minZ && p.z <= r.maxZ) {
         const surfY = getRampSurfaceY(r, p.x, p.z);
-        if (p.y >= r.yStart - 0.05 && p.y <= surfY + 0.04) return true;
+        const minY = r.openUnder ? (surfY - 0.38) : (r.yStart - 0.05);
+        if (p.y >= minY && p.y <= surfY + 0.04) return true;
       }
       if (r.railSide) {
         const rMinX = r.railSide < 0 ? (r.minX - 0.34) : r.maxX;
@@ -10078,7 +10079,10 @@
         const clampedX = Math.max(r.minX, Math.min(r.maxX, pos.x));
         const clampedZ = Math.max(r.minZ, Math.min(r.maxZ, pos.z));
         const surfY = getRampSurfaceY(r, clampedX, clampedZ);
-        if (entFeetY < surfY - 0.52) {
+        const blockedUnder = r.openUnder
+          ? (entFeetY < surfY - 0.52 && entFeetY + PLAYER_HEIGHT > surfY - 0.30)
+          : (entFeetY < surfY - 0.52);
+        if (blockedUnder) {
           if (axis === 'x') {
             const midX = (r.minX + r.maxX) * 0.5;
             pos.x = (pos.x < midX) ? (r.minX - radius) : (r.maxX + radius);
@@ -10129,7 +10133,10 @@
         const clampedX = Math.max(r.minX, Math.min(r.maxX, pos.x));
         const clampedZ = Math.max(r.minZ, Math.min(r.maxZ, pos.z));
         const surfY = getRampSurfaceY(r, clampedX, clampedZ);
-        if (entY < surfY - 0.52) {
+        const trappedUnder = r.openUnder
+          ? (entY < surfY - 0.52 && entY + PLAYER_HEIGHT > surfY - 0.30)
+          : (entY < surfY - 0.52);
+        if (trappedUnder) {
           const candLeft = padMinX - radius - 0.14;
           const candRight = padMaxX + radius + 0.14;
           const dLeft = Math.abs(pos.x - candLeft);
