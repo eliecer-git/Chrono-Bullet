@@ -7977,15 +7977,20 @@
     }
 
     shatter(impactDir) {
-      window.chronoAudio.playCrystalShatter();
+      const distP = (brActive && player) ? this.position.distanceTo(player.position) : 0;
+      if (!this.brHitByBot || distP < 48) {
+        window.chronoAudio.playCrystalShatter();
+      }
 
       // Recompensa inmediata en monedas por cada soldado abatido (+5 Negro / +8 Heavy / +120 Jefe Final!)
       const killReward = this.isBoss ? 45 : ((this.modelType === 'soldadoGris') ? 4 : 2);
       if (!this.brHitByBot) awardMatchCoins(killReward, this.isBoss ? 'JEFE' : (this.modelType === 'soldadoGris' ? 'HEAVY' : 'BAJA'));
       if (this.isBoss) updateBossHUD(true);
 
-      // Soltar arma cargada al suelo en el mismo piso del soldado
-      dropEnemyWeapon3D(this);
+      // Soltar arma cargada al suelo en el mismo piso del soldado (con tope sano en BR)
+      if (!brActive || groundWeapons.length < 105) {
+        dropEnemyWeapon3D(this);
+      }
 
       if (this.isRigged && this.actions.death) {
         // Muerte animada real de Mixamo en cámara lenta con Bullet-Time
@@ -7998,10 +8003,11 @@
         this.playAnim('death', 0.10, true);
         dyingEnemies.push(this);
 
-        // Chispas de impacto sutiles al caer
-        const origin = this.position.clone().add(new THREE.Vector3(0, 1.1, 0));
-        for (let s = 0; s < 8; s++) {
-          sparkParticles.push(new SparkParticle3D(origin, impactDir || new THREE.Vector3(0, 1, 0)));
+        if (!brActive || distP < 60) {
+          const origin = this.position.clone().add(new THREE.Vector3(0, 1.1, 0));
+          for (let s = 0; s < 8; s++) {
+            sparkParticles.push(new SparkParticle3D(origin, impactDir || new THREE.Vector3(0, 1, 0)));
+          }
         }
         return;
       }
@@ -8392,12 +8398,25 @@
             isWalking = true;
           }
 
-          // Detector de atasco: si lleva 0.5s avanzando muy poco, cambia de lado de rodeo
+          // Detector de atasco mejorado: si avanza poco, recalcula ruta A* en BR sin oscilar en círculos
           this.stuckCheckTimer += scaledDt;
-          if (this.stuckCheckTimer >= 0.50) {
+          if (this.stuckCheckTimer >= 1.10) {
             const prog = Math.hypot(this.position.x - this.lastStuckCheckPos.x, this.position.z - this.lastStuckCheckPos.z);
-            if (prog < 0.28) {
-              this.flankSign = -this.flankSign;
+            if (prog < 0.42) {
+              this.brStuckCount = (this.brStuckCount || 0) + 1;
+              this.brPath = null;
+              this.brPathUntil = 0;
+              if (this.brStuckCount >= 2) {
+                this.flankSign = -this.flankSign;
+                if (brActive) {
+                  this.brWp = null;
+                  this.brTargetLoot = null;
+                  this.brTargetChest = null;
+                }
+                this.brStuckCount = 0;
+              }
+            } else {
+              this.brStuckCount = 0;
             }
             this.lastStuckCheckPos.copy(this.position);
             this.stuckCheckTimer = 0;
@@ -13417,11 +13436,11 @@
   //       cofres, tormenta que se cierra y victoria al quedar solo.
   // ========================================================
   const BR_STORM_STAGES = [
-    { wait: 55, shrink: 45, radius: 145, dps: 1 },
-    { wait: 45, shrink: 40, radius: 96,  dps: 2 },
-    { wait: 40, shrink: 35, radius: 56,  dps: 4 },
-    { wait: 35, shrink: 30, radius: 26,  dps: 6 },
-    { wait: 25, shrink: 25, radius: 4,   dps: 10 }
+    { wait: 52, shrink: 45, radius: 175, dps: 2 },
+    { wait: 44, shrink: 40, radius: 118, dps: 4 },
+    { wait: 38, shrink: 35, radius: 68,  dps: 6 },
+    { wait: 32, shrink: 30, radius: 30,  dps: 9 },
+    { wait: 25, shrink: 25, radius: 4,   dps: 14 }
   ];
   // Ajustes de la pelea y saqueo inteligente de bots en la Gran Isla (420 m)
   const BR_BOT_TRUCE_SEC = 24;       // segundos iniciales para abrir cofres y recoger armas antes de pelear entre sí
@@ -13526,27 +13545,7 @@
     const now = brState.clock;
     const st = brState.storm;
     if (!bot.brLoadout) brInitBotLoadout(bot, bot.weaponType, bot.weaponRarity);
-
-    // 1) Daño de tormenta también para bots fuera de zona
     const dStorm = Math.hypot(bot.position.x - st.cx, bot.position.z - st.cz);
-    if (dStorm > st.radius + 1.5) {
-      bot.brStormDmgTimer = (bot.brStormDmgTimer || 0) + scaledDt;
-      if (bot.brStormDmgTimer >= 1.5) {
-        bot.brStormDmgTimer = 0;
-        const dps = (BR_STORM_STAGES[Math.min(st.stage, BR_STORM_STAGES.length - 1)] || { dps: 10 }).dps;
-        bot.brHitByBot = true;
-        const dead = bot.takeDamage(Math.max(2, Math.round(dps * 1.4)), null, 'body', null);
-        bot.brHitByBot = false;
-        if (dead) {
-          const bi = enemies.indexOf(bot);
-          if (bi !== -1) enemies.splice(bi, 1);
-          checkVictory();
-          return;
-        }
-      }
-    } else {
-      bot.brStormDmgTimer = 0;
-    }
 
     // 2) Auto-curación con botiquín si tiene poca vida
     if (bot.hp > 0 && bot.hp < bot.maxHp * 0.48 && bot.brMedkits > 0 && now > (bot.brHealCooldown || 0) && bot.hitStaggerTimer <= 0) {
@@ -13679,16 +13678,39 @@
   }
 
   function brRandomLandPoint(cx, cz, radius) {
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 40; i++) {
       const a = Math.random() * Math.PI * 2;
       const r = Math.sqrt(Math.random()) * radius;
       const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
-      if (brMap.isLand(x, z, 0.85)) return { x, z };
+      if (brMap.isLand(x, z, 0.85) && (!brMap.isWalkable || brMap.isWalkable(x, z))) return { x, z };
     }
     return { x: cx, z: cz };
   }
 
-  // Cerebro del bot en la isla: huir de la tormenta > perseguir si está alerta > patrullar
+  // Resuelve una ruta rodeando paredes y cruzando por puertas mediante el navGrid A* de la isla
+  function brResolvePathWaypoint(bot, goalX, goalZ, forceMove) {
+    if (!brMap || typeof brMap.findPath !== 'function') {
+      return { x: goalX, z: goalZ, forceMove };
+    }
+    if (brMap.isLineWalkable(bot.position.x, bot.position.z, goalX, goalZ)) {
+      bot.brPath = null;
+      return { x: goalX, z: goalZ, forceMove };
+    }
+    const now = brState ? brState.clock : 0;
+    const goalShifted = !bot.brPathGoal || Math.hypot(bot.brPathGoal.x - goalX, bot.brPathGoal.z - goalZ) > 5.0;
+    if (!bot.brPath || bot.brPath.length === 0 || goalShifted || now > (bot.brPathUntil || 0)) {
+      bot.brPath = brMap.findPath(bot.position.x, bot.position.z, goalX, goalZ, 420);
+      bot.brPathGoal = { x: goalX, z: goalZ };
+      bot.brPathUntil = now + 2.2 + Math.random() * 0.9;
+    }
+    while (bot.brPath.length > 1 && Math.hypot(bot.brPath[0].x - bot.position.x, bot.brPath[0].z - bot.position.z) < 2.2) {
+      bot.brPath.shift();
+    }
+    const wp = bot.brPath[0] || { x: goalX, z: goalZ };
+    return { x: wp.x, z: wp.z, forceMove: true };
+  }
+
+  // Cerebro del bot en la isla: huir de la tormenta > lootear > perseguir rodeando muros > patrullar
   function getBattleRoyaleBotTarget(bot, pPos) {
     if (!brState) return null;
     const st = brState.storm;
@@ -13697,38 +13719,44 @@
     if (bot.hp < bot.maxHp || dP < 38) bot.brAlert = true;
     if (bot.brAlert && dP > 110) bot.brAlert = false;
 
-    // 1) Si está fuera (o al borde) de la zona segura, se mete al círculo
+    // 1) Si está fuera (o al borde) de la zona segura, corre hacia el círculo por ruta libre de muros
     const dC = Math.hypot(bot.position.x - st.cx, bot.position.z - st.cz);
-    if (dC > st.radius - 4) {
+    if (dC > st.radius - 6) {
       if (!bot.brSafe || Math.hypot(bot.brSafe.x - st.tcx, bot.brSafe.z - st.tcz) > st.targetRadius) {
-        bot.brSafe = brRandomLandPoint(st.tcx, st.tcz, Math.max(3, st.targetRadius * 0.6));
+        bot.brSafe = brRandomLandPoint(st.tcx, st.tcz, Math.max(4, st.targetRadius * 0.55));
       }
-      return { x: bot.brSafe.x, z: bot.brSafe.z, forceMove: true };
+      return brResolvePathWaypoint(bot, bot.brSafe.x, bot.brSafe.z, true);
     }
     bot.brSafe = null;
 
-    // 2) Si está abriendo un cofre o yendo por un arma mejor (y no está bajo fuego cercano), prioriza lootear
+    // 2) Ir por arma del suelo o cofre cerrado (rodeando paredes y entrando por las puertas 3D!)
     if (bot.brTargetLoot && groundWeapons.includes(bot.brTargetLoot) && (!bot.brAlert || dP > 24)) {
-      return { x: bot.brTargetLoot.position.x, z: bot.brTargetLoot.position.z, forceMove: true };
+      return brResolvePathWaypoint(bot, bot.brTargetLoot.position.x, bot.brTargetLoot.position.z, true);
     }
     if (bot.brTargetChest && !bot.brTargetChest.isOpened && (!bot.brAlert || dP > 26)) {
-      return { x: bot.brTargetChest.position.x, z: bot.brTargetChest.position.z, forceMove: true };
+      return brResolvePathWaypoint(bot, bot.brTargetChest.position.x, bot.brTargetChest.position.z, true);
     }
 
-    // 3) Alerta: usa la persecución táctica normal del juego
-    if (bot.brAlert) return null;
+    // 3) Alerta en combate: si hay un muro entre el bot y su objetivo, usa A* para rodearlo en vez de chocar!
+    if (bot.brAlert) {
+      if (dP > 7 && brMap && brMap.isLineWalkable && !brMap.isLineWalkable(bot.position.x, bot.position.z, pPos.x, pPos.z)) {
+        return brResolvePathWaypoint(bot, pPos.x, pPos.z, false);
+      }
+      return null;
+    }
 
-    // 3) Patrulla: camina a puntos dentro de la zona y a ratos se queda vigilando
+    // 4) Patrulla: camina por rutas limpias entre puntos caminables dentro de la zona
     if (bot.brPauseUntil && now < bot.brPauseUntil) {
       return { x: bot.position.x, z: bot.position.z, forceMove: true };
     }
-    const reached = bot.brWp && Math.hypot(bot.brWp.x - bot.position.x, bot.brWp.z - bot.position.z) < 3;
+    const reached = bot.brWp && Math.hypot(bot.brWp.x - bot.position.x, bot.brWp.z - bot.position.z) < 3.5;
     if (!bot.brWp || reached || now > bot.brWpUntil) {
-      if (reached && Math.random() < 0.45) bot.brPauseUntil = now + 2.5 + Math.random() * 4;
-      bot.brWp = brRandomLandPoint(st.tcx, st.tcz, Math.max(6, st.targetRadius * 0.85));
-      bot.brWpUntil = now + 22 + Math.random() * 18;
+      if (reached && Math.random() < 0.40) bot.brPauseUntil = now + 2.0 + Math.random() * 3.5;
+      bot.brWp = brRandomLandPoint(st.tcx, st.tcz, Math.max(8, st.targetRadius * 0.85));
+      bot.brWpUntil = now + 24 + Math.random() * 18;
+      bot.brPath = null;
     }
-    return { x: bot.brWp.x, z: bot.brWp.z, forceMove: true };
+    return brResolvePathWaypoint(bot, bot.brWp.x, bot.brWp.z, true);
   }
 
   function getBattleRoyaleHud() {
@@ -13840,7 +13868,7 @@
     if (!brState || !brMap) return;
     const sdt = dt * ts; // la tormenta respeta el Bullet-Time: si el tiempo se para, ella también
     brState.clock += sdt;
-    brMap.update(dt);
+    brMap.update(dt, player ? player.position : null, enemies);
 
     const st = brState.storm;
     const stage = BR_STORM_STAGES[st.stage];
@@ -13886,6 +13914,42 @@
         }
       } else {
         st.dmgTimer = 0;
+      }
+    }
+
+    // Daño letal de la tormenta a TODOS los bots fuera de la zona (1 golpe por segundo real/escalado)
+    st.botDmgTimer = (st.botDmgTimer || 0) + Math.max(sdt, dt * 0.35);
+    if (st.botDmgTimer >= 1.0 && gameState === 'playing') {
+      st.botDmgTimer = 0;
+      const baseDps = (BR_STORM_STAGES[Math.min(st.stage, BR_STORM_STAGES.length - 1)] || { dps: 12 }).dps;
+      let anyStormKill = false;
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const bot = enemies[i];
+        if (!bot || bot.isDying) continue;
+        const distOut = Math.hypot(bot.position.x - st.cx, bot.position.z - st.cz) - st.radius;
+        if (distOut > 0.5) {
+          // Daño letal que sube si el bot se queda muy atrás en la zona (nunca aturde para que siga corriendo!)
+          const stormDmg = Math.max(5, Math.round(baseDps * 2.2 + Math.min(12, distOut * 0.14)));
+          bot.hp = Math.max(0, bot.hp - stormDmg);
+          if (bot.hpFillMesh && bot.hpFillMat) {
+            const pct = Math.max(0, Math.min(1, bot.hp / Math.max(1, bot.maxHp)));
+            bot.hpFillMesh.scale.x = Math.max(0.001, pct);
+            bot.hpFillMesh.visible = pct > 0;
+            if (pct <= 0.35) bot.hpFillMat.color.setHex(0xc084fc);
+          }
+          if (bot.hp <= 0) {
+            bot.brHitByBot = true;
+            bot.shatter(null);
+            bot.brHitByBot = false;
+            enemies.splice(i, 1);
+            if (brState) brState.stormKills = (brState.stormKills || 0) + 1;
+            anyStormKill = true;
+          }
+        }
+      }
+      if (anyStormKill) {
+        if (brState) brState.hudDirty = true;
+        checkVictory();
       }
     }
 
@@ -13959,9 +14023,15 @@
     // 1) La isla
     buildBattleRoyaleEnvironment();
 
-    // 2) Jugador en un punto de aparición al azar
+    // 2) Jugador: 55% de probabilidad de aparecer en las avenidas de la Gran Ciudad Cronal (o en otro bioma al azar)
     const spawns = brMap.botSpawns.slice();
-    const pIdx = Math.floor(Math.random() * spawns.length);
+    const citySpawnsIdx = [];
+    for (let i = 0; i < spawns.length; i++) {
+      if (Math.hypot(spawns[i].x, spawns[i].z) < 72) citySpawnsIdx.push(i);
+    }
+    const pIdx = (citySpawnsIdx.length > 0 && Math.random() < 0.55)
+      ? citySpawnsIdx[Math.floor(Math.random() * citySpawnsIdx.length)]
+      : Math.floor(Math.random() * spawns.length);
     const ps = spawns.splice(pIdx, 1)[0];
     const defaultHp = (currentDifficultyConfig && currentDifficultyConfig.hp) ? currentDifficultyConfig.hp : 100;
     const defaultShield = (currentDifficultyConfig && currentDifficultyConfig.shield !== undefined) ? currentDifficultyConfig.shield : 100;
