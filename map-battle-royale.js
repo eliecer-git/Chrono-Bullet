@@ -218,10 +218,11 @@
     addCurve(ROADS, [[78, -78], [78, 0], [78, 78]], 2.8);
 
     // --- CONEXIONES ASFALTADAS DESDE LA CIUDAD HACIA PUERTO, SUR, BARRIO Y BASE MILITAR ---
-    addCurve(ROADS, [[-174, -6], [-140, -6], [-108, -6], [-78, -6]], 3.0);
-    addCurve(ROADS, [[0, 78], [2, 108], [3, 140], [4, 166]], 3.0);
-    addCurve(ROADS, [[-78, 78], [-98, 98], [-112, 128], [-134, 128], [-156, 128], [-168, 128]], 2.7);
-    addCurve(ROADS, [[-144, -6], [-144, -46], [-142, -92], [-136, -134]], 2.7);
+    // (Cada carretera termina limpiamente en la entrada del POI, ¡jamás atraviesa un edificio!)
+    addCurve(ROADS, [[-150, -6], [-120, -6], [-78, -6]], 3.0);
+    addCurve(ROADS, [[0, 78], [1, 112], [2, 144]], 3.0);
+    addCurve(ROADS, [[-78, 78], [-94, 98], [-104, 128], [-134, 128], [-156, 128], [-164, 128]], 2.7);
+    addCurve(ROADS, [[-144, -6], [-144, -46], [-140, -82], [-136, -104]], 2.7);
 
     // --- SENDEROS RURALES DE TIERRA (Aldea Rural, Granja, Observatorio, Villa del Lago y Lagos) ---
     addCurve(DIRT_PATHS, [[0, -78], [4, -108], [6, -140], [8, -172]], 2.2);
@@ -286,14 +287,38 @@
   function getBRTextures() {
     if (_cachedBRTextures) return _cachedBRTextures;
 
-    const terrC = makeCanvas(256, 256);
+    // Textura HD 512×512 de PASTO REALISTA (briznas orgánicas, micro-sombras, tierra y tréboles)
+    const terrC = makeCanvas(512, 512);
     {
       const ctx = terrC.getContext('2d');
-      ctx.fillStyle = '#e8e8e8'; ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = '#dadcd4'; ctx.fillRect(0, 0, 512, 512);
       const r = mulberry32(9001);
-      for (let i = 0; i < 1600; i++) {
-        ctx.fillStyle = r() > 0.5 ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.11)';
-        ctx.fillRect(r() * 256, r() * 256, 1 + r() * 3.5, 1 + r() * 3.5);
+      // Manchas suaves orgánicas de suelo y sombra de césped
+      for (let i = 0; i < 90; i++) {
+        const gx = r() * 512, gy = r() * 512, rad = 16 + r() * 44;
+        const g = ctx.createRadialGradient(gx, gy, 1, gx, gy, rad);
+        const dark = r() > 0.45;
+        g.addColorStop(0, dark ? 'rgba(65,78,42,0.16)' : 'rgba(255,255,235,0.14)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(gx - rad, gy - rad, rad * 2, rad * 2);
+      }
+      // Grano de tierra/césped fino
+      for (let i = 0; i < 5500; i++) {
+        const v = r();
+        ctx.fillStyle = v > 0.60 ? 'rgba(255,255,240,0.16)' : (v > 0.25 ? 'rgba(42,58,28,0.16)' : 'rgba(92,74,48,0.13)');
+        ctx.fillRect(r() * 512, r() * 512, 1.5 + r() * 3.5, 1.5 + r() * 3.5);
+      }
+      // Miles de briznas de pasto direccionales con luz y sombra (se ven súper nítidas al caminar!)
+      ctx.lineWidth = 1.6;
+      for (let i = 0; i < 2400; i++) {
+        const x = r() * 512, y = r() * 512;
+        const h = 5 + r() * 11, lean = (r() - 0.5) * 7;
+        ctx.strokeStyle = r() > 0.46 ? 'rgba(34,54,22,0.28)' : 'rgba(245,252,225,0.26)';
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + lean, y - h);
+        ctx.stroke();
       }
     }
 
@@ -570,9 +595,15 @@
       c.strokeRect(1, 1, 64, 64); c.strokeRect(65, 1, 62, 64); c.strokeRect(1, 65, 64, 62); c.strokeRect(65, 65, 62, 62);
     }
 
+    const concTex = makeTex(concC, 1, 1);
+    concTex.wrapS = THREE.RepeatWrapping;
+    concTex.wrapT = THREE.ClampToEdgeWrapping;
+    const terrTex = makeTex(terrC, 82, 82);
+    terrTex.anisotropy = IS_MOBILE ? 4 : 8;
+
     _cachedBRTextures = {
-      terrainDetail: makeTex(terrC, 60, 60),
-      concrete: makeTex(concC, 2, 1),
+      terrainDetail: terrTex,
+      concrete: concTex,
       house: makeTex(houseC, 2, 1),
       cabin: makeTex(cabinC, 2, 1),
       shingle: makeTex(shingleC, 2, 2),
@@ -620,6 +651,34 @@
       if (ay >= ax && ay >= az) uv.setXY(i, x / su, z / su);
       else if (ax >= az) uv.setXY(i, z / su, y / sv);
       else uv.setXY(i, x / su, y / sv);
+    }
+    uv.needsUpdate = true;
+  }
+
+  // UV alineada a la altura exacta de cada edificio (v = 0 en piso, v = 1 en techo -> 0 texturas aplastadas en dinteles!)
+  function applyBuildingUV(g, ctxUV, uScale = 4.6, centerU = false) {
+    const pos = g.attributes.position, nrm = g.attributes.normal;
+    if (!pos || !nrm) return;
+    let uv = g.attributes.uv;
+    if (!uv) { uv = new THREE.BufferAttribute(new Float32Array(pos.count * 2), 2); g.setAttribute('uv', uv); }
+    const invH = 1.0 / Math.max(0.5, ctxUV.wallH);
+    const invW = 1.0 / Math.max(2.0, ctxUV.w || uScale);
+    const invD = 1.0 / Math.max(2.0, ctxUV.d || uScale);
+    for (let i = 0; i < pos.count; i++) {
+      const ax = Math.abs(nrm.getX(i)), ay = Math.abs(nrm.getY(i)), az = Math.abs(nrm.getZ(i));
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      if (ay >= ax && ay >= az) {
+        uv.setXY(i, x / uScale, z / uScale);
+      } else {
+        let u;
+        if (centerU) {
+          u = (ax >= az) ? clamp((z - ctxUV.cz) * invD + 0.5, 0.002, 0.998) : clamp((x - ctxUV.cx) * invW + 0.5, 0.002, 0.998);
+        } else {
+          u = (ax >= az) ? ((z - ctxUV.cz) / uScale) : ((x - ctxUV.cx) / uScale);
+        }
+        const v = clamp((y - ctxUV.yBase) * invH, 0.002, 0.998);
+        uv.setXY(i, u, v);
+      }
     }
     uv.needsUpdate = true;
   }
@@ -702,6 +761,7 @@
       : null;
 
     const matConcrete      = new THREE.MeshLambertMaterial({ map: T.concrete });
+    matConcrete.userData.buildingUV = 5.0;
     const matUrban         = BP ? BP.urbanWall  : matConcrete;
     const matUrbanGlass    = (BP && BP.urbanGlass)    ? BP.urbanGlass    : matUrban;
     const matUrbanShop     = (BP && BP.urbanShop)     ? BP.urbanShop     : matUrban;
@@ -771,13 +831,19 @@
       return mesh;
     }
 
+    let _activeBuildingUV = null;
+
     function addBatchedBox(x, y, z, w, h, d, mat, solid = true, minimapColor = null, rotY = 0, rotX = 0, rotZ = 0) {
       const g = new THREE.BoxGeometry(w, h, d);
       const m4 = new THREE.Matrix4();
       const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(rotX, rotY, rotZ, 'YXZ'));
       m4.compose(new THREE.Vector3(x, y + h * 0.5, z), q, new THREE.Vector3(1, 1, 1));
       g.applyMatrix4(m4);
-      if (mat.userData && mat.userData.worldUV) applyWorldUV(g, mat.userData.worldUV);
+      if (_activeBuildingUV && mat.userData && mat.userData.buildingUV) {
+        applyBuildingUV(g, _activeBuildingUV, mat.userData.buildingUV, !!mat.userData.centerBuildingU);
+      } else if (mat.userData && mat.userData.worldUV) {
+        applyWorldUV(g, mat.userData.worldUV);
+      }
       let arr = batchBuckets.get(mat);
       if (!arr) { arr = []; batchBuckets.set(mat, arr); }
       arr.push(g);
@@ -907,6 +973,7 @@
       const isModernDoor = !!opts.isModernUrban;
 
       const segW = (w - doorW) * 0.5;
+      _activeBuildingUV = { yBase: y, wallH: h, cx, cz, w, d };
       // Muro Sur (+Z) con PUERTA 3D interactiva + dintel sólido
       addBatchedBox(cx - w * 0.5 + segW * 0.5, y, cz + d * 0.5 - t * 0.5, segW, h, t, wallMat, true);
       addBatchedBox(cx + w * 0.5 - segW * 0.5, y, cz + d * 0.5 - t * 0.5, segW, h, t, wallMat, true);
@@ -946,15 +1013,30 @@
         addBatchedBox(wx, y + sillH + winH - 0.04, cz, t + 0.08, 0.09, winW + 0.12, frameMat, false);
         addBatchedBox(wx, y + sillH, cz, 0.14, winH, 0.14, frameMat, true);
       }
+      _activeBuildingUV = null;
 
-      // Piso interior + Techo
+      // Piso interior + Techo (con hastiales triangulares rellenos en techos a dos aguas!)
       addBatchedBox(cx, y - 0.14, cz, w + 0.2, 0.18, d + 0.2, opts.woodFrame ? matWood : matIntFloor, true);
       if (opts.pitchedRoof) {
         addBatchedBox(cx, y + h, cz, w + 0.72, 0.24, d + 0.72, matWoodDark, true, miniColor);
         const slopeW = w * 0.58;
-        addBatchedBox(cx - w * 0.26, y + h + 0.62, cz, slopeW, 0.20, d + 1.12, roofMat, false, null, 0, 0, 0.38);
-        addBatchedBox(cx + w * 0.26, y + h + 0.62, cz, slopeW, 0.20, d + 1.12, roofMat, false, null, 0, 0, -0.38);
-        addBatchedBox(cx, y + h + 1.25, cz, 0.30, 0.28, d + 1.18, matWoodDark, false);
+        const peakH = w * 0.20 + 0.35;
+        // Relleno triangular del hastial (frente +Z y atrás -Z) para que no quede hueco oscuro bajo el tejado!
+        const gableShape = new THREE.Shape();
+        gableShape.moveTo(-w * 0.49, 0);
+        gableShape.lineTo(w * 0.49, 0);
+        gableShape.lineTo(0, Math.min(1.55, peakH));
+        gableShape.closePath();
+        const gableGeo = new THREE.ExtrudeGeometry(gableShape, { depth: d - 0.25, bevelEnabled: false });
+        gableGeo.translate(cx, y + h + 0.18, cz - (d - 0.25) * 0.5);
+        if (wallMat.userData && wallMat.userData.buildingUV) {
+          applyBuildingUV(gableGeo, { yBase: y, wallH: h + 1.5, cx, cz, w, d }, wallMat.userData.buildingUV, false);
+        }
+        addBatchedGeom(gableGeo, wallMat);
+        // Tejado a dos aguas elevado +0.22 m para que las tejas jamás se asomen por dentro del cielo raso!
+        addBatchedBox(cx - w * 0.26, y + h + 0.84, cz, slopeW, 0.20, d + 1.12, roofMat, false, null, 0, 0, 0.36);
+        addBatchedBox(cx + w * 0.26, y + h + 0.84, cz, slopeW, 0.20, d + 1.12, roofMat, false, null, 0, 0, -0.36);
+        addBatchedBox(cx, y + h + 1.46, cz, 0.30, 0.28, d + 1.18, matWoodDark, false);
       } else {
         addBatchedBox(cx, y + h, cz, w + 0.52, 0.32, d + 0.52, roofMat, true, miniColor);
       }
@@ -989,9 +1071,11 @@
       }
     }
 
-    // Pisos altos decorativos (fachada 2D HD) para torres altas de Ciudad Cronal
+    // Pisos altos decorativos (fachada 2D HD alineada con applyBuildingUV!)
     function addUpperDecorFloor(cx, yBase, cz, w, d, h2, wallMat, roofMat) {
+      _activeBuildingUV = { yBase, wallH: h2, cx, cz, w, d };
       addBatchedBox(cx, yBase, cz, w - 0.1, h2, d - 0.1, wallMat, true);
+      _activeBuildingUV = null;
       addBatchedBox(cx, yBase + h2, cz, w + 0.5, 0.34, d + 0.5, roofMat, true);
       addBatchedBox(cx - w * 0.28, yBase + h2 + 0.34, cz - d * 0.25, 1.8, 1.1, 1.4, matSteel, false);
       addBatchedBox(cx + w * 0.26, yBase + h2 + 0.34, cz + d * 0.22, 1.4, 0.9, 1.2, matConcrete, false);
@@ -1137,12 +1221,12 @@
     const pos = groundGeo.attributes.position;
     const colors = new Float32Array(pos.count * 3);
 
-    const cSand      = new THREE.Color(0xe0cd97);
-    const cSandWet   = new THREE.Color(0xa69464);
-    const cGrassA    = new THREE.Color(0x528238);
-    const cGrassB    = new THREE.Color(0x689744);
-    const cGrassDark = new THREE.Color(0x3a672e);
-    const cDry       = new THREE.Color(0x969956);
+    const cSand      = new THREE.Color(0xdcc892);
+    const cSandWet   = new THREE.Color(0xa29060);
+    const cGrassA    = new THREE.Color(0x557b39);
+    const cGrassB    = new THREE.Color(0x6b8f43);
+    const cGrassDark = new THREE.Color(0x3a612d);
+    const cDry       = new THREE.Color(0x949654);
     const cShoulder  = new THREE.Color(0x7c7665);
     const cDirt      = new THREE.Color(0x8e724d);
     const cRock      = new THREE.Color(0x7d837e);
@@ -1960,17 +2044,52 @@
       mapColliders.push(new THREE.Box3(new THREE.Vector3(t.x - r, t.y - 0.2, t.z - r), new THREE.Vector3(t.x + r, t.y + 3.2 * t.s, t.z + r)));
     });
 
+    // ARBUSTOS FRONDOSOS 3D (múltiples copas orgánicas + flores silvestres, estilo Free Fire / Fortnite!)
     const bushes = [];
-    for (let a = 0; a < 4200 && bushes.length < (IS_MOBILE ? 120 : 210); a++) {
+    const BUSH_TARGET = IS_MOBILE ? 310 : 650;
+    // Sembrar arbustos cerca de bordes de carreteras, praderas, bosques y orillas de parques/casas
+    for (let a = 0; a < 11000 && bushes.length < BUSH_TARGET; a++) {
       const [x, z] = randLand(10);
-      if (!goodSpot(x, z, 3, 1.3) || !spaceFree(x, z, 2.0)) continue;
-      bushes.push({ x, z, y: heightAt(x, z), s: 0.65 + rng() * 0.65 });
+      if (!isLand(x, z, 0.90) || isInLake(x, z, 1.12) || heightAt(x, z) < 0.72) continue;
+      if (pathDist(x, z) < 1.35) continue;
+      const p = nearPoi(x, z, 0);
+      // Permitir arbustos en el Parque Central SE de la ciudad y en bordes exteriores de los POIs, pero nunca en medio de la calle/casas
+      const inCityPark = (x > 36 && x < 70 && z > 36 && z < 70 && Math.hypot(x - 47.5, z - 48) > 6.5);
+      if (p && !inCityPark) continue;
+      if (!spaceFree(x, z, 2.2)) continue;
+      if (mapColliders.some((b) => x > b.min.x - 1.1 && x < b.max.x + 1.1 && z > b.min.z - 1.1 && z < b.max.z + 1.1 && b.max.y > heightAt(x, z) + 0.3)) continue;
+      bushes.push({ x, z, y: heightAt(x, z), s: 0.85 + rng() * 0.78 });
     }
-    const bushGeo = new THREE.IcosahedronGeometry(1.0, 1); bushGeo.scale(1.2, 0.72, 1.2); bushGeo.translate(0, 0.42, 0);
+    // Geometría compuesta de arbusto real (5 lóbulos frondosos irregulares fusionados en 1 sola geometría!)
+    const bushLobes = [];
+    const lobeSpecs = [
+      [0.00, 0.56, 0.00, 0.88, 0.72, 0.88],
+      [-0.58, 0.42, 0.32, 0.68, 0.58, 0.68],
+      [0.58, 0.44, 0.25, 0.66, 0.56, 0.66],
+      [-0.22, 0.40, -0.56, 0.65, 0.55, 0.65],
+      [0.34, 0.46, -0.44, 0.62, 0.60, 0.62]
+    ];
+    for (const [lx, ly, lz, sx, sy, sz] of lobeSpecs) {
+      const lg = new THREE.IcosahedronGeometry(1.0, 1);
+      lg.scale(sx, sy, sz);
+      lg.translate(lx, ly, lz);
+      bushLobes.push(lg);
+    }
+    const bushGeo = mergeGeomsSimple(bushLobes);
+    bushLobes.forEach((g) => g.dispose());
     const bushMesh = new THREE.InstancedMesh(bushGeo, leafMat, Math.max(1, bushes.length));
-    const bushCols = [0x4c7e35, 0x588a3b, 0x3e6e2e, 0x629042];
-    bushes.forEach((b, i) => setInst(bushMesh, i, b.x, b.y, b.z, rng() * 6.28, b.s, b.s * (0.85 + rng() * 0.35), b.s, bushCols[i % bushCols.length]));
+    const bushCols = [0x3d732e, 0x4c8535, 0x356629, 0x5c913d, 0x447a32];
+    bushes.forEach((b, i) => setInst(bushMesh, i, b.x, b.y - 0.06, b.z, rng() * 6.28, b.s, b.s * (0.88 + rng() * 0.30), b.s, bushCols[i % bushCols.length]));
     finishInstanced(bushMesh);
+
+    // Toques de brotes/flores en 1 de cada 3 arbustos para contraste natural
+    const flowerBushes = bushes.filter((_, idx) => idx % 3 === 0);
+    const bloomGeo = new THREE.DodecahedronGeometry(0.16, 0);
+    bloomGeo.translate(0.32, 0.92, 0.18);
+    const bloomMesh = new THREE.InstancedMesh(bloomGeo, plantMat, Math.max(1, flowerBushes.length));
+    const bloomCols = [0xfde047, 0xfb7185, 0xfef9c3, 0x86efac];
+    flowerBushes.forEach((b, i) => setInst(bloomMesh, i, b.x, b.y, b.z, rng() * 6.28, b.s, b.s, b.s, bloomCols[i % bloomCols.length]));
+    finishInstanced(bloomMesh);
 
     const reedGeo = new THREE.BufferGeometry();
     {
